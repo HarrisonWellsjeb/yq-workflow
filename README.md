@@ -2,15 +2,17 @@
 
 云渠(yunqu)研发流程工具集 monorepo。
 
+由原 `yunqudev-plugin` 与 `yunqudev_webhook` 两个独立项目合并而来——两者曾各自维护一份几乎相同的 Teambition/GitLab Open API 客户端与凭证配置。本仓库抽出共享 `@yq-workflow/openapi` 包消除重复,全员 TypeScript,统一凭证管理。
+
 ## 结构
 
-- `packages/openapi` — `@yq-workflow/openapi`：Teambition + GitLab Open API 共享客户端(TypeScript),供各 app 导入。
-- `apps/plugin` — `@yq-workflow/plugin`：Claude Code 研发 agent 插件(构建后零 install 分发)。
-- `apps/webhook` — `@yq-workflow/webhook`：GitLab MR 合并 → Teambition 状态联动服务(fastify + systemd)。
+- `packages/openapi` — `@yq-workflow/openapi`:Teambition + GitLab Open API 共享客户端(TS)。各 app 经 workspace 导入,esbuild 构建时直接编译源码内联(无需先 build 本包)。
+- `apps/plugin` — `@yq-workflow/plugin`:Claude Code 研发 agent 插件。`src/` 为 TS 源,构建产物落回 `scripts/hooks/utils` 原目录名(提交进 git,clone 即用、零 install)。
+- `apps/webhook` — `@yq-workflow/webhook`:GitLab MR 合并 → Teambition 状态联动 fastify 服务。esbuild 单文件 bundle + systemd 部署。
 
-## 配置(凭证统一管理)
+## 凭证配置(统一管理)
 
-开发机全局共享一份 `~/.yq-workflow/secrets.json`;服务器生产用环境变量 `YQ_WORKFLOW_CONFIG=<path>` 指向独立凭证文件。
+**开发机**:全局一份 `~/.yq-workflow/secrets.json`,所有 app 共享,clone 即用:
 
 ```json
 {
@@ -19,12 +21,37 @@
 }
 ```
 
+webhook 额外需要 `gitlab.webhookSecret`(放同份文件 gitlab 段,或 webhook 自己的 `config.local.json`)。
+
+**服务器生产**:用环境变量 `YQ_WORKFLOW_CONFIG=<path>` 指向独立凭证文件(与开发隔离;兼容旧 `GW_CONFIG`)。
+
+加载优先级:显式传入 → `YQ_WORKFLOW_CONFIG`/`GW_CONFIG` → `~/.yq-workflow/secrets.json`。
+
 ## 常用命令
 
 ```bash
 pnpm install          # 装依赖
-pnpm typecheck        # 全员类型检查(tsc --noEmit)
+pnpm typecheck        # 全员 tsc --noEmit
 pnpm build            # 构建 plugin + webhook 产物
-pnpm test             # 跑全部测试
-pnpm verify           # 各包自校验(plugin: build+gitdiff+test)
+pnpm test             # 全部测试
 ```
+
+各 app:
+
+- plugin:`pnpm --filter @yq-workflow/plugin verify`(build + 产物 git diff 未过期 + typecheck + test)
+- webhook:`pnpm --filter @yq-workflow/webhook test` / `build`
+
+## 构建说明
+
+- **plugin 零 install**:`apps/plugin/src/{scripts,hooks,utils}/*.ts` 经多入口 esbuild 打成 `scripts/hooks/utils/*.mjs`(产物提交进 git,内联 `@yq-workflow/openapi` 与 turndown/linkedom)。业务用户 clone 后无需 `pnpm install`。改 `src/` 后跑 `pnpm --filter @yq-workflow/plugin build` 重新生成并提交产物。
+- **路径推导**:产物落回原目录名,故所有 `join(__dirname, '..')` 路径推导、`hooks.json`、`SKILL.md`、`allow-plugin-internals` 的 `SCRIPTS_DIR` **零改动**(这是规避最高风险点的关键设计)。
+- **webhook 部署**:`pnpm --filter @yq-workflow/webhook build` 产出 `dist/server.bundle.mjs`(含 `createRequire` banner 解决 fastify CJS 传递依赖),systemd 单文件部署。
+
+## 旧项目
+
+原 `yunqudev-plugin` / `yunqudev_webhook` 已迁入本 monorepo,可在确认无引用后归档(archive)。git history 不迁(全新开始)。
+
+## 端到端验证
+
+- **plugin**:`pnpm --filter @yq-workflow/plugin verify` + 在 Claude Code 装该 plugin 跑 `/start <tb-id>` 全流程。
+- **webhook**:`pnpm --filter @yq-workflow/webhook test` + systemd 起服务 `curl /healthz` + 模拟 GitLab merge event。
