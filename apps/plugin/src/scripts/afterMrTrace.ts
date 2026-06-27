@@ -95,7 +95,11 @@ interface TraceAction {
 const actions: TraceAction[] = [
   { key: 'comment', name: '评论 mr', run: () => sendTaskComment({ tbId: ticket, mr: true }) },
   { key: 'defectReason', name: '更新缺陷原因', run: () => writeDefectReason(ticket) },
-  { key: 'status', name: '改状态为阻塞', run: () => changeTaskStatus({ tbId: ticket, status: '阻塞' }) },
+  {
+    key: 'status',
+    name: '改状态为阻塞',
+    run: () => changeTaskStatus({ tbId: ticket, status: '阻塞' }),
+  },
 ]
 
 // 只跑尚未成功的动作（已 ok 的跳过），全部已成功则整体跳过
@@ -128,7 +132,9 @@ pending.forEach((a, i) => {
   }
 
   const verdict = ok ? (detail ? `跳过：${detail}` : 'OK') : `FAIL：${error}`
-  log(`${a.name}: ${ok ? '成功' : '失败'}${detail ? `（跳过：${detail}）` : error ? `（${error}）` : ''}`)
+  log(
+    `${a.name}: ${ok ? '成功' : '失败'}${detail ? `（跳过：${detail}）` : error ? `（${error}）` : ''}`,
+  )
   traced.actions[a.key] = {
     ok,
     at: now,
@@ -139,7 +145,11 @@ pending.forEach((a, i) => {
 })
 
 // 5. 落盘 traced.json（按动作成败）+ append trace.log（含完整失败明细，便于排查）
-writeFileSync(tracedFile, JSON.stringify({ ticket, actions: traced.actions }, null, 2) + '\n', 'utf8')
+writeFileSync(
+  tracedFile,
+  JSON.stringify({ ticket, actions: traced.actions }, null, 2) + '\n',
+  'utf8',
+)
 appendFileSync(traceLogFile, lines.join('\n') + '\n', 'utf8')
 
 // 6. 仅当三个动作全部成功才勾 progress.md「提交MR + teambition留痕」，否则留待重跑补做

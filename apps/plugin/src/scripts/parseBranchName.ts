@@ -9,10 +9,7 @@ import { parseBranchName } from '../utils/parseBranchName'
  * @param booleans 视为布尔开关的 key 集合
  * @returns 解析后的标志
  */
-const parseArgs = (
-  argv: string[],
-  booleans: string[] = [],
-): Record<string, string | boolean> => {
+const parseArgs = (argv: string[], booleans: string[] = []): Record<string, string | boolean> => {
   const args: Record<string, string | boolean> = {}
   for (let i = 0; i < argv.length; i++) {
     if (argv[i]!.startsWith('--')) {

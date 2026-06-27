@@ -46,7 +46,10 @@ const readWorkflowJson = (tbId: string, name: string): Record<string, unknown> =
 }
 
 // 解析 taskId：优先 taskId 直传，否则从 workflow/<tb-id>/task.json 取；都不给则抛错
-const resolveTaskId = async (taskIdArg: string | undefined, tbId: string | undefined): Promise<string> => {
+const resolveTaskId = async (
+  taskIdArg: string | undefined,
+  tbId: string | undefined,
+): Promise<string> => {
   if (taskIdArg) return taskIdArg
   if (!tbId) throw new Error('必须提供 --tb-id 或 --task-id 之一')
   const taskId = (readWorkflowJson(tbId, 'task.json') as { taskId?: string }).taskId
@@ -105,7 +108,10 @@ const main = (argv: string[]): void => {
 
   changeTaskStatus(opts)
     .then((out: unknown) => {
-      const result = out as { list?: boolean; nodes?: Array<{ kind?: string; name?: string; id?: string }> }
+      const result = out as {
+        list?: boolean
+        nodes?: Array<{ kind?: string; name?: string; id?: string }>
+      }
       if (result.list) {
         console.error('可用流程节点（按工作流顺序）:')
         for (const n of result.nodes || []) {

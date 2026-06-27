@@ -8,11 +8,14 @@ export interface TeambitionApi {
   getTaskDetail: (shortIds: string | string[]) => Promise<unknown>
   searchScenarioFieldConfig: (projectId: string) => Promise<unknown>
   listTaskTfs: (taskId: string) => Promise<Array<{ id: string; name: string }>>
-  updateTaskTfs: (taskId: string, payload: {
-    taskflowstatusId: string
-    tfsName?: string
-    tfsUpdateNote?: string
-  }) => Promise<unknown>
+  updateTaskTfs: (
+    taskId: string,
+    payload: {
+      taskflowstatusId: string
+      tfsName?: string
+      tfsUpdateNote?: string
+    },
+  ) => Promise<unknown>
 }
 
 interface ExtractedTask {
@@ -139,7 +142,10 @@ const processOne = async (
  * @param payload GitLab merge event payload
  * @param deps teambition 接口 + 状态名映射 + 流转说明 + 日志器
  */
-export const handleMerge = async (payload: GitlabMergePayload, deps: HandleMergeDeps): Promise<MergeResult> => {
+export const handleMerge = async (
+  payload: GitlabMergePayload,
+  deps: HandleMergeDeps,
+): Promise<MergeResult> => {
   const { teambition, statusNames, tfsUpdateNote, log } = deps
   const title = payload?.object_attributes?.title || ''
   const tbIds = parseTbIds(title)
@@ -154,7 +160,9 @@ export const handleMerge = async (payload: GitlabMergePayload, deps: HandleMerge
     tbIds.map((id) => processOne(id, teambition, statusNames, tfsUpdateNote)),
   )
 
-  const failed = results.filter((r) => !r.ok).map(({ tbId, reason }) => ({ tbId, reason: reason ?? '' }))
+  const failed = results
+    .filter((r) => !r.ok)
+    .map(({ tbId, reason }) => ({ tbId, reason: reason ?? '' }))
   return {
     total: tbIds.length,
     success: results.filter((r) => r.ok).length,

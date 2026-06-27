@@ -11,7 +11,9 @@ const names = { defect: '已修复未打包', task: '开发完成' }
 const note = 'MR 已合并，自动流转'
 
 const mockTb = (): TeambitionApi => ({
-  getTaskDetail: async () => ({ result: [{ id: 'tid', taskId: 'tid', sfcId: 'sfc', projectId: 'pid' }] }),
+  getTaskDetail: async () => ({
+    result: [{ id: 'tid', taskId: 'tid', sfcId: 'sfc', projectId: 'pid' }],
+  }),
   searchScenarioFieldConfig: async () => ({ result: [{ _id: 'sfc', name: '缺陷', icon: 'bug' }] }),
   listTaskTfs: async () => [{ id: 'nid', name: '已修复未打包' }],
   updateTaskTfs: async () => ({ ok: true }),
@@ -133,7 +135,9 @@ test('同一合并事件重复请求被幂等跳过', async () => {
 
 test('部分任务失败仍返回 200 且含 failed', async () => {
   const tb = mockTb()
-  tb.searchScenarioFieldConfig = async () => ({ result: [{ _id: 'sfc', name: '其他', icon: 'meeting' }] })
+  tb.searchScenarioFieldConfig = async () => ({
+    result: [{ _id: 'sfc', name: '其他', icon: 'meeting' }],
+  })
   const s = await app({ teambition: tb })
   const res = await s.inject({
     method: 'POST',

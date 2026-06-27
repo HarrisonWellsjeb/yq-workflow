@@ -12,17 +12,18 @@
 
 ## File Structure
 
-| 文件 | 责任 | 改动类型 |
-|------|------|----------|
-| `scripts/checkConfig.mjs` | 配置就绪判断 + 引导文案；SessionStart hook 与手动模式入口 | 重构（抽导出，行为等价）+ 新增导出 |
-| `scripts/fetchTaskOnStart.mjs` | `/start` 编排器：先验就绪、再落盘 | 新增前置守卫调用 |
-| `skills/start/SKILL.md` | skill 正文：progress.md 驱动 + 前置守卫说明 | 补两段文档 |
+| 文件                           | 责任                                                      | 改动类型                           |
+| ------------------------------ | --------------------------------------------------------- | ---------------------------------- |
+| `scripts/checkConfig.mjs`      | 配置就绪判断 + 引导文案；SessionStart hook 与手动模式入口 | 重构（抽导出，行为等价）+ 新增导出 |
+| `scripts/fetchTaskOnStart.mjs` | `/start` 编排器：先验就绪、再落盘                         | 新增前置守卫调用                   |
+| `skills/start/SKILL.md`        | skill 正文：progress.md 驱动 + 前置守卫说明               | 补两段文档                         |
 
 ---
 
 ### Task 1: 在 checkConfig.mjs 抽出 `evaluateConfig()` 与 `buildGuidance()` 纯函数
 
 **Files:**
+
 - Modify: `scripts/checkConfig.mjs`（新增两个导出函数，`hookMode`/`manualMode` 复用）
 
 - [x] **Step 1: 新增 `evaluateConfig()` 导出**
@@ -67,9 +68,7 @@ function buildGuidance(result) {
     )
   }
   if (result.missing.length > 0) {
-    const list = result.missing
-      .map((f) => `- ${f.section}.${f.key}（${f.desc}）`)
-      .join('\n')
+    const list = result.missing.map((f) => `- ${f.section}.${f.key}（${f.desc}）`).join('\n')
     messages.push(
       `插件本地凭证尚未配置完整，缺失项：\n${list}\n\n` +
         `请用对话方式逐项询问用户提供上述凭证（说明每项用途），收集齐后写入：\n` +
@@ -163,9 +162,11 @@ Expected: 打印 `✓ 本地凭证配置齐全`（或缺失项清单，取决于
 - [x] **Step 10: 验证纯函数可直接导入**
 
 Run:
+
 ```bash
 node --input-type=module -e "import('./scripts/checkConfig.mjs').then(m => { const r = m.evaluateConfig(); console.log('ready:', r.ready, 'missingLen:', r.missing.length); console.log('guidance:', m.buildGuidance(r) ? 'has-text' : 'null'); })"
 ```
+
 Expected: 打印 `ready: true missingLen: 0` 与 `guidance: null`（凭证齐全时）。
 
 - [x] **Step 11: Commit**
@@ -180,6 +181,7 @@ git commit -m "refactor: checkConfig 抽出 evaluateConfig/buildGuidance 供编�
 ### Task 2: fetchTaskOnStart.mjs 落盘前插入前置配置守卫
 
 **Files:**
+
 - Modify: `scripts/fetchTaskOnStart.mjs`（import 新导出 + 步骤 2 之后插入守卫）
 
 - [x] **Step 1: import 新导出**
@@ -227,9 +229,11 @@ Expected: 无输出，退出码 0。
 - [x] **Step 4: 验证场景 1（凭证齐全，正常落盘不回归）**
 
 Run:
+
 ```bash
 printf '%s' '{"command_args":"LTNQ-19930"}' | node scripts/fetchTaskOnStart.mjs
 ```
+
 Expected: stdout 输出含"任务已落盘到 workflow"的 additionalContext；`workflow/LTNQ-19930/` 下生成 `task.json/task.md/progress.md`（验证后该 id 数据已属正常产物，无需清理）。
 
 - [x] **Step 5: 验证场景 2（凭证缺失触发引导、不落盘）**
@@ -246,14 +250,17 @@ node --input-type=module -e "import('node:fs').then(({readFileSync,writeFileSync
 ```bash
 printf '%s' '{"command_args":"LTNQ-12630"}' | node scripts/fetchTaskOnStart.mjs
 ```
+
 Expected: stdout 输出含"本地凭证尚未配置完整…缺失项：- gitlab.TOKEN"的 additionalContext；**不**含"任务已落盘"；`workflow/LTNQ-12630/` 目录**不存在**（未落盘）。
 
 - [x] **Step 6: 恢复凭证**
 
 Run:
+
 ```bash
 mv /tmp/secrets.bak.json openapi/secrets.local.json
 ```
+
 验证恢复：`node scripts/checkConfig.mjs` 应打印 `✓ 本地凭证配置齐全`。
 
 - [x] **Step 7: 验证守卫异常不阻断（可选，构造 evaluateConfig 抛错路径较难，跳过自动化，code review 确认 try/catch 覆盖即可）**
@@ -272,6 +279,7 @@ git commit -m "feat: /start 落盘前前置配置检查，会话中途可触发�
 ### Task 3: start skill 补前置守卫与"重发 /start"说明
 
 **Files:**
+
 - Modify: `skills/start/SKILL.md`（第 12 行现有引用块后插入前置守卫说明；workflow 段末补"重发 /start"衔接说明）
 
 - [x] **Step 1: 在第 12 行引用块后插入前置守卫说明**

@@ -117,7 +117,9 @@ var request = async (path, options = {}) => {
   });
   if (!res.ok) {
     const text = await res.text();
-    throw new Error(`Teambition \u8BF7\u6C42\u5931\u8D25 ${method} ${path}\uFF1A${res.status} ${res.statusText} - ${text}`);
+    throw new Error(
+      `Teambition \u8BF7\u6C42\u5931\u8D25 ${method} ${path}\uFF1A${res.status} ${res.statusText} - ${text}`
+    );
   }
   return res.json();
 };
@@ -278,12 +280,16 @@ var sendTaskComment = async (opts) => {
     finalContent = buildMrContent(tbId);
   } else {
     if (content === void 0) {
-      throw new Error("\u7F3A\u5C11\u8BC4\u8BBA\u5185\u5BB9\uFF1A\u7528 --mr \u53D1\u9001\u56FA\u5B9A mr \u7559\u75D5\u8BC4\u8BBA\uFF0C\u6216\u7528 --content <\u8BC4\u8BBA\u5185\u5BB9> \u81EA\u5B9A\u4E49");
+      throw new Error(
+        "\u7F3A\u5C11\u8BC4\u8BBA\u5185\u5BB9\uFF1A\u7528 --mr \u53D1\u9001\u56FA\u5B9A mr \u7559\u75D5\u8BC4\u8BBA\uFF0C\u6216\u7528 --content <\u8BC4\u8BBA\u5185\u5BB9> \u81EA\u5B9A\u4E49"
+      );
     }
     finalContent = content;
   }
   if (mentionUserIds && mentionUserIds.length > MENTION_LIMIT) {
-    throw new Error(`--mention-user-ids \u8D85\u8FC7\u5355\u6B21\u4E0A\u9650 ${MENTION_LIMIT}\uFF08\u5F53\u524D ${mentionUserIds.length}\uFF09`);
+    throw new Error(
+      `--mention-user-ids \u8D85\u8FC7\u5355\u6B21\u4E0A\u9650 ${MENTION_LIMIT}\uFF08\u5F53\u524D ${mentionUserIds.length}\uFF09`
+    );
   }
   const payload = {
     content: finalContent,
@@ -350,7 +356,9 @@ var readWorkflowJson2 = (tbId, name) => {
 var readDefectMarkdown = (tbId) => {
   const defectFile = resolve2(__dirname2, "..", "workflow", tbId, "defect.md");
   if (!existsSync3(defectFile)) {
-    throw new Error(`\u672A\u627E\u5230 ${defectFile}\uFF0C\u8BF7\u5728 start\u300C\u5206\u6790\u4EE3\u7801\u300D\u9636\u6BB5\u5199\u5165\u7F3A\u9677\u539F\u56E0/\u4FEE\u590D\u65B9\u6848\uFF08markdown\uFF09`);
+    throw new Error(
+      `\u672A\u627E\u5230 ${defectFile}\uFF0C\u8BF7\u5728 start\u300C\u5206\u6790\u4EE3\u7801\u300D\u9636\u6BB5\u5199\u5165\u7F3A\u9677\u539F\u56E0/\u4FEE\u590D\u65B9\u6848\uFF08markdown\uFF09`
+    );
   }
   const markdown = readFileSync3(defectFile, "utf8").trim();
   if (!markdown) throw new Error(`${defectFile} \u5185\u5BB9\u4E3A\u7A7A`);
@@ -360,7 +368,10 @@ var writeDefectReason = async (tbId) => {
   if (!tbId) throw new Error("\u7F3A\u5C11\u5FC5\u586B\u53C2\u6570\uFF1A--tb-id");
   const task = readWorkflowJson2(tbId, "task.json");
   if (task.sfcName !== DEFECT_SFC_NAME) {
-    return { skipped: true, reason: `\u975E\u7F3A\u9677\u4EFB\u52A1\uFF08sfcName=${task.sfcName || "\u672A\u77E5"}\uFF09\uFF0C\u65E0\u9700\u66F4\u65B0\u7F3A\u9677\u539F\u56E0\u5B57\u6BB5\uFF0C\u8DF3\u8FC7` };
+    return {
+      skipped: true,
+      reason: `\u975E\u7F3A\u9677\u4EFB\u52A1\uFF08sfcName=${task.sfcName || "\u672A\u77E5"}\uFF09\uFF0C\u65E0\u9700\u66F4\u65B0\u7F3A\u9677\u539F\u56E0\u5B57\u6BB5\uFF0C\u8DF3\u8FC7`
+    };
   }
   const taskId = task.taskId;
   if (!taskId) throw new Error(`${tbId}/task.json \u4E2D\u7F3A\u5C11 taskId`);
@@ -520,7 +531,11 @@ traced.actions = traced.actions || {};
 var actions = [
   { key: "comment", name: "\u8BC4\u8BBA mr", run: () => sendTaskComment({ tbId: ticket, mr: true }) },
   { key: "defectReason", name: "\u66F4\u65B0\u7F3A\u9677\u539F\u56E0", run: () => writeDefectReason(ticket) },
-  { key: "status", name: "\u6539\u72B6\u6001\u4E3A\u963B\u585E", run: () => changeTaskStatus({ tbId: ticket, status: "\u963B\u585E" }) }
+  {
+    key: "status",
+    name: "\u6539\u72B6\u6001\u4E3A\u963B\u585E",
+    run: () => changeTaskStatus({ tbId: ticket, status: "\u963B\u585E" })
+  }
 ];
 var pending = actions.filter((a) => !traced.actions[a.key]?.ok);
 if (pending.length === 0) {
@@ -544,7 +559,9 @@ pending.forEach((a, i) => {
     error = r.reason instanceof Error ? r.reason.message : String(r.reason);
   }
   const verdict = ok ? detail ? `\u8DF3\u8FC7\uFF1A${detail}` : "OK" : `FAIL\uFF1A${error}`;
-  log(`${a.name}: ${ok ? "\u6210\u529F" : "\u5931\u8D25"}${detail ? `\uFF08\u8DF3\u8FC7\uFF1A${detail}\uFF09` : error ? `\uFF08${error}\uFF09` : ""}`);
+  log(
+    `${a.name}: ${ok ? "\u6210\u529F" : "\u5931\u8D25"}${detail ? `\uFF08\u8DF3\u8FC7\uFF1A${detail}\uFF09` : error ? `\uFF08${error}\uFF09` : ""}`
+  );
   traced.actions[a.key] = {
     ok,
     at: now,
@@ -553,7 +570,11 @@ pending.forEach((a, i) => {
   };
   lines.push(`  ${a.name} (${a.key}): ${verdict}`);
 });
-writeFileSync(tracedFile, JSON.stringify({ ticket, actions: traced.actions }, null, 2) + "\n", "utf8");
+writeFileSync(
+  tracedFile,
+  JSON.stringify({ ticket, actions: traced.actions }, null, 2) + "\n",
+  "utf8"
+);
 appendFileSync(traceLogFile, lines.join("\n") + "\n", "utf8");
 var allOk = actions.every((a) => traced.actions[a.key]?.ok);
 if (allOk) {

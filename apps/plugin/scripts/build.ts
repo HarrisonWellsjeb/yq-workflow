@@ -41,7 +41,7 @@ const rtfToMarkdownOptions: BuildOptions = {
   target: 'node18',
   outfile: join(DIST, 'utils', 'rtfToMarkdown.js'),
   banner: {
-    js: '// 此文件由 esbuild 从 src/utils/rtfToMarkdown.ts 打包生成(内联 turndown/linkedom)。勿手改——改 src/ 后跑 `pnpm build` 重新生成。'
+    js: '// 此文件由 esbuild 从 src/utils/rtfToMarkdown.ts 打包生成(内联 turndown/linkedom)。勿手改——改 src/ 后跑 `pnpm build` 重新生成。',
   },
   logLevel: 'info',
 }
@@ -88,7 +88,10 @@ const distMarketplace = {
     },
   ],
 }
-writeFileSync(join(DIST, '.claude-plugin', 'marketplace.json'), JSON.stringify(distMarketplace, null, 2) + '\n')
+writeFileSync(
+  join(DIST, '.claude-plugin', 'marketplace.json'),
+  JSON.stringify(distMarketplace, null, 2) + '\n',
+)
 
 // 5. 生成 dist/package.json(使 .js 被识别为 ESM)
 writeFileSync(join(DIST, 'package.json'), JSON.stringify({ type: 'module' }, null, 2) + '\n')

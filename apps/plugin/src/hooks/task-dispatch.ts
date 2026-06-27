@@ -55,7 +55,7 @@ if (!tbId) {
 const stepFile = (name: string): string => join(WORKFLOW_DIR, tbId, name)
 
 /** 读取并解析 JSON 文件,不存在/损坏返回 null。 */
-function readJson(path: string): any {
+function readJson(path: string): Record<string, unknown> | null {
   if (!existsSync(path)) return null
   try {
     return JSON.parse(readFileSync(path, 'utf8'))
@@ -84,11 +84,11 @@ function dispatch(step: string): number {
     case '切换分支': {
       const args = ['branch', tbId]
       const ob = readJson(stepFile('origin-branch.json'))
-      if (ob?.originBranch) args.push('--origin-branch', ob.originBranch)
+      if (ob?.originBranch) args.push('--origin-branch', ob.originBranch as string)
       const code = runDevFlow(args)
       if (code === 0) {
         const meta = readJson(stepFile('branch.json'))
-        if (meta?.branch) setBranch(WORKFLOW_DIR, tbId, meta.branch)
+        if (meta?.branch) setBranch(WORKFLOW_DIR, tbId, meta.branch as string)
       }
       return code
     }
@@ -100,8 +100,8 @@ function dispatch(step: string): number {
         )
         return 1
       }
-      const args = ['commit', tbId, '--subject', stripCommitPrefix(msg.subject)]
-      if (msg.body) args.push('--body', msg.body)
+      const args = ['commit', tbId, '--subject', stripCommitPrefix(msg.subject as string)]
+      if (msg.body) args.push('--body', msg.body as string)
       if (Array.isArray(msg.footer)) msg.footer.forEach((f: string) => args.push('--footer', f))
       return runDevFlow(args)
     }

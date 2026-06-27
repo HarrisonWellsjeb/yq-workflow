@@ -30,7 +30,9 @@ if (!tbId) {
 }
 var branchMetaPath = resolve(workflowRoot, tbId, "branch.json");
 if (!existsSync(branchMetaPath)) {
-  console.error(`\u5206\u652F\u5143\u4FE1\u606F\u4E0D\u5B58\u5728\uFF1A${branchMetaPath}\uFF08\u8BF7\u5148\u8D70 /start + createBranch \u843D\u76D8 branch.json\uFF09`);
+  console.error(
+    `\u5206\u652F\u5143\u4FE1\u606F\u4E0D\u5B58\u5728\uFF1A${branchMetaPath}\uFF08\u8BF7\u5148\u8D70 /start + createBranch \u843D\u76D8 branch.json\uFF09`
+  );
   process.exit(1);
 }
 var meta = JSON.parse(readFileSync(branchMetaPath, "utf8"));

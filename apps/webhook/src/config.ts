@@ -36,13 +36,22 @@ const DEFAULT_CONFIG_FILE = fileURLToPath(new URL('../config.local.json', import
  * @param file 配置文件路径
  */
 export const loadConfig = (file?: string): WebhookConfig => {
-  const cfgFile = file || process.env.YQ_WORKFLOW_CONFIG || process.env.GW_CONFIG || DEFAULT_CONFIG_FILE
+  const cfgFile =
+    file || process.env.YQ_WORKFLOW_CONFIG || process.env.GW_CONFIG || DEFAULT_CONFIG_FILE
   if (!existsSync(cfgFile)) {
     throw new Error(
       `配置文件不存在：${cfgFile}。请复制 config.example.json 为 config.local.json 并填写，或配置 YQ_WORKFLOW_CONFIG / ~/.yq-workflow/secrets.json。`,
     )
   }
-  const raw = JSON.parse(readFileSync(cfgFile, 'utf8')) as Record<string, any>
+  const raw = JSON.parse(readFileSync(cfgFile, 'utf8')) as {
+    port?: number
+    requireToken?: boolean
+    statusNames?: StatusNames
+    tfsUpdateNote?: string
+    processedFile?: string
+    teambition?: Record<string, string>
+    gitlab?: Record<string, string>
+  }
   const rawTb = (raw.teambition || {}) as Record<string, string>
   const rawGl = (raw.gitlab || {}) as Record<string, string>
 

@@ -40,7 +40,9 @@ var git = (args2) => spawnSync("git", args2, { stdio: "inherit" });
 var args = parseArgs(process.argv.slice(2), ["dry-run"]);
 if (!args["short-id"]) {
   console.error("\u7F3A\u5C11\u5FC5\u586B\u53C2\u6570\uFF1Ashort-id");
-  console.error("\u7528\u6CD5: node createBranch.js --short-id <id> [--origin-branch <release-x.y.z>] [--dry-run]");
+  console.error(
+    "\u7528\u6CD5: node createBranch.js --short-id <id> [--origin-branch <release-x.y.z>] [--dry-run]"
+  );
   console.error("\u793A\u4F8B: node createBranch.js --short-id LTNQ-19995");
   console.error("      node createBranch.js --short-id LTNQ-19995 --origin-branch release-5.9.1");
   process.exit(1);
@@ -63,7 +65,9 @@ if (!originBranch) {
     console.error(`\u5DF2\u8FFD\u52A0\u6620\u5C04\uFF1A${task.sprintId} \u2192 ${originBranch}`);
   } else {
     console.error(`sprintId ${task.sprintId} \u5728 assets/sprintId2branch.md \u4E2D\u65E0\u6620\u5C04\u3002`);
-    console.error("\u8BF7\u7528 --origin-branch <release-x.y.z> \u63D0\u4F9B\uFF08\u5982 release-5.9.1\uFF09\uFF0C\u7531 skill \u515C\u5E95\u8BE2\u95EE\u540E\u4F20\u5165\u3002");
+    console.error(
+      "\u8BF7\u7528 --origin-branch <release-x.y.z> \u63D0\u4F9B\uFF08\u5982 release-5.9.1\uFF09\uFF0C\u7531 skill \u515C\u5E95\u8BE2\u95EE\u540E\u4F20\u5165\u3002"
+    );
     process.exit(EXIT_NO_MAPPING);
   }
 }
@@ -91,7 +95,13 @@ if (branchExists) {
   run("git checkout -b", ["checkout", "-b", branch, `origin/${originBranch}`]);
 }
 console.error(`\u5DF2\u5207\u6362\u5230\u5206\u652F ${branch}`);
-var branchMeta = { branch, targetBranch: originBranch, version, type, ticket: shortId };
+var branchMeta = {
+  branch,
+  targetBranch: originBranch,
+  version,
+  type,
+  ticket: shortId
+};
 var branchMetaPath = resolve(workflowRoot, shortId, "branch.json");
 writeFileSync(branchMetaPath, JSON.stringify(branchMeta, null, 2) + "\n", "utf8");
 console.error(`\u5DF2\u5199\u5165\u5206\u652F\u5143\u4FE1\u606F\uFF1A${branchMetaPath}`);

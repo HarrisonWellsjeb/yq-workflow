@@ -19552,7 +19552,9 @@ var request = async (path, options = {}) => {
   });
   if (!res.ok) {
     const text = await res.text();
-    throw new Error(`Teambition \u8BF7\u6C42\u5931\u8D25 ${method} ${path}\uFF1A${res.status} ${res.statusText} - ${text}`);
+    throw new Error(
+      `Teambition \u8BF7\u6C42\u5931\u8D25 ${method} ${path}\uFF1A${res.status} ${res.statusText} - ${text}`
+    );
   }
   return res.json();
 };
@@ -28872,7 +28874,7 @@ var articleHtmlToMarkdown = (articleHtml, attachments = {}) => {
     }
   });
   let markdown = td.turndown(root).trim();
-  markdown = markdown.replace(/﻿/g, "").split(NBSP).join(" ").replace(/\n{3,}/g, "\n\n");
+  markdown = markdown.replace(/\uFEFF/g, "").split(NBSP).join(" ").replace(/\n{3,}/g, "\n\n");
   return { markdown, images };
 };
 
@@ -28964,7 +28966,10 @@ var generateMd = async (shortId) => {
         }
       }
       if (articleHtml) {
-        const { markdown, images } = articleHtmlToMarkdown(articleHtml, attachments);
+        const { markdown, images } = articleHtmlToMarkdown(
+          articleHtml,
+          attachments
+        );
         if (images.length) await downloadImages(taskDir, images);
         writeFileSync(resolve(taskDir, "defect.md"), markdown, "utf8");
         lines.push("## \u7F3A\u9677\u539F\u56E0\u548C\u4FEE\u590D\u65B9\u6848");

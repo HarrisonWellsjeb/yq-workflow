@@ -42,7 +42,12 @@ const parseArgs = (
 
 // 逗号分隔字符串 → 数组（trim + 去空），未传返回 undefined
 const toArray = (v: string | boolean | undefined): string[] | undefined =>
-  v === undefined ? undefined : String(v).split(',').map((s) => s.trim()).filter(Boolean)
+  v === undefined
+    ? undefined
+    : String(v)
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
 
 // 读取 workflow/<tb-id>/<name>.json，缺失抛错（由调用方决定是否 process.exit）
 const readWorkflowJson = (tbId: string, name: string): Record<string, unknown> => {
@@ -99,14 +104,18 @@ export const sendTaskComment = async (opts: SendTaskCommentOpts): Promise<unknow
     finalContent = buildMrContent(tbId)
   } else {
     if (content === undefined) {
-      throw new Error('缺少评论内容：用 --mr 发送固定 mr 留痕评论，或用 --content <评论内容> 自定义')
+      throw new Error(
+        '缺少评论内容：用 --mr 发送固定 mr 留痕评论，或用 --content <评论内容> 自定义',
+      )
     }
     finalContent = content
   }
 
   // 3. mentionUserIds 上限校验
   if (mentionUserIds && mentionUserIds.length > MENTION_LIMIT) {
-    throw new Error(`--mention-user-ids 超过单次上限 ${MENTION_LIMIT}（当前 ${mentionUserIds.length}）`)
+    throw new Error(
+      `--mention-user-ids 超过单次上限 ${MENTION_LIMIT}（当前 ${mentionUserIds.length}）`,
+    )
   }
 
   // 4. 评论（renderMode 默认 markdown；显式传入可覆盖，如 plain 回原文）

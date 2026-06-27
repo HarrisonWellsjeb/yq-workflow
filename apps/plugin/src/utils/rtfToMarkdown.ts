@@ -40,8 +40,7 @@ export const parseRtfValueToken = (
 ): ParsedRtfValueToken | null => {
   if (!rtfValueToken) return null
   try {
-    const obj =
-      typeof rtfValueToken === 'string' ? JSON.parse(rtfValueToken) : rtfValueToken
+    const obj = typeof rtfValueToken === 'string' ? JSON.parse(rtfValueToken) : rtfValueToken
     if (!obj || typeof obj !== 'object') return null
 
     // attachments 可能是对象，也可能是二次 JSON 编码的字符串
@@ -123,8 +122,7 @@ export const articleHtmlToMarkdown = (
 
   const { document } = parseHTML(articleHtml)
   // linkedom 把 <article> 放在 document 直接子节点（不在 body 内），优先选中它
-  const root =
-    document.querySelector('article') || document.body || document.documentElement
+  const root = document.querySelector('article') || document.body || document.documentElement
 
   const td = new TurndownService({
     headingStyle: 'atx',
@@ -149,7 +147,7 @@ export const articleHtmlToMarkdown = (
   // 归一化：去 BOM；非断空格转普通空格；折叠 3+ 连续空行为 2 行
   let markdown = td.turndown(root).trim()
   markdown = markdown
-    .replace(/﻿/g, '')
+    .replace(/\uFEFF/g, '')
     .split(NBSP)
     .join(' ')
     .replace(/\n{3,}/g, '\n\n')

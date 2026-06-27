@@ -17,7 +17,10 @@ export interface UpdateTaskTfsPayload {
  * @param taskId 任务 ID
  * @param payload 状态流转参数
  */
-export const updateTaskTfs = async (taskId: string, payload: UpdateTaskTfsPayload): Promise<unknown> => {
+export const updateTaskTfs = async (
+  taskId: string,
+  payload: UpdateTaskTfsPayload,
+): Promise<unknown> => {
   if (!taskId) {
     throw new Error('taskId 不能为空')
   }

@@ -63,7 +63,9 @@ interface BranchMeta {
  * @returns 分支元信息对象
  */
 const readBranchMeta = (tbId: string): BranchMeta => {
-  const r = spawnSync('node', [join(__dirname, 'getBranchMeta.js'), '--tb-id', tbId], { encoding: 'utf8' })
+  const r = spawnSync('node', [join(__dirname, 'getBranchMeta.js'), '--tb-id', tbId], {
+    encoding: 'utf8',
+  })
   if (r.status !== 0) {
     console.error(`读取分支元信息失败：${r.stderr.trim()}`)
     process.exit(1)
@@ -119,7 +121,9 @@ const saveMrMeta = (mr: MrJson, ticket: string): Record<string, unknown> => {
     source_branch: mr.source_branch,
     target_branch: mr.target_branch,
     title: mr.title,
-    assignee: mr.assignee ? pick({ id: mr.assignee.id, name: mr.assignee.name, username: mr.assignee.username }) : undefined,
+    assignee: mr.assignee
+      ? pick({ id: mr.assignee.id, name: mr.assignee.name, username: mr.assignee.username })
+      : undefined,
   })
   const metaPath = resolve(workflowRoot, ticket, 'mr.json')
   writeFileSync(metaPath, JSON.stringify(meta, null, 2) + '\n', 'utf8')
@@ -132,13 +136,17 @@ const args = parseArgs(process.argv.slice(2), ['no-push', 'dry-run'])
 // 1. 必填校验
 if (!args['assignee-id']) {
   console.error('缺少必填参数：assignee-id（由 mr skill 经 gitlabMergeMembers + 用户选择后传入）')
-  console.error('用法: node createMr.js --assignee-id <n> --tb-id <shortId> [--title <t>] [--description <d>] [--no-push] [--dry-run]')
+  console.error(
+    '用法: node createMr.js --assignee-id <n> --tb-id <shortId> [--title <t>] [--description <d>] [--no-push] [--dry-run]',
+  )
   console.error('示例: node createMr.js --assignee-id 29 --tb-id LTNQ-19978')
   process.exit(1)
 }
 if (!args['tb-id']) {
   console.error('缺少必填参数：--tb-id <shortId>（任务短编号，全程以此锚定分支/MR/留痕）')
-  console.error('用法: node createMr.js --assignee-id <n> --tb-id <shortId> [--title <t>] [--description <d>] [--no-push] [--dry-run]')
+  console.error(
+    '用法: node createMr.js --assignee-id <n> --tb-id <shortId> [--title <t>] [--description <d>] [--no-push] [--dry-run]',
+  )
   console.error('示例: node createMr.js --assignee-id 29 --tb-id LTNQ-19978')
   process.exit(1)
 }

@@ -52,7 +52,9 @@ const readWorkflowJson = (tbId: string, name: string): Record<string, unknown> =
 const readDefectMarkdown = (tbId: string): string => {
   const defectFile = resolve(__dirname, '..', 'workflow', tbId, 'defect.md')
   if (!existsSync(defectFile)) {
-    throw new Error(`未找到 ${defectFile}，请在 start「分析代码」阶段写入缺陷原因/修复方案（markdown）`)
+    throw new Error(
+      `未找到 ${defectFile}，请在 start「分析代码」阶段写入缺陷原因/修复方案（markdown）`,
+    )
   }
   const markdown = readFileSync(defectFile, 'utf8').trim()
   if (!markdown) throw new Error(`${defectFile} 内容为空`)
@@ -79,7 +81,10 @@ export const writeDefectReason = async (tbId: string): Promise<WriteDefectResult
   // 1. 仅缺陷任务：按 sfcName 判断，非缺陷返回跳过语义
   const task = readWorkflowJson(tbId, 'task.json') as { sfcName?: string; taskId?: string }
   if (task.sfcName !== DEFECT_SFC_NAME) {
-    return { skipped: true, reason: `非缺陷任务（sfcName=${task.sfcName || '未知'}），无需更新缺陷原因字段，跳过` }
+    return {
+      skipped: true,
+      reason: `非缺陷任务（sfcName=${task.sfcName || '未知'}），无需更新缺陷原因字段，跳过`,
+    }
   }
 
   const taskId = task.taskId

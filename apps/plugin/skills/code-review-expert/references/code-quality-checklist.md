@@ -24,6 +24,7 @@
 - [ ] Critical errors trigger alerts/monitoring
 
 ### Questions to Ask
+
 - "What happens when this operation fails?"
 - "Will the caller know something went wrong?"
 - "Is there enough context to debug this error?"
@@ -70,6 +71,7 @@
 - **Loading large files entirely**: Use streaming instead
 
 ### Questions to Ask
+
 - "What's the time complexity of this operation?"
 - "How does this behave with 10x/100x data?"
 - "Is this result cacheable? Should it be?"
@@ -124,6 +126,7 @@ if (value) { ... }  // fails for 0, "", false
 ```
 
 ### Questions to Ask
+
 - "What if this is null/undefined?"
 - "What if this collection is empty?"
 - "What's the valid range for this number?"

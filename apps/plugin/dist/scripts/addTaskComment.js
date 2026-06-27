@@ -110,7 +110,9 @@ var request = async (path, options = {}) => {
   });
   if (!res.ok) {
     const text = await res.text();
-    throw new Error(`Teambition \u8BF7\u6C42\u5931\u8D25 ${method} ${path}\uFF1A${res.status} ${res.statusText} - ${text}`);
+    throw new Error(
+      `Teambition \u8BF7\u6C42\u5931\u8D25 ${method} ${path}\uFF1A${res.status} ${res.statusText} - ${text}`
+    );
   }
   return res.json();
 };
@@ -185,12 +187,16 @@ var sendTaskComment = async (opts) => {
     finalContent = buildMrContent(tbId);
   } else {
     if (content === void 0) {
-      throw new Error("\u7F3A\u5C11\u8BC4\u8BBA\u5185\u5BB9\uFF1A\u7528 --mr \u53D1\u9001\u56FA\u5B9A mr \u7559\u75D5\u8BC4\u8BBA\uFF0C\u6216\u7528 --content <\u8BC4\u8BBA\u5185\u5BB9> \u81EA\u5B9A\u4E49");
+      throw new Error(
+        "\u7F3A\u5C11\u8BC4\u8BBA\u5185\u5BB9\uFF1A\u7528 --mr \u53D1\u9001\u56FA\u5B9A mr \u7559\u75D5\u8BC4\u8BBA\uFF0C\u6216\u7528 --content <\u8BC4\u8BBA\u5185\u5BB9> \u81EA\u5B9A\u4E49"
+      );
     }
     finalContent = content;
   }
   if (mentionUserIds && mentionUserIds.length > MENTION_LIMIT) {
-    throw new Error(`--mention-user-ids \u8D85\u8FC7\u5355\u6B21\u4E0A\u9650 ${MENTION_LIMIT}\uFF08\u5F53\u524D ${mentionUserIds.length}\uFF09`);
+    throw new Error(
+      `--mention-user-ids \u8D85\u8FC7\u5355\u6B21\u4E0A\u9650 ${MENTION_LIMIT}\uFF08\u5F53\u524D ${mentionUserIds.length}\uFF09`
+    );
   }
   const payload = {
     content: finalContent,

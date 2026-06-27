@@ -12,13 +12,13 @@
 
 ## 2. 关键决策
 
-| 维度 | 决定 | 说明 |
-| --- | --- | --- |
-| 市场结构 | 当前仓库即市场 | plugin 留在仓库根目录，新增 `marketplace.json` 即可 |
-| 市场名称 | `yunqudev-marketplace` | kebab-case，安装命令 `/plugin install yunqudev@yunqudev-marketplace` |
-| 安装方式 | 仅手动安装 | 不在 `.claude/settings.json` 配置 `extraKnownMarketplaces` |
-| owner.name | Harrison Wells | 与 `plugin.json` 的 author 保持一致 |
-| 版本策略 | 保留显式版本 | 沿用 `plugin.json` 的 `version: "1.0.0"`，发布新版本时手动 bump |
+| 维度       | 决定                   | 说明                                                                 |
+| ---------- | ---------------------- | -------------------------------------------------------------------- |
+| 市场结构   | 当前仓库即市场         | plugin 留在仓库根目录，新增 `marketplace.json` 即可                  |
+| 市场名称   | `yunqudev-marketplace` | kebab-case，安装命令 `/plugin install yunqudev@yunqudev-marketplace` |
+| 安装方式   | 仅手动安装             | 不在 `.claude/settings.json` 配置 `extraKnownMarketplaces`           |
+| owner.name | Harrison Wells         | 与 `plugin.json` 的 author 保持一致                                  |
+| 版本策略   | 保留显式版本           | 沿用 `plugin.json` 的 `version: "1.0.0"`，发布新版本时手动 bump      |
 
 ## 3. 架构与改动范围
 

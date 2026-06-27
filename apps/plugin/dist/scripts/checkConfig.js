@@ -91,7 +91,11 @@ var PLUGIN_ROOT = dirname(__dirname);
 var SECRETS_FILE = "~/.yq-workflow/secrets.json";
 var REQUIRED = [
   { section: "teambition", key: "APP_ID", desc: "Teambition \u5F00\u653E\u5E73\u53F0 \u5E94\u7528 ID\uFF08appId\uFF09" },
-  { section: "teambition", key: "APP_SECRET", desc: "Teambition \u5F00\u653E\u5E73\u53F0 \u5E94\u7528\u5BC6\u94A5\uFF08appSecret\uFF0C\u673A\u5BC6\uFF09" },
+  {
+    section: "teambition",
+    key: "APP_SECRET",
+    desc: "Teambition \u5F00\u653E\u5E73\u53F0 \u5E94\u7528\u5BC6\u94A5\uFF08appSecret\uFF0C\u673A\u5BC6\uFF09"
+  },
   { section: "teambition", key: "ORG_ID", desc: "Teambition \u7EC4\u7EC7 ID\uFF08orgId\uFF09" },
   { section: "teambition", key: "OPERATOR_ID", desc: "\u9ED8\u8BA4\u64CD\u4F5C\u8005\uFF08\u5F53\u524D\u7528\u6237\uFF09\u8D26\u53F7 ID" },
   { section: "gitlab", key: "TOKEN", desc: "GitLab \u4E2A\u4EBA\u8BBF\u95EE\u4EE4\u724C\uFF08Personal Access Token\uFF09" }

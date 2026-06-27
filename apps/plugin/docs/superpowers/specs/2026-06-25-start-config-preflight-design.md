@@ -31,12 +31,12 @@
 
 把 `checkConfig.mjs` 的"配置是否就绪"判断抽成纯函数导出，`fetchTaskOnStart.mjs` 落盘前先调用它作为前置守卫。
 
-| 文件 | 改动 |
-|------|------|
-| `scripts/checkConfig.mjs` | 抽 `evaluateConfig()` 与 `buildGuidance()` 导出；`hookMode/manualMode` 改为调用它们（行为等价重构） |
+| 文件                           | 改动                                                                                                    |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| `scripts/checkConfig.mjs`      | 抽 `evaluateConfig()` 与 `buildGuidance()` 导出；`hookMode/manualMode` 改为调用它们（行为等价重构）     |
 | `scripts/fetchTaskOnStart.mjs` | 落盘前调 `evaluateConfig()`；不就绪则用 `buildGuidance` 回 additionalContext 并跳过落盘；异常兜底不阻断 |
-| `skills/start/SKILL.md` | 补两段：①前置守卫（progress.md 不存在 ⇒ 引导补凭证）；②补齐后重新执行 `/start <id>` |
-| `hooks/hooks.json` | 不改（复用现有 `.*start` UserPromptExpansion hook，按数组顺序执行） |
+| `skills/start/SKILL.md`        | 补两段：①前置守卫（progress.md 不存在 ⇒ 引导补凭证）；②补齐后重新执行 `/start <id>`                     |
+| `hooks/hooks.json`             | 不改（复用现有 `.*start` UserPromptExpansion hook，按数组顺序执行）                                     |
 
 不新增文件、不新增 hook、不引入依赖。SessionStart hook 保留（首启兜底）。
 

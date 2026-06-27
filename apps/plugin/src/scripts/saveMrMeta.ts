@@ -46,11 +46,15 @@ let stdin = ''
 try {
   stdin = readFileSync(0, 'utf8').trim()
 } catch {
-  console.error('读取 stdin 失败：请把 createGitlabMR.js 的 stdout 通过管道传入（... | node saveMrMeta.js）')
+  console.error(
+    '读取 stdin 失败：请把 createGitlabMR.js 的 stdout 通过管道传入（... | node saveMrMeta.js）',
+  )
   process.exit(1)
 }
 if (!stdin) {
-  console.error('stdin 为空：请把 createGitlabMR.js 的 stdout 通过管道传入（... | node saveMrMeta.js）')
+  console.error(
+    'stdin 为空：请把 createGitlabMR.js 的 stdout 通过管道传入（... | node saveMrMeta.js）',
+  )
   process.exit(1)
 }
 
@@ -65,7 +69,9 @@ try {
 // 2. 从 source_branch 解析 ticket，定位 workflow/<ticket>/
 const parsed = parseBranchName(mr.source_branch)
 if (!parsed) {
-  console.error(`source_branch "${mr.source_branch}" 不符合 {type}-{version}-{ticket} 规范，无法定位任务`)
+  console.error(
+    `source_branch "${mr.source_branch}" 不符合 {type}-{version}-{ticket} 规范，无法定位任务`,
+  )
   process.exit(1)
 }
 
@@ -75,9 +81,7 @@ if (!parsed) {
  * @returns 仅含已定义字段的新对象
  */
 const pick = <T extends Record<string, unknown>>(obj: T): T =>
-  Object.fromEntries(
-    Object.entries(obj).filter(([, v]) => v !== undefined),
-  ) as T
+  Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined)) as T
 
 // 3. 组装要持久化的字段（assignee 可能不存在，逐项过滤 undefined）
 const meta: MrMeta = pick({

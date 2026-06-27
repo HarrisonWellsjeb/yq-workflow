@@ -1,6 +1,12 @@
 import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
-import { handleMerge, extractTask, resolveIcon, resolveNodeId, type TeambitionApi } from '../src/webhook/handleMerge'
+import {
+  handleMerge,
+  extractTask,
+  resolveIcon,
+  resolveNodeId,
+  type TeambitionApi,
+} from '../src/webhook/handleMerge'
 
 const names = { defect: '已修复未打包', task: '开发完成' }
 const note = 'MR 已合并，自动流转'
@@ -116,8 +122,12 @@ test('未知任务类型计入 failed', async () => {
 
 test('sfcId 在配置列表中找不到计入 failed', async () => {
   const teambition: TeambitionApi = {
-    getTaskDetail: async () => ({ result: [{ id: 't', taskId: 't', sfcId: 'unknown-sfc', projectId: 'p' }] }),
-    searchScenarioFieldConfig: async () => ({ result: [{ _id: 'other', name: '任务', icon: 'task' }] }),
+    getTaskDetail: async () => ({
+      result: [{ id: 't', taskId: 't', sfcId: 'unknown-sfc', projectId: 'p' }],
+    }),
+    searchScenarioFieldConfig: async () => ({
+      result: [{ _id: 'other', name: '任务', icon: 'task' }],
+    }),
     listTaskTfs: async () => [{ id: 'n', name: '开发完成' }],
     updateTaskTfs: async () => ({ ok: true }),
   }
@@ -159,7 +169,9 @@ test('getTaskDetail 抛错计入 failed', async () => {
 test('多个编号全部处理，部分失败不影响其他', async () => {
   let n = 0
   const teambition: TeambitionApi = {
-    getTaskDetail: async () => ({ result: [{ id: 'tid', taskId: 'tid', sfcId: 's', projectId: 'p' }] }),
+    getTaskDetail: async () => ({
+      result: [{ id: 'tid', taskId: 'tid', sfcId: 's', projectId: 'p' }],
+    }),
     searchScenarioFieldConfig: async () => ({ result: [{ _id: 's', icon: 'bug' }] }),
     listTaskTfs: async () => [{ id: 'nid', name: '已修复未打包' }],
     updateTaskTfs: async () => {

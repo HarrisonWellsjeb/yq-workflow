@@ -21,7 +21,10 @@ const SIGNED_URL =
   'https://teambition-file.oss-cn-zhangjiakou.aliyuncs.com/rich-text-attachment/x/y/1782285896459.png?OSSAccessKeyId=k&Signature=s'
 
 test('parseRtfValueToken：字符串 token 解出 html + attachments 对象', () => {
-  const token = JSON.stringify({ html: '<article></article>', attachments: { [IMG_PATH]: SIGNED_URL } })
+  const token = JSON.stringify({
+    html: '<article></article>',
+    attachments: { [IMG_PATH]: SIGNED_URL },
+  })
   const parsed = parseRtfValueToken(token)!
   assert.equal(parsed.html, '<article></article>')
   assert.deepEqual(parsed.attachments, { [IMG_PATH]: SIGNED_URL })
@@ -67,7 +70,11 @@ test('articleHtmlToMarkdown：图片映射为本地路径并收集下载项', ()
 test('articleHtmlToMarkdown：无 attachment 匹配的图片保留远程 src、不下载', () => {
   const { markdown, images } = articleHtmlToMarkdown(ARTICLE_HTML, {})
   // 远程 src 原样保留
-  assert.ok(markdown.includes('](https://teambition-file.oss-cn-zhangjiakou.aliyuncs.com/rich-text-attachment/'))
+  assert.ok(
+    markdown.includes(
+      '](https://teambition-file.oss-cn-zhangjiakou.aliyuncs.com/rich-text-attachment/',
+    ),
+  )
   assert.equal(images.length, 0)
 })
 

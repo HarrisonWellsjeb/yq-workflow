@@ -35,10 +35,7 @@ interface BranchMeta {
  * @param booleans 视为布尔开关的 key 集合
  * @returns 解析后的标志
  */
-const parseArgs = (
-  argv: string[],
-  booleans: string[] = [],
-): Record<string, string | boolean> => {
+const parseArgs = (argv: string[], booleans: string[] = []): Record<string, string | boolean> => {
   const args: Record<string, string | boolean> = {}
   for (let i = 0; i < argv.length; i++) {
     if (argv[i]!.startsWith('--')) {
@@ -76,8 +73,7 @@ const findOriginBranch = (sprintId: string): string | undefined => {
  * @param sfcName 任务类型名
  * @returns 分支 type
  */
-const toBranchType = (sfcName: string): 'fix' | 'dev' =>
-  sfcName === '缺陷' ? 'fix' : 'dev'
+const toBranchType = (sfcName: string): 'fix' | 'dev' => (sfcName === '缺陷' ? 'fix' : 'dev')
 
 // 在调用方工作目录（开发仓库）执行 git，输出直接继承到终端
 const git = (args: string[]): SpawnSyncReturns<Buffer> =>
@@ -88,7 +84,9 @@ const args = parseArgs(process.argv.slice(2), ['dry-run'])
 // 1. 必填校验
 if (!args['short-id']) {
   console.error('缺少必填参数：short-id')
-  console.error('用法: node createBranch.js --short-id <id> [--origin-branch <release-x.y.z>] [--dry-run]')
+  console.error(
+    '用法: node createBranch.js --short-id <id> [--origin-branch <release-x.y.z>] [--dry-run]',
+  )
   console.error('示例: node createBranch.js --short-id LTNQ-19995')
   console.error('      node createBranch.js --short-id LTNQ-19995 --origin-branch release-5.9.1')
   process.exit(1)
@@ -115,7 +113,9 @@ if (!originBranch) {
     console.error(`已追加映射：${task.sprintId} → ${originBranch}`)
   } else {
     console.error(`sprintId ${task.sprintId} 在 assets/sprintId2branch.md 中无映射。`)
-    console.error('请用 --origin-branch <release-x.y.z> 提供（如 release-5.9.1），由 skill 兜底询问后传入。')
+    console.error(
+      '请用 --origin-branch <release-x.y.z> 提供（如 release-5.9.1），由 skill 兜底询问后传入。',
+    )
     process.exit(EXIT_NO_MAPPING)
   }
 }
@@ -151,7 +151,13 @@ if (branchExists) {
 console.error(`已切换到分支 ${branch}`)
 
 // 5. 持久化分支元信息（branch.json），供后续 commit/mr 读取，避免重复解析
-const branchMeta: BranchMeta = { branch, targetBranch: originBranch, version, type, ticket: shortId }
+const branchMeta: BranchMeta = {
+  branch,
+  targetBranch: originBranch,
+  version,
+  type,
+  ticket: shortId,
+}
 const branchMetaPath = resolve(workflowRoot, shortId, 'branch.json')
 writeFileSync(branchMetaPath, JSON.stringify(branchMeta, null, 2) + '\n', 'utf8')
 console.error(`已写入分支元信息：${branchMetaPath}`)

@@ -18,7 +18,10 @@ export interface RequestOptions {
  *     body: { name: 'xxx', orgId: '...' }                              // 直接传对象，自动 JSON.stringify
  *   })
  */
-export const request = async <T = unknown>(path: string, options: RequestOptions = {}): Promise<T> => {
+export const request = async <T = unknown>(
+  path: string,
+  options: RequestOptions = {},
+): Promise<T> => {
   const token = await getToken()
   const { ORG_ID, OPERATOR_ID } = getTeambitionCredentials()
   const { body, headers } = options
@@ -40,7 +43,9 @@ export const request = async <T = unknown>(path: string, options: RequestOptions
   if (!res.ok) {
     // 透传 Teambition 返回的错误体，便于排错（token 失效 / 参数错误 / 无权限等）
     const text = await res.text()
-    throw new Error(`Teambition 请求失败 ${method} ${path}：${res.status} ${res.statusText} - ${text}`)
+    throw new Error(
+      `Teambition 请求失败 ${method} ${path}：${res.status} ${res.statusText} - ${text}`,
+    )
   }
 
   return res.json() as Promise<T>

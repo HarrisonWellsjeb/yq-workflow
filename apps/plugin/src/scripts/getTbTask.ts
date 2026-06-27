@@ -50,7 +50,9 @@ try {
     console.error('用法: node getTbTask.js --short-ids <id1,id2,...> [--out]')
     console.error('示例: node getTbTask.js --short-ids LTNQ-19995')
     console.error('      node getTbTask.js --short-ids LTNQ-19995,LTNQ-19996')
-    console.error('      node getTbTask.js --short-ids LTNQ-19995 --out   # 按短编号写入 workflow/<shortId>/task.json，一任务一目录')
+    console.error(
+      '      node getTbTask.js --short-ids LTNQ-19995 --out   # 按短编号写入 workflow/<shortId>/task.json，一任务一目录',
+    )
     process.exit(1)
   }
 
@@ -79,7 +81,9 @@ try {
   const projectIds = [...new Set(picked.map((t) => t.projectId).filter(Boolean))] as string[]
   const sfcNameMap: Record<string, string> = {}
   for (const projectId of projectIds) {
-    const sfcRes = (await searchScenarioFieldConfig(projectId)) as { result?: Array<{ id: string; name: string }> }
+    const sfcRes = (await searchScenarioFieldConfig(projectId)) as {
+      result?: Array<{ id: string; name: string }>
+    }
     for (const sfc of sfcRes?.result || []) {
       sfcNameMap[sfc.id] = sfc.name
     }
@@ -91,7 +95,7 @@ try {
     const sfcName = t.sfcId ? sfcNameMap[t.sfcId] : undefined
     if (t.sfcId && sfcName === undefined) missing.add(t.sfcId)
     // 拼接任务前台链接（缺 id 时留空，不影响主流程）
-    let link: string | null = null
+    let link: string | null
     try {
       link = buildTaskUrl(t.projectId || '', t.sprintId || '', t.taskId || '')
     } catch {

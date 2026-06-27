@@ -36,13 +36,19 @@ var git = (args2) => spawnSync("git", args2, { stdio: "inherit" });
 var args = parseArgs(process.argv.slice(2), ["dry-run"], ["footer"]);
 if (!args["subject"]) {
   console.error("\u7F3A\u5C11\u5FC5\u586B\u53C2\u6570\uFF1Asubject\uFF08\u7531 commit skill \u6839\u636E diff \u751F\u6210\uFF09");
-  console.error("\u7528\u6CD5: node createCommit.js --subject <\u7B80\u8FF0> --tb-id <shortId> [--body <\u8BE6\u7EC6\u63CF\u8FF0>] [--footer <\u989D\u5916\u9875\u811A>]... [--dry-run]");
-  console.error('\u793A\u4F8B: node createCommit.js --subject "\u4EA7\u54C1\u6388\u6743\u9875\u9762\u4F18\u5316" --tb-id LTNQ-19978 --body "\u65B0\u589E SecretKeyModal..." --footer "REVIEWED-BY: \u5F20\u4E09"');
+  console.error(
+    "\u7528\u6CD5: node createCommit.js --subject <\u7B80\u8FF0> --tb-id <shortId> [--body <\u8BE6\u7EC6\u63CF\u8FF0>] [--footer <\u989D\u5916\u9875\u811A>]... [--dry-run]"
+  );
+  console.error(
+    '\u793A\u4F8B: node createCommit.js --subject "\u4EA7\u54C1\u6388\u6743\u9875\u9762\u4F18\u5316" --tb-id LTNQ-19978 --body "\u65B0\u589E SecretKeyModal..." --footer "REVIEWED-BY: \u5F20\u4E09"'
+  );
   process.exit(1);
 }
 if (!args["tb-id"]) {
   console.error("\u7F3A\u5C11\u5FC5\u586B\u53C2\u6570\uFF1A--tb-id <shortId>\uFF08\u4EFB\u52A1\u77ED\u7F16\u53F7\uFF0C\u5168\u7A0B\u4EE5\u6B64\u951A\u5B9A ticket/type/TB-LINK\uFF09");
-  console.error("\u7528\u6CD5: node createCommit.js --subject <\u7B80\u8FF0> --tb-id <shortId> [--body <\u8BE6\u7EC6\u63CF\u8FF0>] [--footer <\u989D\u5916\u9875\u811A>]... [--dry-run]");
+  console.error(
+    "\u7528\u6CD5: node createCommit.js --subject <\u7B80\u8FF0> --tb-id <shortId> [--body <\u8BE6\u7EC6\u63CF\u8FF0>] [--footer <\u989D\u5916\u9875\u811A>]... [--dry-run]"
+  );
   console.error('\u793A\u4F8B: node createCommit.js --subject "\u4EA7\u54C1\u6388\u6743\u9875\u9762\u4F18\u5316" --tb-id LTNQ-19978');
   process.exit(1);
 }
@@ -50,7 +56,9 @@ var dryRun = args["dry-run"] === true;
 var ticket = args["tb-id"];
 var branchMetaPath = resolve(workflowRoot, ticket, "branch.json");
 if (!existsSync(branchMetaPath)) {
-  console.error(`\u5206\u652F\u5143\u4FE1\u606F\u4E0D\u5B58\u5728\uFF1A${branchMetaPath}\uFF08\u8BF7\u5148\u8D70 /start + createBranch \u843D\u76D8 branch.json\uFF09`);
+  console.error(
+    `\u5206\u652F\u5143\u4FE1\u606F\u4E0D\u5B58\u5728\uFF1A${branchMetaPath}\uFF08\u8BF7\u5148\u8D70 /start + createBranch \u843D\u76D8 branch.json\uFF09`
+  );
   process.exit(1);
 }
 var branchMeta = JSON.parse(readFileSync(branchMetaPath, "utf8"));
@@ -60,9 +68,7 @@ if (!mapping) {
   process.exit(1);
 }
 var rawFooter = args["footer"];
-var footers = [
-  ...Array.isArray(rawFooter) ? rawFooter.map(String) : []
-];
+var footers = [...Array.isArray(rawFooter) ? rawFooter.map(String) : []];
 var taskPath = resolve(workflowRoot, ticket, "task.json");
 if (existsSync(taskPath)) {
   try {
@@ -84,7 +90,9 @@ if (dryRun) {
   console.error("\uFF08--dry-run\uFF0C\u672A\u6267\u884C git \u64CD\u4F5C\uFF09");
   process.exit(0);
 }
-var staged = spawnSync("git", ["diff", "--cached", "--name-only"], { encoding: "utf8" }).stdout.trim();
+var staged = spawnSync("git", ["diff", "--cached", "--name-only"], {
+  encoding: "utf8"
+}).stdout.trim();
 if (!staged) {
   console.error("\u6CA1\u6709\u5DF2\u6682\u5B58\u7684\u6539\u52A8\uFF1A\u8BF7\u5728\u8C03\u7528\u672C CLI \u524D\u7528 git add \u6682\u5B58\u672C\u6B21\u4EFB\u52A1\u76F8\u5173\u6587\u4EF6");
   console.error("\u672C CLI \u53EA\u63D0\u4EA4\u5DF2\u6682\u5B58\u5185\u5BB9\uFF0C\u4E0D\u6267\u884C git add");

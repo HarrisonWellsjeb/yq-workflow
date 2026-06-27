@@ -19557,7 +19557,9 @@ var request = async (path, options = {}) => {
   });
   if (!res.ok) {
     const text = await res.text();
-    throw new Error(`Teambition \u8BF7\u6C42\u5931\u8D25 ${method} ${path}\uFF1A${res.status} ${res.statusText} - ${text}`);
+    throw new Error(
+      `Teambition \u8BF7\u6C42\u5931\u8D25 ${method} ${path}\uFF1A${res.status} ${res.statusText} - ${text}`
+    );
   }
   return res.json();
 };
@@ -19626,7 +19628,11 @@ var PLUGIN_ROOT = dirname(__dirname);
 var SECRETS_FILE = "~/.yq-workflow/secrets.json";
 var REQUIRED = [
   { section: "teambition", key: "APP_ID", desc: "Teambition \u5F00\u653E\u5E73\u53F0 \u5E94\u7528 ID\uFF08appId\uFF09" },
-  { section: "teambition", key: "APP_SECRET", desc: "Teambition \u5F00\u653E\u5E73\u53F0 \u5E94\u7528\u5BC6\u94A5\uFF08appSecret\uFF0C\u673A\u5BC6\uFF09" },
+  {
+    section: "teambition",
+    key: "APP_SECRET",
+    desc: "Teambition \u5F00\u653E\u5E73\u53F0 \u5E94\u7528\u5BC6\u94A5\uFF08appSecret\uFF0C\u673A\u5BC6\uFF09"
+  },
   { section: "teambition", key: "ORG_ID", desc: "Teambition \u7EC4\u7EC7 ID\uFF08orgId\uFF09" },
   { section: "teambition", key: "OPERATOR_ID", desc: "\u9ED8\u8BA4\u64CD\u4F5C\u8005\uFF08\u5F53\u524D\u7528\u6237\uFF09\u8D26\u53F7 ID" },
   { section: "gitlab", key: "TOKEN", desc: "GitLab \u4E2A\u4EBA\u8BBF\u95EE\u4EE4\u724C\uFF08Personal Access Token\uFF09" }
@@ -28995,7 +29001,7 @@ var articleHtmlToMarkdown = (articleHtml, attachments = {}) => {
     }
   });
   let markdown = td.turndown(root).trim();
-  markdown = markdown.replace(/﻿/g, "").split(NBSP).join(" ").replace(/\n{3,}/g, "\n\n");
+  markdown = markdown.replace(/\uFEFF/g, "").split(NBSP).join(" ").replace(/\n{3,}/g, "\n\n");
   return { markdown, images };
 };
 
@@ -29087,7 +29093,10 @@ var generateMd = async (shortId) => {
         }
       }
       if (articleHtml) {
-        const { markdown, images } = articleHtmlToMarkdown(articleHtml, attachments);
+        const { markdown, images } = articleHtmlToMarkdown(
+          articleHtml,
+          attachments
+        );
         if (images.length) await downloadImages(taskDir, images);
         writeFileSync(resolve(taskDir, "defect.md"), markdown, "utf8");
         lines.push("## \u7F3A\u9677\u539F\u56E0\u548C\u4FEE\u590D\u65B9\u6848");
@@ -29156,13 +29165,10 @@ async function fetch3(id) {
   if (!config.ready) {
     const g = buildGuidance(config);
     if (g) process.stderr.write(g + "\n");
-    process.stderr.write(
-      "\n[devFlow fetch] \u672C\u5730\u914D\u7F6E\u672A\u5C31\u7EEA\uFF08\u9000\u51FA\u7801 10\uFF09\u3002\u8865\u9F50\u51ED\u8BC1/\u4F9D\u8D56\u540E\u91CD\u8DD1\u3002\n"
-    );
+    process.stderr.write("\n[devFlow fetch] \u672C\u5730\u914D\u7F6E\u672A\u5C31\u7EEA\uFF08\u9000\u51FA\u7801 10\uFF09\u3002\u8865\u9F50\u51ED\u8BC1/\u4F9D\u8D56\u540E\u91CD\u8DD1\u3002\n");
     return EXIT_CONFIG;
   }
-  if (runScript("getTbTask.js", ["--short-ids", id, "--out"]) !== EXIT_OK)
-    return EXIT_ERR;
+  if (runScript("getTbTask.js", ["--short-ids", id, "--out"]) !== EXIT_OK) return EXIT_ERR;
   try {
     await generateMd(id);
   } catch (err) {
@@ -29175,8 +29181,7 @@ async function fetch3(id) {
 }
 function branch(id, flags) {
   const args = ["--short-id", id];
-  if (flags["origin-branch"])
-    args.push("--origin-branch", String(flags["origin-branch"]));
+  if (flags["origin-branch"]) args.push("--origin-branch", String(flags["origin-branch"]));
   if (flags["dry-run"]) args.push("--dry-run");
   const br = runScript("createBranch.js", args);
   if (br === EXIT_NO_MAPPING) {
@@ -29211,8 +29216,7 @@ function post(id, flags) {
   if (flags["dry-run"]) mrArgs.push("--dry-run");
   if (runScript("createMr.js", mrArgs) !== EXIT_OK) return EXIT_ERR;
   const tr = runScript("afterMrTrace.js", ["--tb-id", id]);
-  if (tr !== EXIT_OK)
-    process.stderr.write("[devFlow post] \u7559\u75D5\u672A\u5168\u90E8\u5B8C\u6210\uFF0C\u53EF\u91CD\u8DD1 post \u8865\u505A\u3002\n");
+  if (tr !== EXIT_OK) process.stderr.write("[devFlow post] \u7559\u75D5\u672A\u5168\u90E8\u5B8C\u6210\uFF0C\u53EF\u91CD\u8DD1 post \u8865\u505A\u3002\n");
   return EXIT_OK;
 }
 async function main() {

@@ -32,7 +32,11 @@ interface RequiredField {
 }
 const REQUIRED: RequiredField[] = [
   { section: 'teambition', key: 'APP_ID', desc: 'Teambition 开放平台 应用 ID（appId）' },
-  { section: 'teambition', key: 'APP_SECRET', desc: 'Teambition 开放平台 应用密钥（appSecret，机密）' },
+  {
+    section: 'teambition',
+    key: 'APP_SECRET',
+    desc: 'Teambition 开放平台 应用密钥（appSecret，机密）',
+  },
   { section: 'teambition', key: 'ORG_ID', desc: 'Teambition 组织 ID（orgId）' },
   { section: 'teambition', key: 'OPERATOR_ID', desc: '默认操作者（当前用户）账号 ID' },
   { section: 'gitlab', key: 'TOKEN', desc: 'GitLab 个人访问令牌（Personal Access Token）' },
@@ -65,15 +69,10 @@ function evaluateConfig(): { ready: boolean; missing: RequiredField[] } {
  * @param result evaluateConfig 的返回值
  * @returns 引导文案，就绪时返回 null
  */
-function buildGuidance(result: {
-  ready: boolean
-  missing: RequiredField[]
-}): string | null {
+function buildGuidance(result: { ready: boolean; missing: RequiredField[] }): string | null {
   if (result.ready) return null
   if (result.missing.length === 0) return null
-  const list = result.missing
-    .map((f) => `- ${f.section}.${f.key}（${f.desc}）`)
-    .join('\n')
+  const list = result.missing.map((f) => `- ${f.section}.${f.key}（${f.desc}）`).join('\n')
   return (
     `插件本地凭证尚未配置完整，缺失项：\n${list}\n\n` +
     `请用对话方式逐项询问用户提供上述凭证（说明每项用途），收集齐后写入：\n` +

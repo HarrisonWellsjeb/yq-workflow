@@ -16,7 +16,10 @@ export interface AddTaskCommentPayload {
  * @param taskId 任务 ID
  * @param payload 评论参数
  */
-export const addTaskComment = async (taskId: string, payload: AddTaskCommentPayload): Promise<unknown> => {
+export const addTaskComment = async (
+  taskId: string,
+  payload: AddTaskCommentPayload,
+): Promise<unknown> => {
   if (!taskId) {
     throw new Error('taskId 不能为空')
   }

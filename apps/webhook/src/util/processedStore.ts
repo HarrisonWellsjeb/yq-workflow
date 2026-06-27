@@ -24,7 +24,7 @@ export const createProcessedStore = (file: string): ProcessedStore => {
     }
   }
 
-  let cache = load()
+  const cache = load()
 
   const save = (): void => {
     mkdirSync(dirname(file), { recursive: true })

@@ -28742,7 +28742,7 @@ var articleHtmlToMarkdown = (articleHtml, attachments = {}) => {
     }
   });
   let markdown = td.turndown(root).trim();
-  markdown = markdown.replace(/﻿/g, "").split(NBSP).join(" ").replace(/\n{3,}/g, "\n\n");
+  markdown = markdown.replace(/\uFEFF/g, "").split(NBSP).join(" ").replace(/\n{3,}/g, "\n\n");
   return { markdown, images };
 };
 export {

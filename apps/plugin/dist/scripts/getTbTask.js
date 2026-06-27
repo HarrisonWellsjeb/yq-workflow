@@ -110,7 +110,9 @@ var request = async (path, options = {}) => {
   });
   if (!res.ok) {
     const text = await res.text();
-    throw new Error(`Teambition \u8BF7\u6C42\u5931\u8D25 ${method} ${path}\uFF1A${res.status} ${res.statusText} - ${text}`);
+    throw new Error(
+      `Teambition \u8BF7\u6C42\u5931\u8D25 ${method} ${path}\uFF1A${res.status} ${res.statusText} - ${text}`
+    );
   }
   return res.json();
 };
@@ -167,7 +169,9 @@ try {
     console.error("\u7528\u6CD5: node getTbTask.js --short-ids <id1,id2,...> [--out]");
     console.error("\u793A\u4F8B: node getTbTask.js --short-ids LTNQ-19995");
     console.error("      node getTbTask.js --short-ids LTNQ-19995,LTNQ-19996");
-    console.error("      node getTbTask.js --short-ids LTNQ-19995 --out   # \u6309\u77ED\u7F16\u53F7\u5199\u5165 workflow/<shortId>/task.json\uFF0C\u4E00\u4EFB\u52A1\u4E00\u76EE\u5F55");
+    console.error(
+      "      node getTbTask.js --short-ids LTNQ-19995 --out   # \u6309\u77ED\u7F16\u53F7\u5199\u5165 workflow/<shortId>/task.json\uFF0C\u4E00\u4EFB\u52A1\u4E00\u76EE\u5F55"
+    );
     process.exit(1);
   }
   const shortIds = String(args["short-ids"]).split(",").map((s) => s.trim()).filter(Boolean);
@@ -192,7 +196,7 @@ try {
   const result = picked.map((t) => {
     const sfcName = t.sfcId ? sfcNameMap[t.sfcId] : void 0;
     if (t.sfcId && sfcName === void 0) missing.add(t.sfcId);
-    let link = null;
+    let link;
     try {
       link = buildTaskUrl(t.projectId || "", t.sprintId || "", t.taskId || "");
     } catch {

@@ -11,7 +11,10 @@ export const DEFECT_REASON_CFID = '6752956d1e0a93ec36f426b1'
  * @param rtfField 富文本字段标识（如 `cf:6752956d...` 或 `note`）
  * @returns result 条目（rtfValueToken 内含 attachments 等图片下载信息）；无内容时返回 null
  */
-export const getRtfRender = async (taskId: string, rtfField: string): Promise<TbRtfRenderEntry | null> => {
+export const getRtfRender = async (
+  taskId: string,
+  rtfField: string,
+): Promise<TbRtfRenderEntry | null> => {
   if (!taskId || !rtfField) {
     throw new Error('taskId 和 rtfField 不能为空')
   }

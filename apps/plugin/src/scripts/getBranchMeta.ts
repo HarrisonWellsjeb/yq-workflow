@@ -24,10 +24,7 @@ interface BranchMeta {
  * @param booleans 视为布尔开关的 key 集合
  * @returns 解析后的标志
  */
-const parseArgs = (
-  argv: string[],
-  booleans: string[] = [],
-): Record<string, string | boolean> => {
+const parseArgs = (argv: string[], booleans: string[] = []): Record<string, string | boolean> => {
   const args: Record<string, string | boolean> = {}
   for (let i = 0; i < argv.length; i++) {
     if (argv[i]!.startsWith('--')) {
@@ -55,7 +52,9 @@ if (!tbId) {
 // 2. 直接读 workflow/<tb-id>/branch.json（由 createBranch 切换分支时落盘）
 const branchMetaPath = resolve(workflowRoot, tbId, 'branch.json')
 if (!existsSync(branchMetaPath)) {
-  console.error(`分支元信息不存在：${branchMetaPath}（请先走 /start + createBranch 落盘 branch.json）`)
+  console.error(
+    `分支元信息不存在：${branchMetaPath}（请先走 /start + createBranch 落盘 branch.json）`,
+  )
   process.exit(1)
 }
 const meta = JSON.parse(readFileSync(branchMetaPath, 'utf8')) as BranchMeta

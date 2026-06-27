@@ -146,7 +146,10 @@ export const generateMd = async (shortId: string): Promise<void> => {
       }
 
       if (articleHtml) {
-        const { markdown, images } = articleHtmlToMarkdown(articleHtml, attachments as Record<string, string>)
+        const { markdown, images } = articleHtmlToMarkdown(
+          articleHtml,
+          attachments as Record<string, string>,
+        )
         if (images.length) await downloadImages(taskDir, images)
         writeFileSync(resolve(taskDir, 'defect.md'), markdown, 'utf8')
         lines.push('## 缺陷原因和修复方案')

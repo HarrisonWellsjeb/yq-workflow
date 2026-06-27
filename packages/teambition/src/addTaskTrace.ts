@@ -23,7 +23,10 @@ export interface AddTaskTracePayload {
  * @param taskId 任务 ID
  * @param payload 进展参数
  */
-export const addTaskTrace = async (taskId: string, payload: AddTaskTracePayload): Promise<unknown> => {
+export const addTaskTrace = async (
+  taskId: string,
+  payload: AddTaskTracePayload,
+): Promise<unknown> => {
   if (!taskId) {
     throw new Error('taskId 不能为空')
   }

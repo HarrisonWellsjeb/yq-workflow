@@ -31,12 +31,6 @@ const EXIT_NO_MAPPING = 2 // branch：sprintId 无映射
 const EXIT_CONFIG = 10 // fetch：本地配置未就绪
 const EXIT_ERR = 1
 
-/** 评估本地凭证就绪状态的返回形态。 */
-interface ConfigResult {
-  ready: boolean
-  missing: Array<{ section: string; key: string; desc: string }>
-}
-
 /** parseArgs 的返回形态。 */
 interface ParsedArgs {
   positional: string[]
@@ -50,11 +44,7 @@ interface ParsedArgs {
  * @param arrays 视为可重复、收集成数组的 key
  * @returns 解析后的位置参数与标志
  */
-function parseArgs(
-  argv: string[],
-  booleans: string[] = [],
-  arrays: string[] = [],
-): ParsedArgs {
+function parseArgs(argv: string[], booleans: string[] = [], arrays: string[] = []): ParsedArgs {
   const positional: string[] = []
   const flags: Record<string, string | string[] | boolean> = {}
   for (let i = 0; i < argv.length; i++) {
@@ -98,13 +88,10 @@ async function fetch(id: string): Promise<number> {
   if (!config.ready) {
     const g = buildGuidance(config)
     if (g) process.stderr.write(g + '\n')
-    process.stderr.write(
-      '\n[devFlow fetch] 本地配置未就绪（退出码 10）。补齐凭证/依赖后重跑。\n',
-    )
+    process.stderr.write('\n[devFlow fetch] 本地配置未就绪（退出码 10）。补齐凭证/依赖后重跑。\n')
     return EXIT_CONFIG
   }
-  if (runScript('getTbTask.js', ['--short-ids', id, '--out']) !== EXIT_OK)
-    return EXIT_ERR
+  if (runScript('getTbTask.js', ['--short-ids', id, '--out']) !== EXIT_OK) return EXIT_ERR
   try {
     await generateMd(id)
   } catch (err) {
@@ -123,8 +110,7 @@ async function fetch(id: string): Promise<number> {
  */
 function branch(id: string, flags: Record<string, string | string[] | boolean>): number {
   const args = ['--short-id', id]
-  if (flags['origin-branch'])
-    args.push('--origin-branch', String(flags['origin-branch']))
+  if (flags['origin-branch']) args.push('--origin-branch', String(flags['origin-branch']))
   if (flags['dry-run']) args.push('--dry-run')
   const br = runScript('createBranch.js', args)
   if (br === EXIT_NO_MAPPING) {
@@ -177,8 +163,7 @@ function post(id: string, flags: Record<string, string | string[] | boolean>): n
   if (flags['dry-run']) mrArgs.push('--dry-run')
   if (runScript('createMr.js', mrArgs) !== EXIT_OK) return EXIT_ERR
   const tr = runScript('afterMrTrace.js', ['--tb-id', id])
-  if (tr !== EXIT_OK)
-    process.stderr.write('[devFlow post] 留痕未全部完成，可重跑 post 补做。\n')
+  if (tr !== EXIT_OK) process.stderr.write('[devFlow post] 留痕未全部完成，可重跑 post 补做。\n')
   return EXIT_OK
 }
 
