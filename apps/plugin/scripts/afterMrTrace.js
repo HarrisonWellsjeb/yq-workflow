@@ -230,7 +230,7 @@ var createRtfToken = async (scope, markdown) => {
 // src/scripts/addTaskComment.ts
 var __dirname = dirname(fileURLToPath(import.meta.url));
 var MENTION_LIMIT = 30;
-var USAGE = '\u7528\u6CD5: node addTaskComment.mjs --tb-id <\u77ED\u7F16\u53F7> [--mr | --content <\u8BC4\u8BBA\u5185\u5BB9>] [--render-mode <\u683C\u5F0F>] [--file-tokens a,b] [--mention-user-ids a,b]\n      node addTaskComment.mjs --content <\u8BC4\u8BBA\u5185\u5BB9> --task-id <\u957Fid>\n\u793A\u4F8B: node addTaskComment.mjs --tb-id LTNQ-19995 --mr                       # mr \u7559\u75D5\uFF1A\u81EA\u52A8\u8BFB mr.json/branch.json \u62FC mr \u8BC4\u8BBA\n      node addTaskComment.mjs --content "\u5DF2\u4FEE\u590D" --tb-id LTNQ-19995          # \u81EA\u5B9A\u4E49\u8BC4\u8BBA\n      node addTaskComment.mjs --content "x" --render-mode plain --tb-id LTNQ-19995   # \u539F\u6587\u8F93\u51FA';
+var USAGE = '\u7528\u6CD5: node addTaskComment.js --tb-id <\u77ED\u7F16\u53F7> [--mr | --content <\u8BC4\u8BBA\u5185\u5BB9>] [--render-mode <\u683C\u5F0F>] [--file-tokens a,b] [--mention-user-ids a,b]\n      node addTaskComment.js --content <\u8BC4\u8BBA\u5185\u5BB9> --task-id <\u957Fid>\n\u793A\u4F8B: node addTaskComment.js --tb-id LTNQ-19995 --mr                       # mr \u7559\u75D5\uFF1A\u81EA\u52A8\u8BFB mr.json/branch.json \u62FC mr \u8BC4\u8BBA\n      node addTaskComment.js --content "\u5DF2\u4FEE\u590D" --tb-id LTNQ-19995          # \u81EA\u5B9A\u4E49\u8BC4\u8BBA\n      node addTaskComment.js --content "x" --render-mode plain --tb-id LTNQ-19995   # \u539F\u6587\u8F93\u51FA';
 var parseArgs = (argv, booleans = []) => {
   const args = {};
   for (let i = 0; i < argv.length; i++) {
@@ -324,7 +324,7 @@ import { fileURLToPath as fileURLToPath2 } from "node:url";
 var __dirname2 = dirname2(fileURLToPath2(import.meta.url));
 var DEFECT_SFC_NAME = "\u7F3A\u9677";
 var FIELD_TITLE = "\u7F3A\u9677\u539F\u56E0\u548C\u4FEE\u590D\u65B9\u6848";
-var USAGE2 = "\u7528\u6CD5: node updateDefectReason.mjs --tb-id <\u77ED\u7F16\u53F7>\n\u793A\u4F8B: node updateDefectReason.mjs --tb-id LTNQ-19995\n\u8BF4\u660E: \u4EC5\u7F3A\u9677\u4EFB\u52A1\uFF1B\u8BFB workflow/<tb-id>/defect.md(markdown) \u5199\u56DE\u300C\u7F3A\u9677\u539F\u56E0\u548C\u4FEE\u590D\u65B9\u6848\u300Dcustomfield";
+var USAGE2 = "\u7528\u6CD5: node updateDefectReason.js --tb-id <\u77ED\u7F16\u53F7>\n\u793A\u4F8B: node updateDefectReason.js --tb-id LTNQ-19995\n\u8BF4\u660E: \u4EC5\u7F3A\u9677\u4EFB\u52A1\uFF1B\u8BFB workflow/<tb-id>/defect.md(markdown) \u5199\u56DE\u300C\u7F3A\u9677\u539F\u56E0\u548C\u4FEE\u590D\u65B9\u6848\u300Dcustomfield";
 var parseArgs2 = (argv, booleans = []) => {
   const args = {};
   for (let i = 0; i < argv.length; i++) {
@@ -395,7 +395,7 @@ import { existsSync as existsSync4, readFileSync as readFileSync4 } from "node:f
 import { dirname as dirname3, resolve as resolve3 } from "node:path";
 import { fileURLToPath as fileURLToPath3 } from "node:url";
 var __dirname3 = dirname3(fileURLToPath3(import.meta.url));
-var USAGE3 = "\u7528\u6CD5: node updateTaskTfs.mjs --status <\u72B6\u6001\u540D> --tb-id <\u77ED\u7F16\u53F7> [--note <\u6D41\u8F6C\u8BF4\u660E>]\n      node updateTaskTfs.mjs --status <\u72B6\u6001\u540D> --task-id <\u957Fid>\n      node updateTaskTfs.mjs --tb-id <\u77ED\u7F16\u53F7> --list   # \u5217\u51FA\u53EF\u7528\u6D41\u7A0B\u8282\u70B9\n\u793A\u4F8B: node updateTaskTfs.mjs --status \u963B\u585E --tb-id LTNQ-19995";
+var USAGE3 = "\u7528\u6CD5: node updateTaskTfs.js --status <\u72B6\u6001\u540D> --tb-id <\u77ED\u7F16\u53F7> [--note <\u6D41\u8F6C\u8BF4\u660E>]\n      node updateTaskTfs.js --status <\u72B6\u6001\u540D> --task-id <\u957Fid>\n      node updateTaskTfs.js --tb-id <\u77ED\u7F16\u53F7> --list   # \u5217\u51FA\u53EF\u7528\u6D41\u7A0B\u8282\u70B9\n\u793A\u4F8B: node updateTaskTfs.js --status \u963B\u585E --tb-id LTNQ-19995";
 var parseArgs3 = (argv, booleans = []) => {
   const args = {};
   for (let i = 0; i < argv.length; i++) {
@@ -496,8 +496,8 @@ var parseArgs4 = (argv, booleans = []) => {
 var ticket = parseArgs4(process.argv.slice(2))["tb-id"];
 if (!ticket) {
   console.error("\u7F3A\u5C11\u5FC5\u586B\u53C2\u6570\uFF1A--tb-id <shortId>");
-  console.error("\u7528\u6CD5: node afterMrTrace.mjs --tb-id <shortId>");
-  console.error("\u793A\u4F8B: node afterMrTrace.mjs --tb-id LTNQ-19978");
+  console.error("\u7528\u6CD5: node afterMrTrace.js --tb-id <shortId>");
+  console.error("\u793A\u4F8B: node afterMrTrace.js --tb-id LTNQ-19978");
   process.exit(1);
 }
 var taskDir = resolve4(workflowRoot, ticket);

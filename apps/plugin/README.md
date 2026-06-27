@@ -34,12 +34,12 @@ yunqu 研发 agent 插件：集成 Teambition 任务管理与 GitLab MR 流程�
 
 ## 开发（维护者）
 
-外部依赖（`turndown`/`linkedom`）由 esbuild 打包成自包含的 `utils/rtfToMarkdown.mjs`（产物已提交，用户 clone 即用、无需安装）。源码在 `src/rtfToMarkdown.mjs`。
+外部依赖（`turndown`/`linkedom`）由 esbuild 打包成自包含的 `utils/rtfToMarkdown.js`（产物已提交，用户 clone 即用、无需安装）。源码在 `src/utils/rtfToMarkdown.ts`。
 
 研发脚本（见 `package.json`）：
 
-- `pnpm build` — 重新打包 `src/rtfToMarkdown.mjs` → `utils/rtfToMarkdown.mjs`（产物须随源码一起提交）。
-- `pnpm test` — 跑 `utils/*.test.mjs`。
-- `pnpm verify` — **发版前必跑**：重新打包 + 校验产物未过期（`git diff --exit-code utils/rtfToMarkdown.mjs`，失败说明 `src/` 改了但产物没重提交）+ 跑测试。
+- `pnpm build` — 重新打包 `src/` → `scripts/*.js`、`hooks/*.js`、`utils/*.js`（产物须随源码一起提交）。
+- `pnpm test` — 跑 `src/utils/*.test.ts`。
+- `pnpm verify` — **发版前必跑**：重新打包 + 校验产物未过期（`git diff --exit-code scripts hooks utils`，失败说明 `src/` 改了但产物没重提交）+ 类型检查 + 跑测试。
 
-流程：改 `src/rtfToMarkdown.mjs` → `pnpm build` → 一起提交源码与产物 → `pnpm verify` 应全过。`devDependencies`（esbuild/turndown/linkedom）仅开发与构建用，不入运行时。
+流程：改 `src/` → `pnpm build` → 一起提交源码与产物 → `pnpm verify` 应全过。`devDependencies`（esbuild/turndown/linkedom）仅开发与构建用，不入运行时。

@@ -1,3 +1,4 @@
+// 此文件由 esbuild 从 src/utils/rtfToMarkdown.ts 打包生成(内联 turndown/linkedom)。勿手改——改 src/ 后跑 `pnpm build` 重新生成。
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -17234,7 +17235,7 @@ var require_turndown_cjs = __commonJS({
           throw new TypeError(input + " is not a string, or an element/document/fragment node.");
         }
         if (input === "") return "";
-        var output = process2.call(this, new RootNode(input, this.options));
+        var output = process.call(this, new RootNode(input, this.options));
         return postProcess.call(this, output);
       },
       /**
@@ -17299,7 +17300,7 @@ var require_turndown_cjs = __commonJS({
         return escapeMarkdown(string);
       }
     };
-    function process2(parentNode) {
+    function process(parentNode) {
       var self = this;
       return reduce.call(parentNode.childNodes, function(output, node) {
         node = new Node4(node, self.options);
@@ -17309,26 +17310,26 @@ var require_turndown_cjs = __commonJS({
         } else if (node.nodeType === 1) {
           replacement = replacementForNode.call(self, node);
         }
-        return join2(output, replacement);
+        return join(output, replacement);
       }, "");
     }
     function postProcess(output) {
       var self = this;
       this.rules.forEach(function(rule) {
         if (typeof rule.append === "function") {
-          output = join2(output, rule.append(self.options));
+          output = join(output, rule.append(self.options));
         }
       });
       return output.replace(/^[\t\r\n]+/, "").replace(/[\t\r\n\s]+$/, "");
     }
     function replacementForNode(node) {
       var rule = this.rules.forNode(node);
-      var content = process2.call(this, node);
+      var content = process.call(this, node);
       var whitespace2 = node.flankingWhitespace;
       if (whitespace2.leading || whitespace2.trailing) content = content.trim();
       return whitespace2.leading + rule.replacement(content, node, this.options) + whitespace2.trailing;
     }
-    function join2(output, replacement) {
+    function join(output, replacement) {
       var s1 = trimTrailingNewlines(output);
       var s2 = trimLeadingNewlines(replacement);
       var nls = Math.max(output.length - s1.length, replacement.length - s2.length);
@@ -19440,138 +19441,7 @@ var require_canvas = __commonJS({
   }
 });
 
-// src/scripts/genTbTaskMd.ts
-import { readFileSync as readFileSync2, writeFileSync, existsSync as existsSync2, mkdirSync } from "node:fs";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
-
-// ../../packages/teambition/src/config.ts
-import { existsSync, readFileSync } from "node:fs";
-import { homedir } from "node:os";
-import { join } from "node:path";
-var API_BASE = "https://open.teambition.com/api";
-var HOME_FILE = () => join(homedir(), ".yq-workflow", "secrets.json");
-var ENV_FILE = () => process.env.YQ_WORKFLOW_CONFIG || process.env.GW_CONFIG;
-function readRaw() {
-  const candidates = [ENV_FILE(), HOME_FILE()].filter(Boolean);
-  for (const f of candidates) {
-    if (!existsSync(f)) continue;
-    try {
-      const raw = JSON.parse(readFileSync(f, "utf8"));
-      if (raw && typeof raw === "object") return raw;
-    } catch {
-      continue;
-    }
-  }
-  return null;
-}
-var cached;
-function secrets() {
-  if (cached === void 0) cached = readRaw();
-  return cached ?? {};
-}
-function getTeambitionCredentials() {
-  const tb = secrets().teambition ?? {};
-  return {
-    APP_ID: String(tb.APP_ID ?? ""),
-    APP_SECRET: String(tb.APP_SECRET ?? ""),
-    ORG_ID: String(tb.ORG_ID ?? ""),
-    OPERATOR_ID: String(tb.OPERATOR_ID ?? "")
-  };
-}
-
-// ../../packages/teambition/src/getAppToken.ts
-var getAppToken = async () => {
-  const { APP_ID, APP_SECRET } = getTeambitionCredentials();
-  if (!APP_ID || !APP_SECRET) {
-    throw new Error(
-      "\u7F3A\u5C11 teambition \u51ED\u8BC1\uFF08APP_ID/APP_SECRET\uFF09\u3002\u8BF7\u914D\u7F6E YQ_WORKFLOW_CONFIG \u6216\u586B\u5199 ~/.yq-workflow/secrets.json \u7684 teambition \u6BB5\u3002"
-    );
-  }
-  const res = await fetch(`${API_BASE}/appToken`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ appId: APP_ID, appSecret: APP_SECRET })
-  });
-  if (!res.ok) {
-    const text = await res.text();
-    throw new Error(`\u83B7\u53D6\u5E94\u7528\u6388\u6743 Token \u5931\u8D25\uFF1A${res.status} ${res.statusText} - ${text}`);
-  }
-  const data = await res.json();
-  const appToken = data?.appToken;
-  const expire = data?.expire ?? 0;
-  if (!appToken) {
-    throw new Error("\u83B7\u53D6\u5E94\u7528\u6388\u6743 Token \u5931\u8D25\uFF1A\u54CD\u5E94\u7F3A\u5C11 appToken");
-  }
-  return { appToken, expire };
-};
-
-// ../../packages/teambition/src/token.ts
-var cachedToken = null;
-var expireAt = 0;
-var inflight = null;
-var REFRESH_LEAD_MS = 60 * 1e3;
-var getToken = async () => {
-  const now = Date.now();
-  if (cachedToken && now < expireAt - REFRESH_LEAD_MS) {
-    return cachedToken;
-  }
-  if (inflight) {
-    return inflight;
-  }
-  inflight = (async () => {
-    try {
-      const { appToken, expire } = await getAppToken();
-      cachedToken = appToken;
-      expireAt = Date.now() + expire * 1e3;
-      return cachedToken;
-    } finally {
-      inflight = null;
-    }
-  })();
-  return inflight;
-};
-
-// ../../packages/teambition/src/request.ts
-var request = async (path, options = {}) => {
-  const token = await getToken();
-  const { ORG_ID, OPERATOR_ID } = getTeambitionCredentials();
-  const { body, headers } = options;
-  const method = options.method || "GET";
-  const res = await fetch(`${API_BASE}${path}`, {
-    method,
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "X-Tenant-Id": ORG_ID,
-      "X-Tenant-Type": "organization",
-      "x-operator-id": OPERATOR_ID,
-      ...body !== void 0 ? { "Content-Type": "application/json" } : {},
-      ...headers
-    },
-    body: body !== void 0 ? JSON.stringify(body) : void 0
-  });
-  if (!res.ok) {
-    const text = await res.text();
-    throw new Error(`Teambition \u8BF7\u6C42\u5931\u8D25 ${method} ${path}\uFF1A${res.status} ${res.statusText} - ${text}`);
-  }
-  return res.json();
-};
-
-// ../../packages/teambition/src/getRtfRender.ts
-var DEFECT_REASON_CFID = "6752956d1e0a93ec36f426b1";
-var getRtfRender = async (taskId, rtfField) => {
-  if (!taskId || !rtfField) {
-    throw new Error("taskId \u548C rtfField \u4E0D\u80FD\u4E3A\u7A7A");
-  }
-  const data = await request(
-    `/v3/task/rtf/render?rtfFields=${taskId}:${rtfField}`
-  );
-  return data?.result?.[0] ?? null;
-};
-var getDefectReason = (taskId) => getRtfRender(taskId, `cf:${DEFECT_REASON_CFID}`);
-var getTaskNote = (taskId) => getRtfRender(taskId, "note");
-
-// src/utils/rtfToMarkdown.mjs
+// src/utils/rtfToMarkdown.ts
 var import_turndown = __toESM(require_turndown_cjs(), 1);
 
 // ../../node_modules/.pnpm/linkedom@0.18.12/node_modules/linkedom/esm/shared/symbols.js
@@ -22893,11 +22763,11 @@ function getAtomFeed(feedRoot) {
       if (href2) {
         entry.link = href2;
       }
-      const description = fetch2("summary", children) || fetch2("content", children);
+      const description = fetch("summary", children) || fetch("content", children);
       if (description) {
         entry.description = description;
       }
-      const pubDate = fetch2("updated", children);
+      const pubDate = fetch("updated", children);
       if (pubDate) {
         entry.pubDate = new Date(pubDate);
       }
@@ -22911,7 +22781,7 @@ function getAtomFeed(feedRoot) {
     feed.link = href;
   }
   addConditionally(feed, "description", "subtitle", childs);
-  const updated = fetch2("updated", childs);
+  const updated = fetch("updated", childs);
   if (updated) {
     feed.updated = new Date(updated);
   }
@@ -22931,7 +22801,7 @@ function getRssFeed(feedRoot) {
       addConditionally(entry, "title", "title", children);
       addConditionally(entry, "link", "link", children);
       addConditionally(entry, "description", "description", children);
-      const pubDate = fetch2("pubDate", children) || fetch2("dc:date", children);
+      const pubDate = fetch("pubDate", children) || fetch("dc:date", children);
       if (pubDate)
         entry.pubDate = new Date(pubDate);
       return entry;
@@ -22940,7 +22810,7 @@ function getRssFeed(feedRoot) {
   addConditionally(feed, "title", "title", childs);
   addConditionally(feed, "link", "link", childs);
   addConditionally(feed, "description", "description", childs);
-  const updated = fetch2("lastBuildDate", childs);
+  const updated = fetch("lastBuildDate", childs);
   if (updated) {
     feed.updated = new Date(updated);
   }
@@ -22984,11 +22854,11 @@ function getMediaElements(where) {
 function getOneElement(tagName19, node) {
   return getElementsByTagName(tagName19, node, true, 1)[0];
 }
-function fetch2(tagName19, where, recurse = false) {
+function fetch(tagName19, where, recurse = false) {
   return textContent(getElementsByTagName(tagName19, where, recurse, 1)).trim();
 }
 function addConditionally(obj, prop2, tagName19, where, recurse = false) {
-  const val = fetch2(tagName19, where, recurse);
+  const val = fetch(tagName19, where, recurse);
   if (val)
     obj[prop2] = val;
 }
@@ -23180,8 +23050,8 @@ var CustomElementRegistry = class {
     } : (element) => element.localName === localName;
     registry.set(localName, { Class, check });
     if (waiting.has(localName)) {
-      for (const resolve2 of waiting.get(localName))
-        resolve2(Class);
+      for (const resolve of waiting.get(localName))
+        resolve(Class);
       waiting.delete(localName);
     }
     ownerDocument.querySelectorAll(
@@ -23221,13 +23091,13 @@ var CustomElementRegistry = class {
    */
   whenDefined(localName) {
     const { registry, waiting } = this;
-    return new Promise((resolve2) => {
+    return new Promise((resolve) => {
       if (registry.has(localName))
-        resolve2(registry.get(localName).Class);
+        resolve(registry.get(localName).Class);
       else {
         if (!waiting.has(localName))
           waiting.set(localName, []);
-        waiting.get(localName).push(resolve2);
+        waiting.get(localName).push(resolve);
       }
     });
   }
@@ -28795,7 +28665,7 @@ function Document4() {
 }
 setPrototypeOf(Document4, Document2).prototype = Document2.prototype;
 
-// src/utils/rtfToMarkdown.mjs
+// src/utils/rtfToMarkdown.ts
 var NBSP = String.fromCharCode(160);
 var parseRtfValueToken = (rtfValueToken) => {
   if (!rtfValueToken) return null;
@@ -28875,128 +28745,9 @@ var articleHtmlToMarkdown = (articleHtml, attachments = {}) => {
   markdown = markdown.replace(/﻿/g, "").split(NBSP).join(" ").replace(/\n{3,}/g, "\n\n");
   return { markdown, images };
 };
-
-// src/scripts/genTbTaskMd.ts
-var __dirname = dirname(fileURLToPath(import.meta.url));
-var workflowRoot = resolve(__dirname, "..", "workflow");
-var parseArgs = (argv) => {
-  const args = {};
-  for (let i = 0; i < argv.length; i++) {
-    if (argv[i].startsWith("--")) {
-      args[argv[i].slice(2)] = argv[i + 1];
-      i++;
-    }
-  }
-  return args;
-};
-var downloadImages = async (dir, images) => {
-  if (!images.length) return;
-  mkdirSync(dir, { recursive: true });
-  await Promise.all(
-    images.map(async (img) => {
-      try {
-        const url = img.downloadUrl.replace("-internal.aliyuncs.com", ".aliyuncs.com");
-        const res = await fetch(url);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        writeFileSync(resolve(dir, img.localName), Buffer.from(await res.arrayBuffer()));
-      } catch (err) {
-        console.error(`\u4E0B\u8F7D\u56FE\u7247\u5931\u8D25 ${img.localName}\uFF1A${err.message}`);
-      }
-    })
-  );
-};
-var renderNoteMarkdown = async (task, dir) => {
-  const entry = await getTaskNote(task.taskId);
-  if (!entry) return null;
-  const articleHtml = entry.html || "";
-  const attachments = parseRtfValueToken(entry.rtfValueToken)?.attachments ?? {};
-  if (!articleHtml) return null;
-  const { markdown, images } = articleHtmlToMarkdown(articleHtml, attachments);
-  if (images.length) await downloadImages(dir, images);
-  return markdown;
-};
-var generateMd = async (shortId) => {
-  const taskDir = resolve(workflowRoot, shortId);
-  const jsonPath = resolve(taskDir, "task.json");
-  if (!existsSync2(jsonPath)) {
-    throw new Error(`\u6E90\u6570\u636E\u4E0D\u5B58\u5728\uFF1A${jsonPath}\uFF08\u8BF7\u5148\u83B7\u53D6\u4EFB\u52A1\uFF09`);
-  }
-  const task = JSON.parse(readFileSync2(jsonPath, "utf8"));
-  const lines = [];
-  lines.push(`# ${task.content ?? ""}`);
-  lines.push(`> \u7C7B\u578B\uFF1A${task.sfcName ?? "\u672A\u77E5"}`);
-  lines.push("");
-  lines.push("## \u4EFB\u52A1\u63CF\u8FF0");
-  let description = task.note ?? "";
-  if (task.taskId) {
-    try {
-      const noteMd = await renderNoteMarkdown(task, taskDir);
-      if (noteMd) description = noteMd;
-    } catch (err) {
-      console.error(`\u6E32\u67D3\u4EFB\u52A1\u63CF\u8FF0\u5BCC\u6587\u672C\u5931\u8D25\uFF0C\u56DE\u9000\u7EAF\u6587\u672C\uFF1A${err.message}`);
-    }
-  }
-  lines.push(description);
-  lines.push("");
-  if (task.sfcName === "\u7F3A\u9677") {
-    try {
-      const entry = await getDefectReason(task.taskId);
-      let articleHtml = "";
-      let attachments = {};
-      if (entry?.rtfValueToken) {
-        const parsed = parseRtfValueToken(entry.rtfValueToken);
-        if (parsed) {
-          articleHtml = parsed.html;
-          attachments = parsed.attachments;
-        }
-      }
-      if (!articleHtml && entry?.html) {
-        articleHtml = entry.html;
-      }
-      if (!articleHtml) {
-        const rtf = (task.customfields || []).find(
-          (f) => f.cfId === DEFECT_REASON_CFID && f.type === "rtf"
-        );
-        const meta = rtf?.value?.[0]?.metaString;
-        if (meta) {
-          const parsed = parseRtfValueToken(meta);
-          if (parsed) articleHtml = parsed.html;
-        }
-      }
-      if (articleHtml) {
-        const { markdown, images } = articleHtmlToMarkdown(articleHtml, attachments);
-        if (images.length) await downloadImages(taskDir, images);
-        writeFileSync(resolve(taskDir, "defect.md"), markdown, "utf8");
-        lines.push("## \u7F3A\u9677\u539F\u56E0\u548C\u4FEE\u590D\u65B9\u6848");
-        lines.push(`\u8BE6\u89C1 [defect.md](./defect.md)`);
-        lines.push("");
-      } else {
-        console.error("\u672A\u53D6\u5230\u7F3A\u9677\u539F\u56E0\u5BCC\u6587\u672C\uFF0Cmd \u5C06\u4E0D\u542B\u8BE5\u7AE0\u8282");
-      }
-    } catch (err) {
-      console.error(`\u83B7\u53D6\u7F3A\u9677\u539F\u56E0\u5931\u8D25\uFF0Cmd \u5C06\u4E0D\u542B\u8BE5\u7AE0\u8282\uFF1A${err.message}`);
-    }
-  }
-  writeFileSync(resolve(taskDir, "task.md"), lines.join("\n"), "utf8");
-  console.error(`\u5DF2\u751F\u6210\uFF1A${resolve(taskDir, "task.md")}`);
-};
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const args = parseArgs(process.argv.slice(2));
-  if (!args["short-id"]) {
-    console.error("\u7F3A\u5C11\u5FC5\u586B\u53C2\u6570\uFF1Ashort-id");
-    console.error("\u7528\u6CD5: node genTbTaskMd.mjs --short-id <id>");
-    console.error("\u793A\u4F8B: node genTbTaskMd.mjs --short-id LTNQ-19995");
-    process.exit(1);
-  }
-  try {
-    await generateMd(args["short-id"]);
-  } catch (err) {
-    console.error(`\u9519\u8BEF\uFF1A${err.message}`);
-    process.exit(1);
-  }
-}
 export {
-  generateMd
+  articleHtmlToMarkdown,
+  parseRtfValueToken
 };
 /*! Bundled license information:
 

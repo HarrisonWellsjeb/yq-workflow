@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// 把 createGitlabMR.mjs 输出的 MR JSON 落盘到 workflow/<ticket>/mr.json，
+// 把 createGitlabMR.js 输出的 MR JSON 落盘到 workflow/<ticket>/mr.json，
 // 供 close skill 留痕（web_url/合并人/分支等）。ticket 从 MR 的 source_branch 解析。
-// 用法：node createGitlabMR.mjs ... | node saveMrMeta.mjs
+// 用法：node createGitlabMR.js ... | node saveMrMeta.js
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -41,16 +41,16 @@ interface MrMeta {
   assignee?: AssigneeMeta
 }
 
-// 1. 从 stdin 读 createGitlabMR.mjs 的 stdout JSON
+// 1. 从 stdin 读 createGitlabMR.js 的 stdout JSON
 let stdin = ''
 try {
   stdin = readFileSync(0, 'utf8').trim()
 } catch {
-  console.error('读取 stdin 失败：请把 createGitlabMR.mjs 的 stdout 通过管道传入（... | node saveMrMeta.mjs）')
+  console.error('读取 stdin 失败：请把 createGitlabMR.js 的 stdout 通过管道传入（... | node saveMrMeta.js）')
   process.exit(1)
 }
 if (!stdin) {
-  console.error('stdin 为空：请把 createGitlabMR.mjs 的 stdout 通过管道传入（... | node saveMrMeta.mjs）')
+  console.error('stdin 为空：请把 createGitlabMR.js 的 stdout 通过管道传入（... | node saveMrMeta.js）')
   process.exit(1)
 }
 

@@ -84,7 +84,7 @@ try {
   const args = parseArgs(process.argv.slice(2));
   if (args["mr-iid"] === void 0) {
     console.error("\u7F3A\u5C11\u5FC5\u586B\u53C2\u6570\uFF1Amr-iid");
-    console.error("\u7528\u6CD5: node getGitlabMR.mjs --mr-iid <iid>");
+    console.error("\u7528\u6CD5: node getGitlabMR.js --mr-iid <iid>");
     process.exit(1);
   }
   const mrIid = Number(args["mr-iid"]);

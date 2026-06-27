@@ -84,7 +84,7 @@ try {
   if (missing.length) {
     console.error(`\u7F3A\u5C11\u5FC5\u586B\u53C2\u6570\uFF1A${missing.join(", ")}`);
     console.error(
-      "\u7528\u6CD5: node createGitlabMR.mjs --source-branch <b> --target-branch <b> --title <t> --assignee-id <n> [--description <d>]"
+      "\u7528\u6CD5: node createGitlabMR.js --source-branch <b> --target-branch <b> --title <t> --assignee-id <n> [--description <d>]"
     );
     process.exit(1);
   }
@@ -102,7 +102,7 @@ try {
   if (args["description"] !== void 0) {
     payload.description = args["description"];
   }
-  const idRes = spawnSync("node", [join2(__dirname, "getGitlabProjectId.mjs")], { encoding: "utf8" });
+  const idRes = spawnSync("node", [join2(__dirname, "getGitlabProjectId.js")], { encoding: "utf8" });
   if (idRes.status !== 0) {
     console.error(`\u83B7\u53D6 project_id \u5931\u8D25\uFF1A${idRes.stderr.trim()}`);
     process.exit(1);

@@ -113,7 +113,7 @@ function createMergeMembersCache(opts) {
 var __dirname = dirname2(fileURLToPath(import.meta.url));
 var PLUGIN_ROOT = join2(__dirname, "..");
 try {
-  const r = spawnSync("node", [join2(__dirname, "getGitlabProjectId.mjs")], { encoding: "utf8" });
+  const r = spawnSync("node", [join2(__dirname, "getGitlabProjectId.js")], { encoding: "utf8" });
   if (r.status !== 0) {
     console.error(`\u83B7\u53D6 project_id \u5931\u8D25\uFF1A${r.stderr.trim()}`);
     process.exit(1);

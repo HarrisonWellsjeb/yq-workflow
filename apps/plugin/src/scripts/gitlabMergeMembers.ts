@@ -8,8 +8,8 @@ const __dirname = dirname(fileURLToPath(import.meta.url))
 const PLUGIN_ROOT = join(__dirname, '..')
 
 try {
-  // 1. project_id 由独立的 getGitlabProjectId.mjs CLI 解析（从 origin），子进程调用获取
-  const r = spawnSync('node', [join(__dirname, 'getGitlabProjectId.mjs')], { encoding: 'utf8' })
+  // 1. project_id 由独立的 getGitlabProjectId.js CLI 解析（从 origin），子进程调用获取
+  const r = spawnSync('node', [join(__dirname, 'getGitlabProjectId.js')], { encoding: 'utf8' })
   if (r.status !== 0) {
     console.error(`获取 project_id 失败：${r.stderr.trim()}`)
     process.exit(1)

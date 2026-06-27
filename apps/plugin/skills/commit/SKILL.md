@@ -20,7 +20,7 @@ allowed-tools: Bash(git diff:*) Bash(git log:*) Bash(git add:*) Agent TaskCreate
     - **非交互**：告知 `code-review-expert` 本次为非交互调用，只产出 review 结论（Overall assessment + P0–P3 findings），**跳过**其 "Next Steps" 询问，不要 implement 任何 fix
     - **只返回结论**作为 sub agent 返回值；**禁止**返回完整 diff、修改 working tree
   - 主 agent 收到结论：若存在阻断级问题（P0/P1），**暂停并等用户确认**是否继续提交；无 P0/P1 则进入下一步
-- [] 调用 CLI 提交：`node ${CLAUDE_PLUGIN_ROOT}/scripts/createCommit.mjs --subject "<简述>" --tb-id $0 [--body "<详细描述>"] [--footer "<额外页脚>"]...`
+- [] 调用 CLI 提交：`node ${CLAUDE_PLUGIN_ROOT}/scripts/createCommit.js --subject "<简述>" --tb-id $0 [--body "<详细描述>"] [--footer "<额外页脚>"]...`
   - CLI 自动完成：以 `--tb-id` 读 `workflow/$0/branch.json` 取 type、ticket 用 tb-id、映射 emoji 与 commit type、合并 `--footer` 与 task.json 的 `link`（`TB-LINK`）、提交已暂存内容（CLI 不 add）
 
 ## commit-msg 格式（由 CLI 组装）

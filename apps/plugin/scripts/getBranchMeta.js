@@ -24,8 +24,8 @@ var parseArgs = (argv, booleans = []) => {
 var tbId = parseArgs(process.argv.slice(2))["tb-id"];
 if (!tbId) {
   console.error("\u7F3A\u5C11\u5FC5\u586B\u53C2\u6570\uFF1A--tb-id <shortId>");
-  console.error("\u7528\u6CD5: node getBranchMeta.mjs --tb-id <shortId>");
-  console.error("\u793A\u4F8B: node getBranchMeta.mjs --tb-id LTNQ-19978");
+  console.error("\u7528\u6CD5: node getBranchMeta.js --tb-id <shortId>");
+  console.error("\u793A\u4F8B: node getBranchMeta.js --tb-id LTNQ-19978");
   process.exit(1);
 }
 var branchMetaPath = resolve(workflowRoot, tbId, "branch.json");

@@ -9,11 +9,11 @@ const __dirname = dirname(fileURLToPath(import.meta.url))
 const MENTION_LIMIT = 30
 
 const USAGE =
-  '用法: node addTaskComment.mjs --tb-id <短编号> [--mr | --content <评论内容>] [--render-mode <格式>] [--file-tokens a,b] [--mention-user-ids a,b]\n' +
-  '      node addTaskComment.mjs --content <评论内容> --task-id <长id>\n' +
-  '示例: node addTaskComment.mjs --tb-id LTNQ-19995 --mr                       # mr 留痕：自动读 mr.json/branch.json 拼 mr 评论\n' +
-  '      node addTaskComment.mjs --content "已修复" --tb-id LTNQ-19995          # 自定义评论\n' +
-  '      node addTaskComment.mjs --content "x" --render-mode plain --tb-id LTNQ-19995   # 原文输出'
+  '用法: node addTaskComment.js --tb-id <短编号> [--mr | --content <评论内容>] [--render-mode <格式>] [--file-tokens a,b] [--mention-user-ids a,b]\n' +
+  '      node addTaskComment.js --content <评论内容> --task-id <长id>\n' +
+  '示例: node addTaskComment.js --tb-id LTNQ-19995 --mr                       # mr 留痕：自动读 mr.json/branch.json 拼 mr 评论\n' +
+  '      node addTaskComment.js --content "已修复" --tb-id LTNQ-19995          # 自定义评论\n' +
+  '      node addTaskComment.js --content "x" --render-mode plain --tb-id LTNQ-19995   # 原文输出'
 
 /**
  * 解析命令行参数。booleans 中的 key 视为布尔开关（不带值，出现即 true）；其余为 --key value。

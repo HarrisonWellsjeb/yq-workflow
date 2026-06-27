@@ -99,7 +99,7 @@ var parseArgs = (argv, booleans = []) => {
 };
 var git = (args2) => spawnSync("git", args2, { encoding: "utf8" });
 var readBranchMeta = (tbId) => {
-  const r = spawnSync("node", [join2(__dirname, "getBranchMeta.mjs"), "--tb-id", tbId], { encoding: "utf8" });
+  const r = spawnSync("node", [join2(__dirname, "getBranchMeta.js"), "--tb-id", tbId], { encoding: "utf8" });
   if (r.status !== 0) {
     console.error(`\u8BFB\u53D6\u5206\u652F\u5143\u4FE1\u606F\u5931\u8D25\uFF1A${r.stderr.trim()}`);
     process.exit(1);
@@ -129,14 +129,14 @@ var saveMrMeta = (mr2, ticket) => {
 var args = parseArgs(process.argv.slice(2), ["no-push", "dry-run"]);
 if (!args["assignee-id"]) {
   console.error("\u7F3A\u5C11\u5FC5\u586B\u53C2\u6570\uFF1Aassignee-id\uFF08\u7531 mr skill \u7ECF gitlabMergeMembers + \u7528\u6237\u9009\u62E9\u540E\u4F20\u5165\uFF09");
-  console.error("\u7528\u6CD5: node createMr.mjs --assignee-id <n> --tb-id <shortId> [--title <t>] [--description <d>] [--no-push] [--dry-run]");
-  console.error("\u793A\u4F8B: node createMr.mjs --assignee-id 29 --tb-id LTNQ-19978");
+  console.error("\u7528\u6CD5: node createMr.js --assignee-id <n> --tb-id <shortId> [--title <t>] [--description <d>] [--no-push] [--dry-run]");
+  console.error("\u793A\u4F8B: node createMr.js --assignee-id 29 --tb-id LTNQ-19978");
   process.exit(1);
 }
 if (!args["tb-id"]) {
   console.error("\u7F3A\u5C11\u5FC5\u586B\u53C2\u6570\uFF1A--tb-id <shortId>\uFF08\u4EFB\u52A1\u77ED\u7F16\u53F7\uFF0C\u5168\u7A0B\u4EE5\u6B64\u951A\u5B9A\u5206\u652F/MR/\u7559\u75D5\uFF09");
-  console.error("\u7528\u6CD5: node createMr.mjs --assignee-id <n> --tb-id <shortId> [--title <t>] [--description <d>] [--no-push] [--dry-run]");
-  console.error("\u793A\u4F8B: node createMr.mjs --assignee-id 29 --tb-id LTNQ-19978");
+  console.error("\u7528\u6CD5: node createMr.js --assignee-id <n> --tb-id <shortId> [--title <t>] [--description <d>] [--no-push] [--dry-run]");
+  console.error("\u793A\u4F8B: node createMr.js --assignee-id 29 --tb-id LTNQ-19978");
   process.exit(1);
 }
 var assigneeId = Number(args["assignee-id"]);

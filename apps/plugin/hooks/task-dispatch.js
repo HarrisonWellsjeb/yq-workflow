@@ -56,7 +56,7 @@ function findNextActive(progress) {
 var __dirname = dirname2(fileURLToPath(import.meta.url));
 var PLUGIN_ROOT = join2(__dirname, "..");
 var WORKFLOW_DIR = join2(PLUGIN_ROOT, "workflow");
-var DEVFLOW = join2(PLUGIN_ROOT, "scripts", "devFlow.mjs");
+var DEVFLOW = join2(PLUGIN_ROOT, "scripts", "devFlow.js");
 var PREFIX = "yunqudev:";
 var raw = "";
 try {

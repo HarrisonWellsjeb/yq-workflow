@@ -3,7 +3,7 @@
 // → 解析 project_id → 创建 MR → 落盘 mr.json。
 // 把 mr 流程的确定逻辑全部下沉到此 CLI，调用方（mr skill）只需先用 gitlabMergeMembers
 // 让用户选定 assignee-id，再调用本 CLI。title/description 默认取最新一条 commit（subject/body）。
-// 用法: node createMr.mjs --assignee-id <n> --tb-id <shortId> [--title <t>] [--description <d>] [--no-push] [--dry-run]
+// 用法: node createMr.js --assignee-id <n> --tb-id <shortId> [--title <t>] [--description <d>] [--no-push] [--dry-run]
 import { writeFileSync } from 'node:fs'
 import { dirname, resolve, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -63,7 +63,7 @@ interface BranchMeta {
  * @returns 分支元信息对象
  */
 const readBranchMeta = (tbId: string): BranchMeta => {
-  const r = spawnSync('node', [join(__dirname, 'getBranchMeta.mjs'), '--tb-id', tbId], { encoding: 'utf8' })
+  const r = spawnSync('node', [join(__dirname, 'getBranchMeta.js'), '--tb-id', tbId], { encoding: 'utf8' })
   if (r.status !== 0) {
     console.error(`读取分支元信息失败：${r.stderr.trim()}`)
     process.exit(1)
@@ -132,14 +132,14 @@ const args = parseArgs(process.argv.slice(2), ['no-push', 'dry-run'])
 // 1. 必填校验
 if (!args['assignee-id']) {
   console.error('缺少必填参数：assignee-id（由 mr skill 经 gitlabMergeMembers + 用户选择后传入）')
-  console.error('用法: node createMr.mjs --assignee-id <n> --tb-id <shortId> [--title <t>] [--description <d>] [--no-push] [--dry-run]')
-  console.error('示例: node createMr.mjs --assignee-id 29 --tb-id LTNQ-19978')
+  console.error('用法: node createMr.js --assignee-id <n> --tb-id <shortId> [--title <t>] [--description <d>] [--no-push] [--dry-run]')
+  console.error('示例: node createMr.js --assignee-id 29 --tb-id LTNQ-19978')
   process.exit(1)
 }
 if (!args['tb-id']) {
   console.error('缺少必填参数：--tb-id <shortId>（任务短编号，全程以此锚定分支/MR/留痕）')
-  console.error('用法: node createMr.mjs --assignee-id <n> --tb-id <shortId> [--title <t>] [--description <d>] [--no-push] [--dry-run]')
-  console.error('示例: node createMr.mjs --assignee-id 29 --tb-id LTNQ-19978')
+  console.error('用法: node createMr.js --assignee-id <n> --tb-id <shortId> [--title <t>] [--description <d>] [--no-push] [--dry-run]')
+  console.error('示例: node createMr.js --assignee-id 29 --tb-id LTNQ-19978')
   process.exit(1)
 }
 

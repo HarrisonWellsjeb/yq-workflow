@@ -2,7 +2,7 @@
 /**
  * devFlow — 开发流程编排器（流程引擎，task-dispatch hook 的工具）。
  *
- * 被 hooks/task-dispatch.mjs 在 TaskCreated 时按步骤调用，执行确定性自动化。
+ * 被 hooks/task-dispatch.js 在 TaskCreated 时按步骤调用，执行确定性自动化。
  * Claude 不直接调用本脚本——所有调用经 task-dispatch hook（Claude 只建 task）。
  *
  * 子命令：
@@ -103,7 +103,7 @@ async function fetch(id: string): Promise<number> {
     )
     return EXIT_CONFIG
   }
-  if (runScript('getTbTask.mjs', ['--short-ids', id, '--out']) !== EXIT_OK)
+  if (runScript('getTbTask.js', ['--short-ids', id, '--out']) !== EXIT_OK)
     return EXIT_ERR
   try {
     await generateMd(id)
@@ -126,7 +126,7 @@ function branch(id: string, flags: Record<string, string | string[] | boolean>):
   if (flags['origin-branch'])
     args.push('--origin-branch', String(flags['origin-branch']))
   if (flags['dry-run']) args.push('--dry-run')
-  const br = runScript('createBranch.mjs', args)
+  const br = runScript('createBranch.js', args)
   if (br === EXIT_NO_MAPPING) {
     process.stderr.write(
       '\n[devFlow branch] sprintId 无版本映射（退出码 2）。询问 originBranch（release-x.y.z）后带 --origin-branch 重跑。\n',
@@ -159,7 +159,7 @@ function commit(id: string, flags: Record<string, string | string[] | boolean>):
       : []
   for (const f of footers) args.push('--footer', f)
   if (flags['dry-run']) args.push('--dry-run')
-  return runScript('createCommit.mjs', args)
+  return runScript('createCommit.js', args)
 }
 
 /**
@@ -175,8 +175,8 @@ function post(id: string, flags: Record<string, string | string[] | boolean>): n
   }
   const mrArgs = ['--assignee-id', String(flags['assignee-id']), '--tb-id', id]
   if (flags['dry-run']) mrArgs.push('--dry-run')
-  if (runScript('createMr.mjs', mrArgs) !== EXIT_OK) return EXIT_ERR
-  const tr = runScript('afterMrTrace.mjs', ['--tb-id', id])
+  if (runScript('createMr.js', mrArgs) !== EXIT_OK) return EXIT_ERR
+  const tr = runScript('afterMrTrace.js', ['--tb-id', id])
   if (tr !== EXIT_OK)
     process.stderr.write('[devFlow post] 留痕未全部完成，可重跑 post 补做。\n')
   return EXIT_OK

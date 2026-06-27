@@ -5,12 +5,13 @@
  *   - 凭证缺失 → 输出 SessionStart additionalContext，驱动 Claude 引导用户逐项填写。
  *
  * 凭证来源：@yq-workflow/teambition 与 @yq-workflow/gitlab 两包（各自读 ~/.yq-workflow/secrets.json 或 YQ_WORKFLOW_CONFIG）。
- * 外部依赖（turndown/linkedom）已 esbuild 打包进 utils/rtfToMarkdown.mjs，无需 node_modules，
  * 故不再做依赖安装检查（旧版的 ensureDeps/pnpm install 已随打包重构移除）。
  *
  * 两种调用方式：
  *   1. SessionStart hook：`node checkConfig.js --hook`（就绪静默；缺失输出 additionalContext）
  *   2. 手动运行：`node checkConfig.js`（以可读文本打印缺失凭证，便于排查）
+ *
+ * 外部依赖（turndown/linkedom）已 esbuild 打包进 utils/rtfToMarkdown.js，无需 node_modules。
  */
 import { dirname } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'

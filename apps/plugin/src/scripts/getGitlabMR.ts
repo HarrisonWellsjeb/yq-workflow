@@ -26,7 +26,7 @@ try {
   // 1. 必填校验
   if (args['mr-iid'] === undefined) {
     console.error('缺少必填参数：mr-iid')
-    console.error('用法: node getGitlabMR.mjs --mr-iid <iid>')
+    console.error('用法: node getGitlabMR.js --mr-iid <iid>')
     process.exit(1)
   }
 

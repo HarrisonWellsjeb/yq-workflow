@@ -17,7 +17,7 @@ import { markStep, setBranch, readProgress, findNextActive, STATUS } from '../ut
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const PLUGIN_ROOT = join(__dirname, '..')
 const WORKFLOW_DIR = join(PLUGIN_ROOT, 'workflow')
-const DEVFLOW = join(PLUGIN_ROOT, 'scripts', 'devFlow.mjs')
+const DEVFLOW = join(PLUGIN_ROOT, 'scripts', 'devFlow.js')
 const PREFIX = 'yunqudev:'
 
 interface HookPayload {

@@ -5,7 +5,7 @@ description: 根据 teambition 任务类型 创建并切换分支
 allowed-tools: TaskCreate TaskUpdate TaskList TaskGet
 ---
 
-调用 `node ${CLAUDE_PLUGIN_ROOT}/scripts/createBranch.mjs --short-id $0` 创建并切换到符合规范的分支。
+调用 `node ${CLAUDE_PLUGIN_ROOT}/scripts/createBranch.js --short-id $0` 创建并切换到符合规范的分支。
 
 脚本读取 `${CLAUDE_PLUGIN_ROOT}/workflow/$0/task.json` 的任务类型与迭代，结合 `${CLAUDE_PLUGIN_ROOT}/assets/sprintId2branch.md` 的 sprintId→版本映射，推导分支名并执行 `git fetch` + `git checkout`（分支已存在则直接切换，否则从 `origin/{originBranch}` 新建）。
 

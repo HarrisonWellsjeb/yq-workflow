@@ -7,11 +7,37 @@ const NBSP = String.fromCharCode(0xa0)
 /**
  * 解析 rtfValueToken，提取富文本 html 与 attachments。
  * 兼容 attachments 为对象或 JSON 字符串两种形态（渲染接口返回对象；落盘的 metaString 多为字符串）。
- * @param {string|object} rtfValueToken 富文本 token（字符串或已解析对象）
- * @returns {{ html: string, attachments: Record<string, string> } | null}
- *   html 为 <article> 片段；attachments 为 { 路径key: 签名下载地址 }；非法/空返回 null
  */
-export const parseRtfValueToken = (rtfValueToken) => {
+export interface ParsedRtfValueToken {
+  html: string
+  attachments: Record<string, string>
+}
+
+/**
+ * 图片信息
+ */
+export interface ImageInfo {
+  localName: string
+  downloadUrl: string
+}
+
+/**
+ * 转换结果
+ */
+export interface ArticleHtmlToMarkdownResult {
+  markdown: string
+  images: ImageInfo[]
+}
+
+/**
+ * 解析 rtfValueToken，提取富文本 html 与 attachments。
+ * 兼容 attachments 为对象或 JSON 字符串两种形态（渲染接口返回对象；落盘的 metaString 多为字符串）。
+ * @param rtfValueToken 富文本 token（字符串或已解析对象）
+ * @returns html 为 <article> 片段；attachments 为 { 路径key: 签名下载地址 }；非法/空返回 null
+ */
+export const parseRtfValueToken = (
+  rtfValueToken: string | ParsedRtfValueToken | null | undefined,
+): ParsedRtfValueToken | null => {
   if (!rtfValueToken) return null
   try {
     const obj =
@@ -35,12 +61,12 @@ export const parseRtfValueToken = (rtfValueToken) => {
 
 /**
  * 计算图片本地文件名（取 attachment key 的 basename），冲突时追加序号去重。
- * @param {string} pathnameKey attachment 的路径 key（或 img src 的 pathname）
- * @param {Set<string>} usedNames 已占用文件名集合
- * @param {number} index 当前图片序号（用于兜底命名）
- * @returns {string}
+ * @param pathnameKey attachment 的路径 key（或 img src 的 pathname）
+ * @param usedNames 已占用文件名集合
+ * @param index 当前图片序号（用于兜底命名）
+ * @returns 本地文件名
  */
-const pickLocalName = (pathnameKey, usedNames, index) => {
+const pickLocalName = (pathnameKey: string, usedNames: Set<string>, index: number): string => {
   const base = (pathnameKey.split('/').pop() || '').split('?')[0] || `image-${index + 1}`
   if (!usedNames.has(base)) {
     usedNames.add(base)
@@ -61,21 +87,24 @@ const pickLocalName = (pathnameKey, usedNames, index) => {
 /**
  * 把富文本 <article> html 转为 markdown；图片按 attachments 映射为本地 ./assets/<name>，
  * 并返回待下载图片列表（保持文档出现顺序）。无 attachment 匹配的图片保留远程 src、不下载。
- * @param {string} articleHtml 富文本 html（<article> 片段）
- * @param {Record<string, string>} attachments { 路径key: 签名下载地址 }
- * @returns {{ markdown: string, images: Array<{ localName: string, downloadUrl: string }> }}
+ * @param articleHtml 富文本 html（<article> 片段）
+ * @param attachments { 路径key: 签名下载地址 }
+ * @returns markdown 内容和待下载图片列表
  */
-export const articleHtmlToMarkdown = (articleHtml, attachments = {}) => {
+export const articleHtmlToMarkdown = (
+  articleHtml: string,
+  attachments: Record<string, string> = {},
+): ArticleHtmlToMarkdownResult => {
   if (!articleHtml) return { markdown: '', images: [] }
 
-  const images = []
-  const usedNames = new Set()
-  const srcToLocal = new Map()
+  const images: ImageInfo[] = []
+  const usedNames = new Set<string>()
+  const srcToLocal = new Map<string, string>()
 
   // 解析单张图片：src → 本地名 + 下载地址；命中即收集，未命中返回 null（保留远程 src）
-  const resolveImage = (src) => {
+  const resolveImage = (src: string | null): string | null => {
     if (!src) return null
-    if (srcToLocal.has(src)) return srcToLocal.get(src)
+    if (srcToLocal.has(src)) return srcToLocal.get(src)!
 
     let pathname = src
     try {
@@ -107,7 +136,7 @@ export const articleHtmlToMarkdown = (articleHtml, attachments = {}) => {
   // 自定义 img 规则：命中 attachment 则输出本地路径，否则保留远程 src
   td.addRule('localImage', {
     filter: 'img',
-    replacement: (_content, node) => {
+    replacement: (_content: string, node: { getAttribute: (attr: string) => string | null }) => {
       const src = node.getAttribute('src') || ''
       const alt = node.getAttribute('alt') || ''
       if (!src) return ''

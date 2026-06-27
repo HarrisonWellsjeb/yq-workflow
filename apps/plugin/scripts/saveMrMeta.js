@@ -19,11 +19,11 @@ var stdin = "";
 try {
   stdin = readFileSync(0, "utf8").trim();
 } catch {
-  console.error("\u8BFB\u53D6 stdin \u5931\u8D25\uFF1A\u8BF7\u628A createGitlabMR.mjs \u7684 stdout \u901A\u8FC7\u7BA1\u9053\u4F20\u5165\uFF08... | node saveMrMeta.mjs\uFF09");
+  console.error("\u8BFB\u53D6 stdin \u5931\u8D25\uFF1A\u8BF7\u628A createGitlabMR.js \u7684 stdout \u901A\u8FC7\u7BA1\u9053\u4F20\u5165\uFF08... | node saveMrMeta.js\uFF09");
   process.exit(1);
 }
 if (!stdin) {
-  console.error("stdin \u4E3A\u7A7A\uFF1A\u8BF7\u628A createGitlabMR.mjs \u7684 stdout \u901A\u8FC7\u7BA1\u9053\u4F20\u5165\uFF08... | node saveMrMeta.mjs\uFF09");
+  console.error("stdin \u4E3A\u7A7A\uFF1A\u8BF7\u628A createGitlabMR.js \u7684 stdout \u901A\u8FC7\u7BA1\u9053\u4F20\u5165\uFF08... | node saveMrMeta.js\uFF09");
   process.exit(1);
 }
 var mr;

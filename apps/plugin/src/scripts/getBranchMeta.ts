@@ -47,8 +47,8 @@ const parseArgs = (
 const tbId = parseArgs(process.argv.slice(2))['tb-id'] as string | undefined
 if (!tbId) {
   console.error('缺少必填参数：--tb-id <shortId>')
-  console.error('用法: node getBranchMeta.mjs --tb-id <shortId>')
-  console.error('示例: node getBranchMeta.mjs --tb-id LTNQ-19978')
+  console.error('用法: node getBranchMeta.js --tb-id <shortId>')
+  console.error('示例: node getBranchMeta.js --tb-id LTNQ-19978')
   process.exit(1)
 }
 

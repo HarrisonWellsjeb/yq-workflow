@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { getDefectReason, getTaskNote, DEFECT_REASON_CFID } from '@yq-workflow/teambition'
-import { parseRtfValueToken, articleHtmlToMarkdown } from '../utils/rtfToMarkdown.mjs'
+import { parseRtfValueToken, articleHtmlToMarkdown } from '../utils/rtfToMarkdown.js'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const workflowRoot = resolve(__dirname, '..', 'workflow')
@@ -170,8 +170,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = parseArgs(process.argv.slice(2))
   if (!args['short-id']) {
     console.error('缺少必填参数：short-id')
-    console.error('用法: node genTbTaskMd.mjs --short-id <id>')
-    console.error('示例: node genTbTaskMd.mjs --short-id LTNQ-19995')
+    console.error('用法: node genTbTaskMd.js --short-id <id>')
+    console.error('示例: node genTbTaskMd.js --short-id LTNQ-19995')
     process.exit(1)
   }
   try {

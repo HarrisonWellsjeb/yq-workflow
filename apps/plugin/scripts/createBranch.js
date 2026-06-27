@@ -40,9 +40,9 @@ var git = (args2) => spawnSync("git", args2, { stdio: "inherit" });
 var args = parseArgs(process.argv.slice(2), ["dry-run"]);
 if (!args["short-id"]) {
   console.error("\u7F3A\u5C11\u5FC5\u586B\u53C2\u6570\uFF1Ashort-id");
-  console.error("\u7528\u6CD5: node createBranch.mjs --short-id <id> [--origin-branch <release-x.y.z>] [--dry-run]");
-  console.error("\u793A\u4F8B: node createBranch.mjs --short-id LTNQ-19995");
-  console.error("      node createBranch.mjs --short-id LTNQ-19995 --origin-branch release-5.9.1");
+  console.error("\u7528\u6CD5: node createBranch.js --short-id <id> [--origin-branch <release-x.y.z>] [--dry-run]");
+  console.error("\u793A\u4F8B: node createBranch.js --short-id LTNQ-19995");
+  console.error("      node createBranch.js --short-id LTNQ-19995 --origin-branch release-5.9.1");
   process.exit(1);
 }
 var shortId = args["short-id"];

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// createMr 成功后的留痕脚本（手动）：node afterMrTrace.mjs --tb-id <shortId>
+// createMr 成功后的留痕脚本（手动）：node afterMrTrace.js --tb-id <shortId>
 // 动作（并发、各自独立）：评论 mr / 更新缺陷原因(仅缺陷，非缺陷自动跳过) / 改状态为阻塞。
 // 失败可见 + 可重试：按动作把成败记入 traced.json，已成功的重跑时跳过（评论等非幂等动作不重发）；
 // 任一未成功则不勾 progress.md，重跑本命令补做；每次执行明细 append 到 trace.log。
@@ -60,8 +60,8 @@ interface TracedFile {
 const ticket = parseArgs(process.argv.slice(2))['tb-id'] as string | undefined
 if (!ticket) {
   console.error('缺少必填参数：--tb-id <shortId>')
-  console.error('用法: node afterMrTrace.mjs --tb-id <shortId>')
-  console.error('示例: node afterMrTrace.mjs --tb-id LTNQ-19978')
+  console.error('用法: node afterMrTrace.js --tb-id <shortId>')
+  console.error('示例: node afterMrTrace.js --tb-id LTNQ-19978')
   process.exit(1)
 }
 const taskDir = resolve(workflowRoot, ticket)

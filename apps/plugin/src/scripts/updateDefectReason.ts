@@ -10,8 +10,8 @@ const DEFECT_SFC_NAME = '缺陷'
 const FIELD_TITLE = '缺陷原因和修复方案'
 
 const USAGE =
-  '用法: node updateDefectReason.mjs --tb-id <短编号>\n' +
-  '示例: node updateDefectReason.mjs --tb-id LTNQ-19995\n' +
+  '用法: node updateDefectReason.js --tb-id <短编号>\n' +
+  '示例: node updateDefectReason.js --tb-id LTNQ-19995\n' +
   '说明: 仅缺陷任务；读 workflow/<tb-id>/defect.md(markdown) 写回「缺陷原因和修复方案」customfield'
 
 /**

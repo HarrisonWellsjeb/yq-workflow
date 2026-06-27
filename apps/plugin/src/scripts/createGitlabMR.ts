@@ -33,7 +33,7 @@ try {
   if (missing.length) {
     console.error(`缺少必填参数：${missing.join(', ')}`)
     console.error(
-      '用法: node createGitlabMR.mjs --source-branch <b> --target-branch <b> --title <t> --assignee-id <n> [--description <d>]',
+      '用法: node createGitlabMR.js --source-branch <b> --target-branch <b> --title <t> --assignee-id <n> [--description <d>]',
     )
     process.exit(1)
   }
@@ -62,8 +62,8 @@ try {
     payload.description = args['description']
   }
 
-  // 4. project_id 由独立的 getGitlabProjectId.mjs CLI 解析（从 origin），子进程调用获取
-  const idRes = spawnSync('node', [join(__dirname, 'getGitlabProjectId.mjs')], { encoding: 'utf8' })
+  // 4. project_id 由独立的 getGitlabProjectId.js CLI 解析（从 origin），子进程调用获取
+  const idRes = spawnSync('node', [join(__dirname, 'getGitlabProjectId.js')], { encoding: 'utf8' })
   if (idRes.status !== 0) {
     console.error(`获取 project_id 失败：${idRes.stderr.trim()}`)
     process.exit(1)

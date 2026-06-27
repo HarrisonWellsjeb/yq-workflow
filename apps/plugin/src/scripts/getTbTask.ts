@@ -47,10 +47,10 @@ try {
   // 1. 必填校验
   if (args['short-ids'] === undefined) {
     console.error('缺少必填参数：short-ids')
-    console.error('用法: node getTbTask.mjs --short-ids <id1,id2,...> [--out]')
-    console.error('示例: node getTbTask.mjs --short-ids LTNQ-19995')
-    console.error('      node getTbTask.mjs --short-ids LTNQ-19995,LTNQ-19996')
-    console.error('      node getTbTask.mjs --short-ids LTNQ-19995 --out   # 按短编号写入 workflow/<shortId>/task.json，一任务一目录')
+    console.error('用法: node getTbTask.js --short-ids <id1,id2,...> [--out]')
+    console.error('示例: node getTbTask.js --short-ids LTNQ-19995')
+    console.error('      node getTbTask.js --short-ids LTNQ-19995,LTNQ-19996')
+    console.error('      node getTbTask.js --short-ids LTNQ-19995 --out   # 按短编号写入 workflow/<shortId>/task.json，一任务一目录')
     process.exit(1)
   }
 

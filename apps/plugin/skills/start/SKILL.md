@@ -28,7 +28,7 @@ allowed-tools: Bash(git diff:*) Bash(git add:*) Agent TaskCreate TaskUpdate Task
 - **分析代码**：读 `workflow/$0/task.md` 理解需求，探索代码、列计划。若任务为缺陷（`task.json` 的 `sfcName` 为「缺陷」），把「缺陷原因 + 修复方案」写入 `workflow/$0/defect.md`（两段：`**缺陷原因**` / `**修复方案**`，面向产品测试，无代码细节、无标题）。
 - **编码**：编码实现；AskUserQuestion 确认完成。
 - **准备提交**：`git diff` 理解改动 → 生成 commit message（**subject 只写改动描述，如「产品授权页面优化」——不要带 emoji/type/ticket 前缀，`🐛 fix: LTNQ-xxx` 由 CLI 自动补**；body 分点描述）→ `git add` 暂存本次相关文件 → code review（Agent 派 sub agent 调 `code-review-expert`，非交互只出结论，P0/P1 暂停等确认）→ 把 `{subject, body, footer}` 写入 `workflow/$0/commit-msg.json`。完成后标 completed → hook 链式跑「提交代码」。
-- **选择评审人**：跑 `node ${CLAUDE_PLUGIN_ROOT}/scripts/gitlabMergeMembers.mjs` 取成员，AskUserQuestion 选一位，把 `{assigneeId}` 写入 `workflow/$0/assignee.json`。完成后标 completed → hook 链式跑「创建MR留痕」。
+- **选择评审人**：跑 `node ${CLAUDE_PLUGIN_ROOT}/scripts/gitlabMergeMembers.js` 取成员，AskUserQuestion 选一位，把 `{assigneeId}` 写入 `workflow/$0/assignee.json`。完成后标 completed → hook 链式跑「创建MR留痕」。
 
 ### auto 步骤（hook 自动跑，你只确认 + 标 completed）
 

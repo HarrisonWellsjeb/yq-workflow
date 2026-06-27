@@ -1,4 +1,4 @@
-// 此文件由 esbuild 从 src/utils/rtfToMarkdown.mjs 打包生成(内联 turndown/linkedom)。勿手改——改 src/ 后跑 `pnpm build` 重新生成。
+#!/usr/bin/env node
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -11804,13 +11804,13 @@ var require_HTMLParser = __commonJS({
       }
       function afereconstruct() {
         if (afe.list.length === 0) return;
-        var entry = afe.list[afe.list.length - 1];
-        if (entry === afe.MARKER) return;
-        if (stack.elements.lastIndexOf(entry) !== -1) return;
+        var entry2 = afe.list[afe.list.length - 1];
+        if (entry2 === afe.MARKER) return;
+        if (stack.elements.lastIndexOf(entry2) !== -1) return;
         for (var i = afe.list.length - 2; i >= 0; i--) {
-          entry = afe.list[i];
-          if (entry === afe.MARKER) break;
-          if (stack.elements.lastIndexOf(entry) !== -1) break;
+          entry2 = afe.list[i];
+          if (entry2 === afe.MARKER) break;
+          if (stack.elements.lastIndexOf(entry2) !== -1) break;
         }
         for (i = i + 1; i < afe.list.length; i++) {
           var newelt = insertElement(function(doc2) {
@@ -17235,7 +17235,7 @@ var require_turndown_cjs = __commonJS({
           throw new TypeError(input + " is not a string, or an element/document/fragment node.");
         }
         if (input === "") return "";
-        var output = process.call(this, new RootNode(input, this.options));
+        var output = process2.call(this, new RootNode(input, this.options));
         return postProcess.call(this, output);
       },
       /**
@@ -17300,7 +17300,7 @@ var require_turndown_cjs = __commonJS({
         return escapeMarkdown(string);
       }
     };
-    function process(parentNode) {
+    function process2(parentNode) {
       var self = this;
       return reduce.call(parentNode.childNodes, function(output, node) {
         node = new Node4(node, self.options);
@@ -17310,26 +17310,26 @@ var require_turndown_cjs = __commonJS({
         } else if (node.nodeType === 1) {
           replacement = replacementForNode.call(self, node);
         }
-        return join(output, replacement);
+        return join4(output, replacement);
       }, "");
     }
     function postProcess(output) {
       var self = this;
       this.rules.forEach(function(rule) {
         if (typeof rule.append === "function") {
-          output = join(output, rule.append(self.options));
+          output = join4(output, rule.append(self.options));
         }
       });
       return output.replace(/^[\t\r\n]+/, "").replace(/[\t\r\n\s]+$/, "");
     }
     function replacementForNode(node) {
       var rule = this.rules.forNode(node);
-      var content = process.call(this, node);
+      var content = process2.call(this, node);
       var whitespace2 = node.flankingWhitespace;
       if (whitespace2.leading || whitespace2.trailing) content = content.trim();
       return whitespace2.leading + rule.replacement(content, node, this.options) + whitespace2.trailing;
     }
-    function join(output, replacement) {
+    function join4(output, replacement) {
       var s1 = trimTrailingNewlines(output);
       var s2 = trimLeadingNewlines(replacement);
       var nls = Math.max(output.length - s1.length, replacement.length - s2.length);
@@ -19441,7 +19441,260 @@ var require_canvas = __commonJS({
   }
 });
 
-// src/utils/rtfToMarkdown.mjs
+// src/scripts/devFlow.ts
+import { spawnSync } from "node:child_process";
+import { dirname as dirname3, join as join3 } from "node:path";
+import { fileURLToPath as fileURLToPath3 } from "node:url";
+
+// src/scripts/checkConfig.ts
+import { dirname } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+// ../../packages/teambition/src/config.ts
+import { existsSync, readFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
+var API_BASE = "https://open.teambition.com/api";
+var HOME_FILE = () => join(homedir(), ".yq-workflow", "secrets.json");
+var ENV_FILE = () => process.env.YQ_WORKFLOW_CONFIG || process.env.GW_CONFIG;
+function readRaw() {
+  const candidates = [ENV_FILE(), HOME_FILE()].filter(Boolean);
+  for (const f of candidates) {
+    if (!existsSync(f)) continue;
+    try {
+      const raw = JSON.parse(readFileSync(f, "utf8"));
+      if (raw && typeof raw === "object") return raw;
+    } catch {
+      continue;
+    }
+  }
+  return null;
+}
+var cached;
+function secrets() {
+  if (cached === void 0) cached = readRaw();
+  return cached ?? {};
+}
+function getTeambitionCredentials() {
+  const tb = secrets().teambition ?? {};
+  return {
+    APP_ID: String(tb.APP_ID ?? ""),
+    APP_SECRET: String(tb.APP_SECRET ?? ""),
+    ORG_ID: String(tb.ORG_ID ?? ""),
+    OPERATOR_ID: String(tb.OPERATOR_ID ?? "")
+  };
+}
+
+// ../../packages/teambition/src/getAppToken.ts
+var getAppToken = async () => {
+  const { APP_ID, APP_SECRET } = getTeambitionCredentials();
+  if (!APP_ID || !APP_SECRET) {
+    throw new Error(
+      "\u7F3A\u5C11 teambition \u51ED\u8BC1\uFF08APP_ID/APP_SECRET\uFF09\u3002\u8BF7\u914D\u7F6E YQ_WORKFLOW_CONFIG \u6216\u586B\u5199 ~/.yq-workflow/secrets.json \u7684 teambition \u6BB5\u3002"
+    );
+  }
+  const res = await fetch(`${API_BASE}/appToken`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ appId: APP_ID, appSecret: APP_SECRET })
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`\u83B7\u53D6\u5E94\u7528\u6388\u6743 Token \u5931\u8D25\uFF1A${res.status} ${res.statusText} - ${text}`);
+  }
+  const data = await res.json();
+  const appToken = data?.appToken;
+  const expire = data?.expire ?? 0;
+  if (!appToken) {
+    throw new Error("\u83B7\u53D6\u5E94\u7528\u6388\u6743 Token \u5931\u8D25\uFF1A\u54CD\u5E94\u7F3A\u5C11 appToken");
+  }
+  return { appToken, expire };
+};
+
+// ../../packages/teambition/src/token.ts
+var cachedToken = null;
+var expireAt = 0;
+var inflight = null;
+var REFRESH_LEAD_MS = 60 * 1e3;
+var getToken = async () => {
+  const now = Date.now();
+  if (cachedToken && now < expireAt - REFRESH_LEAD_MS) {
+    return cachedToken;
+  }
+  if (inflight) {
+    return inflight;
+  }
+  inflight = (async () => {
+    try {
+      const { appToken, expire } = await getAppToken();
+      cachedToken = appToken;
+      expireAt = Date.now() + expire * 1e3;
+      return cachedToken;
+    } finally {
+      inflight = null;
+    }
+  })();
+  return inflight;
+};
+
+// ../../packages/teambition/src/request.ts
+var request = async (path, options = {}) => {
+  const token = await getToken();
+  const { ORG_ID, OPERATOR_ID } = getTeambitionCredentials();
+  const { body, headers } = options;
+  const method = options.method || "GET";
+  const res = await fetch(`${API_BASE}${path}`, {
+    method,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "X-Tenant-Id": ORG_ID,
+      "X-Tenant-Type": "organization",
+      "x-operator-id": OPERATOR_ID,
+      ...body !== void 0 ? { "Content-Type": "application/json" } : {},
+      ...headers
+    },
+    body: body !== void 0 ? JSON.stringify(body) : void 0
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`Teambition \u8BF7\u6C42\u5931\u8D25 ${method} ${path}\uFF1A${res.status} ${res.statusText} - ${text}`);
+  }
+  return res.json();
+};
+
+// ../../packages/teambition/src/getRtfRender.ts
+var DEFECT_REASON_CFID = "6752956d1e0a93ec36f426b1";
+var getRtfRender = async (taskId, rtfField) => {
+  if (!taskId || !rtfField) {
+    throw new Error("taskId \u548C rtfField \u4E0D\u80FD\u4E3A\u7A7A");
+  }
+  const data = await request(
+    `/v3/task/rtf/render?rtfFields=${taskId}:${rtfField}`
+  );
+  return data?.result?.[0] ?? null;
+};
+var getDefectReason = (taskId) => getRtfRender(taskId, `cf:${DEFECT_REASON_CFID}`);
+var getTaskNote = (taskId) => getRtfRender(taskId, "note");
+
+// ../../packages/gitlab/src/config.ts
+import { existsSync as existsSync2, readFileSync as readFileSync2 } from "node:fs";
+import { homedir as homedir2 } from "node:os";
+import { join as join2 } from "node:path";
+var DEFAULT_API_BASE = "http://10.0.0.110/api/v4";
+var HOME_FILE2 = () => join2(homedir2(), ".yq-workflow", "secrets.json");
+var ENV_FILE2 = () => process.env.YQ_WORKFLOW_CONFIG || process.env.GW_CONFIG;
+function readRaw2() {
+  const candidates = [ENV_FILE2(), HOME_FILE2()].filter(Boolean);
+  for (const f of candidates) {
+    if (!existsSync2(f)) continue;
+    try {
+      const raw = JSON.parse(readFileSync2(f, "utf8"));
+      if (raw && typeof raw === "object") return raw;
+    } catch {
+      continue;
+    }
+  }
+  return null;
+}
+var cached2;
+function secrets2() {
+  if (cached2 === void 0) cached2 = readRaw2();
+  return cached2 ?? {};
+}
+function getGitlabCredentials() {
+  const gl = secrets2().gitlab ?? {};
+  return {
+    TOKEN: String(gl.TOKEN ?? ""),
+    API_BASE: gl.API_BASE ? String(gl.API_BASE) : void 0,
+    webhookSecret: gl.webhookSecret ? String(gl.webhookSecret) : void 0
+  };
+}
+function getGitlabConfig() {
+  const gl = getGitlabCredentials();
+  return {
+    API_BASE: gl.API_BASE || DEFAULT_API_BASE,
+    TOKEN: gl.TOKEN
+  };
+}
+
+// ../../packages/gitlab/src/mergeMembersCache.ts
+var DEFAULT_TTL_MS = 7 * 24 * 60 * 60 * 1e3;
+
+// src/scripts/checkConfig.ts
+var __dirname = dirname(fileURLToPath(import.meta.url));
+var PLUGIN_ROOT = dirname(__dirname);
+var SECRETS_FILE = "~/.yq-workflow/secrets.json";
+var REQUIRED = [
+  { section: "teambition", key: "APP_ID", desc: "Teambition \u5F00\u653E\u5E73\u53F0 \u5E94\u7528 ID\uFF08appId\uFF09" },
+  { section: "teambition", key: "APP_SECRET", desc: "Teambition \u5F00\u653E\u5E73\u53F0 \u5E94\u7528\u5BC6\u94A5\uFF08appSecret\uFF0C\u673A\u5BC6\uFF09" },
+  { section: "teambition", key: "ORG_ID", desc: "Teambition \u7EC4\u7EC7 ID\uFF08orgId\uFF09" },
+  { section: "teambition", key: "OPERATOR_ID", desc: "\u9ED8\u8BA4\u64CD\u4F5C\u8005\uFF08\u5F53\u524D\u7528\u6237\uFF09\u8D26\u53F7 ID" },
+  { section: "gitlab", key: "TOKEN", desc: "GitLab \u4E2A\u4EBA\u8BBF\u95EE\u4EE4\u724C\uFF08Personal Access Token\uFF09" }
+];
+function findMissing(secrets3) {
+  return REQUIRED.filter((f) => !(secrets3[f.section] || {})[f.key]);
+}
+function evaluateConfig() {
+  const secrets3 = {
+    teambition: getTeambitionCredentials(),
+    gitlab: getGitlabConfig()
+  };
+  const missing = findMissing(secrets3);
+  return { ready: missing.length === 0, missing };
+}
+function buildGuidance(result) {
+  if (result.ready) return null;
+  if (result.missing.length === 0) return null;
+  const list = result.missing.map((f) => `- ${f.section}.${f.key}\uFF08${f.desc}\uFF09`).join("\n");
+  return `\u63D2\u4EF6\u672C\u5730\u51ED\u8BC1\u5C1A\u672A\u914D\u7F6E\u5B8C\u6574\uFF0C\u7F3A\u5931\u9879\uFF1A
+${list}
+
+\u8BF7\u7528\u5BF9\u8BDD\u65B9\u5F0F\u9010\u9879\u8BE2\u95EE\u7528\u6237\u63D0\u4F9B\u4E0A\u8FF0\u51ED\u8BC1\uFF08\u8BF4\u660E\u6BCF\u9879\u7528\u9014\uFF09\uFF0C\u6536\u96C6\u9F50\u540E\u5199\u5165\uFF1A
+${SECRETS_FILE}
+\u7ED3\u6784\u793A\u4F8B\uFF1A
+{
+  "teambition": { "APP_ID": "", "APP_SECRET": "", "ORG_ID": "", "OPERATOR_ID": "" },
+  "gitlab": { "API_BASE": "http://10.0.0.110/api/v4", "TOKEN": "" }
+}
+\uFF08\u8BE5\u6587\u4EF6\u4F4D\u4E8E\u7528\u6237\u4E3B\u76EE\u5F55\uFF0C\u4EC5\u5B58\u672C\u5730\u3002\uFF09\u586B\u5199\u5B8C\u6210\u540E\u6B64\u63D0\u793A\u4E0D\u518D\u51FA\u73B0\u3002`;
+}
+function hookMode() {
+  const guidance = buildGuidance(evaluateConfig());
+  if (!guidance) return;
+  process.stdout.write(
+    JSON.stringify({
+      hookSpecificOutput: {
+        hookEventName: "SessionStart",
+        additionalContext: guidance
+      }
+    })
+  );
+}
+function manualMode() {
+  const { missing } = evaluateConfig();
+  if (missing.length === 0) {
+    console.log("\u2713 \u672C\u5730\u51ED\u8BC1\u914D\u7F6E\u9F50\u5168");
+    return;
+  }
+  console.log(`\u4EE5\u4E0B\u51ED\u8BC1\u5C1A\u672A\u914D\u7F6E\uFF08\u7F16\u8F91 ${SECRETS_FILE}\uFF09\uFF1A`);
+  for (const f of missing) {
+    console.log(`  - ${f.section}.${f.key}\uFF1A${f.desc}`);
+  }
+}
+var entry = process.argv[1];
+var isMain = typeof entry === "string" && import.meta.url === pathToFileURL(entry).href;
+if (isMain) {
+  const isHook = process.argv.includes("--hook");
+  if (isHook) hookMode();
+  else manualMode();
+}
+
+// src/scripts/genTbTaskMd.ts
+import { readFileSync as readFileSync3, writeFileSync, existsSync as existsSync3, mkdirSync } from "node:fs";
+import { dirname as dirname2, resolve } from "node:path";
+import { fileURLToPath as fileURLToPath2 } from "node:url";
+
+// src/utils/rtfToMarkdown.ts
 var import_turndown = __toESM(require_turndown_cjs(), 1);
 
 // ../../node_modules/.pnpm/linkedom@0.18.12/node_modules/linkedom/esm/shared/symbols.js
@@ -22756,22 +23009,22 @@ function getAtomFeed(feedRoot) {
     items: getElementsByTagName("entry", childs).map((item) => {
       var _a4;
       const { children } = item;
-      const entry = { media: getMediaElements(children) };
-      addConditionally(entry, "id", "id", children);
-      addConditionally(entry, "title", "title", children);
+      const entry2 = { media: getMediaElements(children) };
+      addConditionally(entry2, "id", "id", children);
+      addConditionally(entry2, "title", "title", children);
       const href2 = (_a4 = getOneElement("link", children)) === null || _a4 === void 0 ? void 0 : _a4.attribs["href"];
       if (href2) {
-        entry.link = href2;
+        entry2.link = href2;
       }
-      const description = fetch("summary", children) || fetch("content", children);
+      const description = fetch2("summary", children) || fetch2("content", children);
       if (description) {
-        entry.description = description;
+        entry2.description = description;
       }
-      const pubDate = fetch("updated", children);
+      const pubDate = fetch2("updated", children);
       if (pubDate) {
-        entry.pubDate = new Date(pubDate);
+        entry2.pubDate = new Date(pubDate);
       }
-      return entry;
+      return entry2;
     })
   };
   addConditionally(feed, "id", "id", childs);
@@ -22781,7 +23034,7 @@ function getAtomFeed(feedRoot) {
     feed.link = href;
   }
   addConditionally(feed, "description", "subtitle", childs);
-  const updated = fetch("updated", childs);
+  const updated = fetch2("updated", childs);
   if (updated) {
     feed.updated = new Date(updated);
   }
@@ -22796,21 +23049,21 @@ function getRssFeed(feedRoot) {
     id: "",
     items: getElementsByTagName("item", feedRoot.children).map((item) => {
       const { children } = item;
-      const entry = { media: getMediaElements(children) };
-      addConditionally(entry, "id", "guid", children);
-      addConditionally(entry, "title", "title", children);
-      addConditionally(entry, "link", "link", children);
-      addConditionally(entry, "description", "description", children);
-      const pubDate = fetch("pubDate", children) || fetch("dc:date", children);
+      const entry2 = { media: getMediaElements(children) };
+      addConditionally(entry2, "id", "guid", children);
+      addConditionally(entry2, "title", "title", children);
+      addConditionally(entry2, "link", "link", children);
+      addConditionally(entry2, "description", "description", children);
+      const pubDate = fetch2("pubDate", children) || fetch2("dc:date", children);
       if (pubDate)
-        entry.pubDate = new Date(pubDate);
-      return entry;
+        entry2.pubDate = new Date(pubDate);
+      return entry2;
     })
   };
   addConditionally(feed, "title", "title", childs);
   addConditionally(feed, "link", "link", childs);
   addConditionally(feed, "description", "description", childs);
-  const updated = fetch("lastBuildDate", childs);
+  const updated = fetch2("lastBuildDate", childs);
   if (updated) {
     feed.updated = new Date(updated);
   }
@@ -22854,11 +23107,11 @@ function getMediaElements(where) {
 function getOneElement(tagName19, node) {
   return getElementsByTagName(tagName19, node, true, 1)[0];
 }
-function fetch(tagName19, where, recurse = false) {
+function fetch2(tagName19, where, recurse = false) {
   return textContent(getElementsByTagName(tagName19, where, recurse, 1)).trim();
 }
 function addConditionally(obj, prop2, tagName19, where, recurse = false) {
-  const val = fetch(tagName19, where, recurse);
+  const val = fetch2(tagName19, where, recurse);
   if (val)
     obj[prop2] = val;
 }
@@ -23050,8 +23303,8 @@ var CustomElementRegistry = class {
     } : (element) => element.localName === localName;
     registry.set(localName, { Class, check });
     if (waiting.has(localName)) {
-      for (const resolve of waiting.get(localName))
-        resolve(Class);
+      for (const resolve2 of waiting.get(localName))
+        resolve2(Class);
       waiting.delete(localName);
     }
     ownerDocument.querySelectorAll(
@@ -23091,13 +23344,13 @@ var CustomElementRegistry = class {
    */
   whenDefined(localName) {
     const { registry, waiting } = this;
-    return new Promise((resolve) => {
+    return new Promise((resolve2) => {
       if (registry.has(localName))
-        resolve(registry.get(localName).Class);
+        resolve2(registry.get(localName).Class);
       else {
         if (!waiting.has(localName))
           waiting.set(localName, []);
-        waiting.get(localName).push(resolve);
+        waiting.get(localName).push(resolve2);
       }
     });
   }
@@ -28665,7 +28918,7 @@ function Document4() {
 }
 setPrototypeOf(Document4, Document2).prototype = Document2.prototype;
 
-// src/utils/rtfToMarkdown.mjs
+// src/utils/rtfToMarkdown.ts
 var NBSP = String.fromCharCode(160);
 var parseRtfValueToken = (rtfValueToken) => {
   if (!rtfValueToken) return null;
@@ -28745,10 +28998,256 @@ var articleHtmlToMarkdown = (articleHtml, attachments = {}) => {
   markdown = markdown.replace(/﻿/g, "").split(NBSP).join(" ").replace(/\n{3,}/g, "\n\n");
   return { markdown, images };
 };
-export {
-  articleHtmlToMarkdown,
-  parseRtfValueToken
+
+// src/scripts/genTbTaskMd.ts
+var __dirname2 = dirname2(fileURLToPath2(import.meta.url));
+var workflowRoot = resolve(__dirname2, "..", "workflow");
+var parseArgs = (argv) => {
+  const args = {};
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i].startsWith("--")) {
+      args[argv[i].slice(2)] = argv[i + 1];
+      i++;
+    }
+  }
+  return args;
 };
+var downloadImages = async (dir, images) => {
+  if (!images.length) return;
+  mkdirSync(dir, { recursive: true });
+  await Promise.all(
+    images.map(async (img) => {
+      try {
+        const url = img.downloadUrl.replace("-internal.aliyuncs.com", ".aliyuncs.com");
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        writeFileSync(resolve(dir, img.localName), Buffer.from(await res.arrayBuffer()));
+      } catch (err) {
+        console.error(`\u4E0B\u8F7D\u56FE\u7247\u5931\u8D25 ${img.localName}\uFF1A${err.message}`);
+      }
+    })
+  );
+};
+var renderNoteMarkdown = async (task, dir) => {
+  const entry2 = await getTaskNote(task.taskId);
+  if (!entry2) return null;
+  const articleHtml = entry2.html || "";
+  const attachments = parseRtfValueToken(entry2.rtfValueToken)?.attachments ?? {};
+  if (!articleHtml) return null;
+  const { markdown, images } = articleHtmlToMarkdown(articleHtml, attachments);
+  if (images.length) await downloadImages(dir, images);
+  return markdown;
+};
+var generateMd = async (shortId) => {
+  const taskDir = resolve(workflowRoot, shortId);
+  const jsonPath = resolve(taskDir, "task.json");
+  if (!existsSync3(jsonPath)) {
+    throw new Error(`\u6E90\u6570\u636E\u4E0D\u5B58\u5728\uFF1A${jsonPath}\uFF08\u8BF7\u5148\u83B7\u53D6\u4EFB\u52A1\uFF09`);
+  }
+  const task = JSON.parse(readFileSync3(jsonPath, "utf8"));
+  const lines = [];
+  lines.push(`# ${task.content ?? ""}`);
+  lines.push(`> \u7C7B\u578B\uFF1A${task.sfcName ?? "\u672A\u77E5"}`);
+  lines.push("");
+  lines.push("## \u4EFB\u52A1\u63CF\u8FF0");
+  let description = task.note ?? "";
+  if (task.taskId) {
+    try {
+      const noteMd = await renderNoteMarkdown(task, taskDir);
+      if (noteMd) description = noteMd;
+    } catch (err) {
+      console.error(`\u6E32\u67D3\u4EFB\u52A1\u63CF\u8FF0\u5BCC\u6587\u672C\u5931\u8D25\uFF0C\u56DE\u9000\u7EAF\u6587\u672C\uFF1A${err.message}`);
+    }
+  }
+  lines.push(description);
+  lines.push("");
+  if (task.sfcName === "\u7F3A\u9677") {
+    try {
+      const entry2 = await getDefectReason(task.taskId);
+      let articleHtml = "";
+      let attachments = {};
+      if (entry2?.rtfValueToken) {
+        const parsed = parseRtfValueToken(entry2.rtfValueToken);
+        if (parsed) {
+          articleHtml = parsed.html;
+          attachments = parsed.attachments;
+        }
+      }
+      if (!articleHtml && entry2?.html) {
+        articleHtml = entry2.html;
+      }
+      if (!articleHtml) {
+        const rtf = (task.customfields || []).find(
+          (f) => f.cfId === DEFECT_REASON_CFID && f.type === "rtf"
+        );
+        const meta = rtf?.value?.[0]?.metaString;
+        if (meta) {
+          const parsed = parseRtfValueToken(meta);
+          if (parsed) articleHtml = parsed.html;
+        }
+      }
+      if (articleHtml) {
+        const { markdown, images } = articleHtmlToMarkdown(articleHtml, attachments);
+        if (images.length) await downloadImages(taskDir, images);
+        writeFileSync(resolve(taskDir, "defect.md"), markdown, "utf8");
+        lines.push("## \u7F3A\u9677\u539F\u56E0\u548C\u4FEE\u590D\u65B9\u6848");
+        lines.push(`\u8BE6\u89C1 [defect.md](./defect.md)`);
+        lines.push("");
+      } else {
+        console.error("\u672A\u53D6\u5230\u7F3A\u9677\u539F\u56E0\u5BCC\u6587\u672C\uFF0Cmd \u5C06\u4E0D\u542B\u8BE5\u7AE0\u8282");
+      }
+    } catch (err) {
+      console.error(`\u83B7\u53D6\u7F3A\u9677\u539F\u56E0\u5931\u8D25\uFF0Cmd \u5C06\u4E0D\u542B\u8BE5\u7AE0\u8282\uFF1A${err.message}`);
+    }
+  }
+  writeFileSync(resolve(taskDir, "task.md"), lines.join("\n"), "utf8");
+  console.error(`\u5DF2\u751F\u6210\uFF1A${resolve(taskDir, "task.md")}`);
+};
+if (process.argv[1] === fileURLToPath2(import.meta.url)) {
+  const args = parseArgs(process.argv.slice(2));
+  if (!args["short-id"]) {
+    console.error("\u7F3A\u5C11\u5FC5\u586B\u53C2\u6570\uFF1Ashort-id");
+    console.error("\u7528\u6CD5: node genTbTaskMd.js --short-id <id>");
+    console.error("\u793A\u4F8B: node genTbTaskMd.js --short-id LTNQ-19995");
+    process.exit(1);
+  }
+  try {
+    await generateMd(args["short-id"]);
+  } catch (err) {
+    console.error(`\u9519\u8BEF\uFF1A${err.message}`);
+    process.exit(1);
+  }
+}
+
+// src/scripts/devFlow.ts
+var __dirname3 = dirname3(fileURLToPath3(import.meta.url));
+var EXIT_OK = 0;
+var EXIT_NO_MAPPING = 2;
+var EXIT_CONFIG = 10;
+var EXIT_ERR = 1;
+function parseArgs2(argv, booleans = [], arrays = []) {
+  const positional = [];
+  const flags = {};
+  for (let i = 0; i < argv.length; i++) {
+    const t = argv[i];
+    if (t.startsWith("--")) {
+      const key2 = t.slice(2);
+      if (booleans.includes(key2)) flags[key2] = true;
+      else if (arrays.includes(key2)) {
+        const cur = flags[key2];
+        const arr = Array.isArray(cur) ? cur : [];
+        arr.push(argv[++i]);
+        flags[key2] = arr;
+      } else flags[key2] = argv[++i];
+    } else {
+      positional.push(t);
+    }
+  }
+  return { positional, flags };
+}
+function runScript(name, extra) {
+  const res = spawnSync("node", [join3(__dirname3, name), ...extra], {
+    stdio: "inherit"
+  });
+  return res.status ?? EXIT_ERR;
+}
+async function fetch3(id) {
+  const config = evaluateConfig();
+  if (!config.ready) {
+    const g = buildGuidance(config);
+    if (g) process.stderr.write(g + "\n");
+    process.stderr.write(
+      "\n[devFlow fetch] \u672C\u5730\u914D\u7F6E\u672A\u5C31\u7EEA\uFF08\u9000\u51FA\u7801 10\uFF09\u3002\u8865\u9F50\u51ED\u8BC1/\u4F9D\u8D56\u540E\u91CD\u8DD1\u3002\n"
+    );
+    return EXIT_CONFIG;
+  }
+  if (runScript("getTbTask.js", ["--short-ids", id, "--out"]) !== EXIT_OK)
+    return EXIT_ERR;
+  try {
+    await generateMd(id);
+  } catch (err) {
+    process.stderr.write(
+      `[devFlow fetch] \u751F\u6210 ${id} \u7684 task.md \u5931\u8D25\uFF08\u975E\u963B\u65AD\uFF09\uFF1A${err.message}
+`
+    );
+  }
+  return EXIT_OK;
+}
+function branch(id, flags) {
+  const args = ["--short-id", id];
+  if (flags["origin-branch"])
+    args.push("--origin-branch", String(flags["origin-branch"]));
+  if (flags["dry-run"]) args.push("--dry-run");
+  const br = runScript("createBranch.js", args);
+  if (br === EXIT_NO_MAPPING) {
+    process.stderr.write(
+      "\n[devFlow branch] sprintId \u65E0\u7248\u672C\u6620\u5C04\uFF08\u9000\u51FA\u7801 2\uFF09\u3002\u8BE2\u95EE originBranch\uFF08release-x.y.z\uFF09\u540E\u5E26 --origin-branch \u91CD\u8DD1\u3002\n"
+    );
+    return EXIT_NO_MAPPING;
+  }
+  return br === EXIT_OK ? EXIT_OK : EXIT_ERR;
+}
+function commit(id, flags) {
+  if (!flags.subject) {
+    process.stderr.write(
+      "\u7528\u6CD5: devFlow commit <id> --subject <\u7B80\u8FF0> [--body <\u8BE6\u7EC6>] [--footer <\u9875\u811A>]...\n"
+    );
+    return EXIT_ERR;
+  }
+  const args = ["--subject", String(flags.subject), "--tb-id", id];
+  if (flags.body) args.push("--body", String(flags.body));
+  const rawFooter = flags.footer;
+  const footers = Array.isArray(rawFooter) ? rawFooter.map(String) : rawFooter ? [String(rawFooter)] : [];
+  for (const f of footers) args.push("--footer", f);
+  if (flags["dry-run"]) args.push("--dry-run");
+  return runScript("createCommit.js", args);
+}
+function post(id, flags) {
+  if (!flags["assignee-id"]) {
+    process.stderr.write("\u7528\u6CD5: devFlow post <id> --assignee-id <n>\n");
+    return EXIT_ERR;
+  }
+  const mrArgs = ["--assignee-id", String(flags["assignee-id"]), "--tb-id", id];
+  if (flags["dry-run"]) mrArgs.push("--dry-run");
+  if (runScript("createMr.js", mrArgs) !== EXIT_OK) return EXIT_ERR;
+  const tr = runScript("afterMrTrace.js", ["--tb-id", id]);
+  if (tr !== EXIT_OK)
+    process.stderr.write("[devFlow post] \u7559\u75D5\u672A\u5168\u90E8\u5B8C\u6210\uFF0C\u53EF\u91CD\u8DD1 post \u8865\u505A\u3002\n");
+  return EXIT_OK;
+}
+async function main() {
+  const argv = process.argv.slice(2);
+  const sub = argv[0];
+  const { positional, flags } = parseArgs2(argv.slice(1), ["dry-run"], ["footer"]);
+  const id = positional[0];
+  if (!sub || !id) {
+    process.stderr.write(
+      "\u7528\u6CD5: devFlow <fetch|branch|commit|post> <id> [...]\n  fetch  <id>\n  branch <id> [--origin-branch <release-x.y.z>]\n  commit <id> --subject <s> [--body <s>] [--footer <s>]...\n  post   <id> --assignee-id <n>\n"
+    );
+    process.exit(EXIT_ERR);
+  }
+  let code;
+  switch (sub) {
+    case "fetch":
+      code = await fetch3(id);
+      break;
+    case "branch":
+      code = branch(id, flags);
+      break;
+    case "commit":
+      code = commit(id, flags);
+      break;
+    case "post":
+      code = post(id, flags);
+      break;
+    default:
+      process.stderr.write(`\u672A\u77E5\u5B50\u547D\u4EE4\uFF1A${sub}
+`);
+      code = EXIT_ERR;
+  }
+  process.exit(code);
+}
+main();
 /*! Bundled license information:
 
 @mixmark-io/domino/lib/style_parser.js:

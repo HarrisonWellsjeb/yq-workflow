@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 解析当前分支名为 { type, version, ticket }，输出 JSON。纯函数在 utils/parseBranchName.mjs。
+// 解析当前分支名为 { type, version, ticket }，输出 JSON。纯函数在 utils/parseBranchName.js。
 import { spawnSync } from 'node:child_process'
 import { parseBranchName } from '../utils/parseBranchName'
 

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { parseRtfValueToken, articleHtmlToMarkdown } from './rtfToMarkdown.mjs'
+import { parseRtfValueToken, articleHtmlToMarkdown } from './rtfToMarkdown.js'
 
 // LTNQ-20099 真实片段（rtfValueToken.html 里的 <article>，&nbsp; 已保留）
 const ARTICLE_HTML =

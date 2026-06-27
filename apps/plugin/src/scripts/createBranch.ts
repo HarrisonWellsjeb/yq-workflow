@@ -88,9 +88,9 @@ const args = parseArgs(process.argv.slice(2), ['dry-run'])
 // 1. 必填校验
 if (!args['short-id']) {
   console.error('缺少必填参数：short-id')
-  console.error('用法: node createBranch.mjs --short-id <id> [--origin-branch <release-x.y.z>] [--dry-run]')
-  console.error('示例: node createBranch.mjs --short-id LTNQ-19995')
-  console.error('      node createBranch.mjs --short-id LTNQ-19995 --origin-branch release-5.9.1')
+  console.error('用法: node createBranch.js --short-id <id> [--origin-branch <release-x.y.z>] [--dry-run]')
+  console.error('示例: node createBranch.js --short-id LTNQ-19995')
+  console.error('      node createBranch.js --short-id LTNQ-19995 --origin-branch release-5.9.1')
   process.exit(1)
 }
 

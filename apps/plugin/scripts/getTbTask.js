@@ -164,10 +164,10 @@ try {
   const args = parseArgs(process.argv.slice(2), ["out"]);
   if (args["short-ids"] === void 0) {
     console.error("\u7F3A\u5C11\u5FC5\u586B\u53C2\u6570\uFF1Ashort-ids");
-    console.error("\u7528\u6CD5: node getTbTask.mjs --short-ids <id1,id2,...> [--out]");
-    console.error("\u793A\u4F8B: node getTbTask.mjs --short-ids LTNQ-19995");
-    console.error("      node getTbTask.mjs --short-ids LTNQ-19995,LTNQ-19996");
-    console.error("      node getTbTask.mjs --short-ids LTNQ-19995 --out   # \u6309\u77ED\u7F16\u53F7\u5199\u5165 workflow/<shortId>/task.json\uFF0C\u4E00\u4EFB\u52A1\u4E00\u76EE\u5F55");
+    console.error("\u7528\u6CD5: node getTbTask.js --short-ids <id1,id2,...> [--out]");
+    console.error("\u793A\u4F8B: node getTbTask.js --short-ids LTNQ-19995");
+    console.error("      node getTbTask.js --short-ids LTNQ-19995,LTNQ-19996");
+    console.error("      node getTbTask.js --short-ids LTNQ-19995 --out   # \u6309\u77ED\u7F16\u53F7\u5199\u5165 workflow/<shortId>/task.json\uFF0C\u4E00\u4EFB\u52A1\u4E00\u76EE\u5F55");
     process.exit(1);
   }
   const shortIds = String(args["short-ids"]).split(",").map((s) => s.trim()).filter(Boolean);

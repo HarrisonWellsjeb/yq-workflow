@@ -75,14 +75,14 @@ const args = parseArgs(process.argv.slice(2), ['dry-run'], ['footer'])
 // 1. 必填校验
 if (!args['subject']) {
   console.error('缺少必填参数：subject（由 commit skill 根据 diff 生成）')
-  console.error('用法: node createCommit.mjs --subject <简述> --tb-id <shortId> [--body <详细描述>] [--footer <额外页脚>]... [--dry-run]')
-  console.error('示例: node createCommit.mjs --subject "产品授权页面优化" --tb-id LTNQ-19978 --body "新增 SecretKeyModal..." --footer "REVIEWED-BY: 张三"')
+  console.error('用法: node createCommit.js --subject <简述> --tb-id <shortId> [--body <详细描述>] [--footer <额外页脚>]... [--dry-run]')
+  console.error('示例: node createCommit.js --subject "产品授权页面优化" --tb-id LTNQ-19978 --body "新增 SecretKeyModal..." --footer "REVIEWED-BY: 张三"')
   process.exit(1)
 }
 if (!args['tb-id']) {
   console.error('缺少必填参数：--tb-id <shortId>（任务短编号，全程以此锚定 ticket/type/TB-LINK）')
-  console.error('用法: node createCommit.mjs --subject <简述> --tb-id <shortId> [--body <详细描述>] [--footer <额外页脚>]... [--dry-run]')
-  console.error('示例: node createCommit.mjs --subject "产品授权页面优化" --tb-id LTNQ-19978')
+  console.error('用法: node createCommit.js --subject <简述> --tb-id <shortId> [--body <详细描述>] [--footer <额外页脚>]... [--dry-run]')
+  console.error('示例: node createCommit.js --subject "产品授权页面优化" --tb-id LTNQ-19978')
   process.exit(1)
 }
 

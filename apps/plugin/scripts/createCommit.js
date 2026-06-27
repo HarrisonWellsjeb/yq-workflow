@@ -36,14 +36,14 @@ var git = (args2) => spawnSync("git", args2, { stdio: "inherit" });
 var args = parseArgs(process.argv.slice(2), ["dry-run"], ["footer"]);
 if (!args["subject"]) {
   console.error("\u7F3A\u5C11\u5FC5\u586B\u53C2\u6570\uFF1Asubject\uFF08\u7531 commit skill \u6839\u636E diff \u751F\u6210\uFF09");
-  console.error("\u7528\u6CD5: node createCommit.mjs --subject <\u7B80\u8FF0> --tb-id <shortId> [--body <\u8BE6\u7EC6\u63CF\u8FF0>] [--footer <\u989D\u5916\u9875\u811A>]... [--dry-run]");
-  console.error('\u793A\u4F8B: node createCommit.mjs --subject "\u4EA7\u54C1\u6388\u6743\u9875\u9762\u4F18\u5316" --tb-id LTNQ-19978 --body "\u65B0\u589E SecretKeyModal..." --footer "REVIEWED-BY: \u5F20\u4E09"');
+  console.error("\u7528\u6CD5: node createCommit.js --subject <\u7B80\u8FF0> --tb-id <shortId> [--body <\u8BE6\u7EC6\u63CF\u8FF0>] [--footer <\u989D\u5916\u9875\u811A>]... [--dry-run]");
+  console.error('\u793A\u4F8B: node createCommit.js --subject "\u4EA7\u54C1\u6388\u6743\u9875\u9762\u4F18\u5316" --tb-id LTNQ-19978 --body "\u65B0\u589E SecretKeyModal..." --footer "REVIEWED-BY: \u5F20\u4E09"');
   process.exit(1);
 }
 if (!args["tb-id"]) {
   console.error("\u7F3A\u5C11\u5FC5\u586B\u53C2\u6570\uFF1A--tb-id <shortId>\uFF08\u4EFB\u52A1\u77ED\u7F16\u53F7\uFF0C\u5168\u7A0B\u4EE5\u6B64\u951A\u5B9A ticket/type/TB-LINK\uFF09");
-  console.error("\u7528\u6CD5: node createCommit.mjs --subject <\u7B80\u8FF0> --tb-id <shortId> [--body <\u8BE6\u7EC6\u63CF\u8FF0>] [--footer <\u989D\u5916\u9875\u811A>]... [--dry-run]");
-  console.error('\u793A\u4F8B: node createCommit.mjs --subject "\u4EA7\u54C1\u6388\u6743\u9875\u9762\u4F18\u5316" --tb-id LTNQ-19978');
+  console.error("\u7528\u6CD5: node createCommit.js --subject <\u7B80\u8FF0> --tb-id <shortId> [--body <\u8BE6\u7EC6\u63CF\u8FF0>] [--footer <\u989D\u5916\u9875\u811A>]... [--dry-run]");
+  console.error('\u793A\u4F8B: node createCommit.js --subject "\u4EA7\u54C1\u6388\u6743\u9875\u9762\u4F18\u5316" --tb-id LTNQ-19978');
   process.exit(1);
 }
 var dryRun = args["dry-run"] === true;

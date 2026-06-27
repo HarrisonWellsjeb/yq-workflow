@@ -3,11 +3,12 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-node scripts/build.mjs
+tsx scripts/build.ts
 version=$(node -p "require('./package.json').version")
 
 tar -czf "dist/gitlab-webhook-${version}.tar.gz" \
-  dist/server.bundle.mjs \
+  dist/server.bundle.js \
+  dist/package.json \
   config.example.json \
   deploy \
   README.md \

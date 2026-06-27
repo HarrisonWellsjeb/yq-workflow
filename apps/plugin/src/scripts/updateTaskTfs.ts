@@ -6,10 +6,10 @@ import { updateTaskTfsByName, listTaskTfs } from '@yq-workflow/teambition'
 const __dirname = dirname(fileURLToPath(import.meta.url))
 
 const USAGE =
-  '用法: node updateTaskTfs.mjs --status <状态名> --tb-id <短编号> [--note <流转说明>]\n' +
-  '      node updateTaskTfs.mjs --status <状态名> --task-id <长id>\n' +
-  '      node updateTaskTfs.mjs --tb-id <短编号> --list   # 列出可用流程节点\n' +
-  '示例: node updateTaskTfs.mjs --status 阻塞 --tb-id LTNQ-19995'
+  '用法: node updateTaskTfs.js --status <状态名> --tb-id <短编号> [--note <流转说明>]\n' +
+  '      node updateTaskTfs.js --status <状态名> --task-id <长id>\n' +
+  '      node updateTaskTfs.js --tb-id <短编号> --list   # 列出可用流程节点\n' +
+  '示例: node updateTaskTfs.js --status 阻塞 --tb-id LTNQ-19995'
 
 /**
  * 解析命令行参数。booleans 中的 key 视为布尔开关（不带值，出现即 true）；其余为 --key value。
