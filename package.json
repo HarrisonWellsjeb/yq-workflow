@@ -1,0 +1,22 @@
+{
+  "name": "yq-workflow",
+  "version": "0.1.0",
+  "private": true,
+  "description": "云渠研发流程工具集 monorepo:openapi 共享包 + Claude Code 插件 + GitLab webhook 服务",
+  "type": "module",
+  "packageManager": "pnpm@9.7.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "pnpm --filter '@yq-workflow/plugin' build && pnpm --filter '@yq-workflow/webhook' build",
+    "typecheck": "pnpm -r exec tsc --noEmit",
+    "test": "pnpm -r test",
+    "verify": "pnpm -r run --if-present verify"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}

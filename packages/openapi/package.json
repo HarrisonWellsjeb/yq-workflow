@@ -1,0 +1,12 @@
+{
+  "name": "@yq-workflow/openapi",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Teambition + GitLab Open API 共享客户端(供各 app 通过 workspace 导入;esbuild 直接编译 src 源)",
+  "exports": {
+    ".": "./src/index.ts",
+    "./teambition": "./src/teambition/index.ts",
+    "./gitlab": "./src/gitlab/index.ts"
+  }
+}
