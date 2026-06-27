@@ -1,0 +1,23 @@
+{
+  "name": "@yq-workflow/plugin",
+  "version": "2.1.0",
+  "private": true,
+  "type": "module",
+  "description": "yunqu 研发 agent 插件:集成 Teambition 任务管理与 GitLab MR 流程(构建后零 install 分发)",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test src/utils/*.test.ts",
+    "verify": "node scripts/build.mjs && git -C ../.. diff --exit-code apps/plugin/scripts apps/plugin/hooks apps/plugin/utils && pnpm typecheck && pnpm test"
+  },
+  "dependencies": {
+    "@yq-workflow/openapi": "workspace:*"
+  },
+  "devDependencies": {
+    "linkedom": "^0.18.12",
+    "turndown": "^7.2.4"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
