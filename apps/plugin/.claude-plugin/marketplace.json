@@ -7,7 +7,7 @@
   "plugins": [
     {
       "name": "yunqudev",
-      "source": "./",
+      "source": "./dist",
       "description": "yunqu 研发 agent 插件：集成 Teambition 任务管理与 GitLab MR 流程"
     }
   ]

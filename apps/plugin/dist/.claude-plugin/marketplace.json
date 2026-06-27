@@ -1,0 +1,14 @@
+{
+  "name": "yunqudev-marketplace",
+  "owner": {
+    "name": "Harrison Wells"
+  },
+  "description": "yunqu 研发 agent 插件市场",
+  "plugins": [
+    {
+      "name": "yunqudev",
+      "source": "./",
+      "description": "yunqu 研发 agent 插件：集成 Teambition 任务管理与 GitLab MR 流程"
+    }
+  ]
+}
