@@ -1,0 +1,18 @@
+{
+  "port": 3000,
+  "requireToken": true,
+  "gitlab": {
+    "webhookSecret": "<填 GitLab webhook 配置页的 Secret Token>"
+  },
+  "teambition": {
+    "APP_ID": "",
+    "APP_SECRET": "",
+    "ORG_ID": "",
+    "OPERATOR_ID": ""
+  },
+  "statusNames": {
+    "defect": "已修复未打包",
+    "task": "开发完成"
+  },
+  "tfsUpdateNote": "MR 已合并，自动流转"
+}

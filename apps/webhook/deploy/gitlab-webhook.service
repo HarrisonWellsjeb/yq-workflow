@@ -1,0 +1,16 @@
+[Unit]
+Description=GitLab Webhook -> Teambition 任务状态联动
+After=network.target
+
+[Service]
+Type=simple
+User=gitlab-webhook
+WorkingDirectory=/opt/gitlab-webhook
+ExecStart=/usr/bin/node /opt/gitlab-webhook/dist/server.bundle.mjs
+Restart=on-failure
+RestartSec=5
+Environment=NODE_ENV=production
+Environment=GW_CONFIG=config.local.json
+
+[Install]
+WantedBy=multi-user.target

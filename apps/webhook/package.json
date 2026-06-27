@@ -1,0 +1,22 @@
+{
+  "name": "@yq-workflow/webhook",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "GitLab MR 合并 → Teambition 任务状态联动服务",
+  "main": "src/server.ts",
+  "scripts": {
+    "start": "tsx src/server.ts",
+    "dev": "tsx watch src/server.ts",
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@yq-workflow/openapi": "workspace:*",
+    "fastify": "^5.2.1"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

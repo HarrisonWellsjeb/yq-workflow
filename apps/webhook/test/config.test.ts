@@ -1,0 +1,59 @@
+import { test } from 'node:test'
+import { strict as assert } from 'node:assert'
+import { mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { loadConfig } from '../src/config'
+
+const newDir = (): string => mkdtempSync(join(tmpdir(), 'gw-'))
+const writeCfg = (dir: string, obj: Record<string, unknown>): string => {
+  const f = join(dir, 'config.local.json')
+  writeFileSync(f, JSON.stringify(obj))
+  return f
+}
+const validTb = { APP_ID: 'a', APP_SECRET: 'b', ORG_ID: 'o', OPERATOR_ID: 'op' }
+
+test('配置文件不存在时抛错', () => {
+  assert.throws(() => loadConfig(join(newDir(), 'missing.json')), /配置文件不存在/)
+})
+
+test('缺少 teambition 凭证时抛错并列出缺失项', () => {
+  const f = writeCfg(newDir(), { port: 3000, gitlab: { webhookSecret: 's' } })
+  assert.throws(() => loadConfig(f), /配置缺失：.*APP_ID/)
+})
+
+test('requireToken=true 且缺少 webhookSecret 时抛错', () => {
+  const f = writeCfg(newDir(), { port: 3000, requireToken: true, teambition: validTb })
+  assert.throws(() => loadConfig(f), /webhookSecret/)
+})
+
+test('requireToken=false 时允许缺少 webhookSecret', () => {
+  const f = writeCfg(newDir(), { port: 3000, requireToken: false, teambition: validTb })
+  const cfg = loadConfig(f)
+  assert.equal(cfg.requireToken, false)
+})
+
+test('合法配置合并默认值', () => {
+  const f = writeCfg(newDir(), {
+    port: 8080,
+    gitlab: { webhookSecret: 's' },
+    teambition: validTb,
+  })
+  const cfg = loadConfig(f)
+  assert.equal(cfg.port, 8080)
+  assert.equal(cfg.gitlab.webhookSecret, 's')
+  assert.equal(cfg.statusNames.defect, '已修复未打包')
+  assert.equal(cfg.statusNames.task, '开发完成')
+  assert.equal(cfg.tfsUpdateNote, 'MR 已合并，自动流转')
+})
+
+test('statusNames 可被覆盖', () => {
+  const f = writeCfg(newDir(), {
+    gitlab: { webhookSecret: 's' },
+    teambition: validTb,
+    statusNames: { defect: '已修复', task: '完成' },
+  })
+  const cfg = loadConfig(f)
+  assert.equal(cfg.statusNames.defect, '已修复')
+  assert.equal(cfg.statusNames.task, '完成')
+})
