@@ -1,5 +1,5 @@
-// GitLab Open API 聚合导出。
-export { getGitlabConfig, type GitlabConfig } from './config'
+/** @yq-workflow/gitlab — GitLab Open API 客户端(独立包)。 */
+export { getGitlabConfig, getGitlabCredentials, resetSecretsCache, type GitlabConfig, type GitlabCredentials } from './config'
 export { getMergeMembers } from './getMergeMembers'
 export { getMergeRequest } from './getMergeRequest'
 export { createMergeRequest, type CreateMergeRequestPayload } from './createMergeRequest'
@@ -11,3 +11,4 @@ export type {
   MergeMembersCacheEntry,
   MergeMembersFetcher,
 } from './mergeMembersCache'
+export type { MergeMember, MergeRequestInfo } from './types'

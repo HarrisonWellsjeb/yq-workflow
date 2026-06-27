@@ -32,7 +32,7 @@ const DEFAULT_CONFIG_FILE = fileURLToPath(new URL('../config.local.json', import
  * 配置文件查找顺序：显式传入 → YQ_WORKFLOW_CONFIG → GW_CONFIG → 项目级 config.local.json。
  *
  * 注意：读取到的配置文件路径会同步到 process.env.YQ_WORKFLOW_CONFIG（若 env 未显式设置），
- * 确保 @yq-workflow/openapi 的 loadSecrets 读到同一份凭证。
+ * 确保 @yq-workflow/teambition 的 loadSecrets 读到同一份凭证。
  * @param file 配置文件路径
  */
 export const loadConfig = (file?: string): WebhookConfig => {

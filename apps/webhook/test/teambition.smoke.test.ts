@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
-import * as tb from '@yq-workflow/openapi/teambition'
+import * as tb from '@yq-workflow/teambition'
 
 test('openapi 包导出 teambition 业务接口', () => {
   assert.equal(typeof tb.getTaskDetail, 'function')

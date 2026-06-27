@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, writeFileSync, renameSync, mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { getMergeMembers } from './getMergeMembers'
-import type { MergeMember } from '../types'
+import type { MergeMember } from './types'
 
 export interface MergeMembersCacheOptions {
   /** 完整缓存文件路径（由调用方决定，如 join(PLUGIN_ROOT,'cache','gitlab','merge-members.json')）。 */

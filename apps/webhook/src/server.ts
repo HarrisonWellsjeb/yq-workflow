@@ -9,7 +9,7 @@ import { handleMerge } from './webhook/handleMerge'
 import { createProcessedStore, type ProcessedStore } from './util/processedStore'
 import { createLog, type Logger } from './util/log'
 import { type TeambitionApi } from './webhook/handleMerge'
-import * as teambition from '@yq-workflow/openapi/teambition'
+import * as teambition from '@yq-workflow/teambition'
 
 interface GitlabMergePayload {
   object_kind?: string
@@ -24,7 +24,7 @@ interface GitlabMergePayload {
 }
 
 export interface ServerDeps {
-  /** 测试注入 teambition 接口；缺省用 @yq-workflow/openapi 真实实现 */
+  /** 测试注入 teambition 接口；缺省用 @yq-workflow/teambition 真实实现 */
   teambition?: TeambitionApi
   store?: ProcessedStore
   log?: Logger

@@ -1,5 +1,5 @@
 import { resolveGitlabProjectId } from '../utils/getGitlabProjectId'
-import { getMergeRequest } from '@yq-workflow/openapi'
+import { getMergeRequest } from '@yq-workflow/gitlab'
 
 /** 解析后的命令行参数（--key value 形式，值为字符串）。 */
 type Args = Record<string, string>

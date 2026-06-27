@@ -4,7 +4,7 @@
  *   - 凭证齐全 → 静默退出（exit 0，无输出）；
  *   - 凭证缺失 → 输出 SessionStart additionalContext，驱动 Claude 引导用户逐项填写。
  *
- * 凭证来源：openapi 包的 loadSecrets（三层优先级：env > 仓库 secrets.local.json > ~/.yq-workflow/secrets.json）。
+ * 凭证来源：@yq-workflow/teambition 与 @yq-workflow/gitlab 两包（各自读 ~/.yq-workflow/secrets.json 或 YQ_WORKFLOW_CONFIG）。
  * 外部依赖（turndown/linkedom）已 esbuild 打包进 utils/rtfToMarkdown.mjs，无需 node_modules，
  * 故不再做依赖安装检查（旧版的 ensureDeps/pnpm install 已随打包重构移除）。
  *
@@ -14,7 +14,8 @@
  */
 import { dirname } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { loadSecrets } from '@yq-workflow/openapi'
+import { getTeambitionCredentials } from '@yq-workflow/teambition'
+import { getGitlabConfig } from '@yq-workflow/gitlab'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const PLUGIN_ROOT = dirname(__dirname)
@@ -49,7 +50,10 @@ function findMissing(secrets: {
  * @returns 就绪状态与缺失项列表
  */
 function evaluateConfig(): { ready: boolean; missing: RequiredField[] } {
-  const { secrets } = loadSecrets()
+  const secrets = {
+    teambition: getTeambitionCredentials() as unknown as Record<string, string>,
+    gitlab: getGitlabConfig() as unknown as Record<string, string>,
+  }
   const missing = findMissing(secrets)
   return { ready: missing.length === 0, missing }
 }

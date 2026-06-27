@@ -1,5 +1,5 @@
 import { request } from './request'
-import type { TbRtfRenderEntry } from '../types'
+import type { TbRtfRenderEntry } from './types'
 
 /** 缺陷原因和修复方案 customfield id（仅 bug 类型任务有此字段） */
 export const DEFECT_REASON_CFID = '6752956d1e0a93ec36f426b1'

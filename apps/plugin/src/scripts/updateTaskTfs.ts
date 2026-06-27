@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { updateTaskTfsByName, listTaskTfs } from '@yq-workflow/openapi'
+import { updateTaskTfsByName, listTaskTfs } from '@yq-workflow/teambition'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 

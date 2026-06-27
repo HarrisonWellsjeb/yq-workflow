@@ -1,7 +1,7 @@
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
-import { createMergeMembersCache } from '@yq-workflow/openapi'
+import { createMergeMembersCache } from '@yq-workflow/gitlab'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 // 缓存文件路径：PLUGIN_ROOT/cache/gitlab/merge-members.json（PLUGIN_ROOT 为 scripts 上一级）

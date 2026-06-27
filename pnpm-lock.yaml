@@ -23,9 +23,12 @@ importers:
 
   apps/plugin:
     dependencies:
-      '@yq-workflow/openapi':
+      '@yq-workflow/gitlab':
         specifier: workspace:*
-        version: link:../../packages/openapi
+        version: link:../../packages/gitlab
+      '@yq-workflow/teambition':
+        specifier: workspace:*
+        version: link:../../packages/teambition
     devDependencies:
       linkedom:
         specifier: ^0.18.12
@@ -36,14 +39,16 @@ importers:
 
   apps/webhook:
     dependencies:
-      '@yq-workflow/openapi':
+      '@yq-workflow/teambition':
         specifier: workspace:*
-        version: link:../../packages/openapi
+        version: link:../../packages/teambition
       fastify:
         specifier: ^5.2.1
         version: 5.8.5
 
-  packages/openapi: {}
+  packages/gitlab: {}
+
+  packages/teambition: {}
 
 packages:
 

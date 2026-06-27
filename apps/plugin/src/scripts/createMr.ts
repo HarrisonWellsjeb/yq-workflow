@@ -9,7 +9,7 @@ import { dirname, resolve, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
 import { resolveGitlabProjectId } from '../utils/getGitlabProjectId'
-import { createMergeRequest, type CreateMergeRequestPayload } from '@yq-workflow/openapi'
+import { createMergeRequest, type CreateMergeRequestPayload } from '@yq-workflow/gitlab'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const workflowRoot = resolve(__dirname, '..', 'workflow')

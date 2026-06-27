@@ -1,7 +1,7 @@
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
-import { createMergeRequest } from '@yq-workflow/openapi'
+import { createMergeRequest } from '@yq-workflow/gitlab'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 

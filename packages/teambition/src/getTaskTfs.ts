@@ -1,5 +1,5 @@
 import { request } from './request'
-import type { TbTaskTfsListItem, TbTaskTfsNode } from '../types'
+import type { TbTaskTfsListItem, TbTaskTfsNode } from './types'
 
 /**
  * 获取任务所在工作流列表（tfs，原始返回）。

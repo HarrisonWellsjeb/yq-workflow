@@ -9,80 +9,51 @@ var resolveGitlabProjectId = () => {
   return encodeURIComponent(matched[1]);
 };
 
-// ../../packages/openapi/src/config.ts
+// ../../packages/gitlab/src/config.ts
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+var DEFAULT_API_BASE = "http://10.0.0.110/api/v4";
 var HOME_FILE = () => join(homedir(), ".yq-workflow", "secrets.json");
 var ENV_FILE = () => process.env.YQ_WORKFLOW_CONFIG || process.env.GW_CONFIG;
-var EMPTY = {
-  teambition: { APP_ID: "", APP_SECRET: "", ORG_ID: "", OPERATOR_ID: "" },
-  gitlab: { TOKEN: "" }
-};
-function parseFile(file) {
-  if (!file || !existsSync(file)) return null;
-  let raw;
-  try {
-    raw = JSON.parse(readFileSync(file, "utf8"));
-  } catch {
-    return null;
-  }
-  if (!raw || typeof raw !== "object") return null;
-  const obj = raw;
-  const tb = obj.teambition ?? {};
-  const gl = obj.gitlab ?? {};
-  return {
-    teambition: {
-      APP_ID: String(tb.APP_ID ?? ""),
-      APP_SECRET: String(tb.APP_SECRET ?? ""),
-      ORG_ID: String(tb.ORG_ID ?? ""),
-      OPERATOR_ID: String(tb.OPERATOR_ID ?? "")
-    },
-    gitlab: {
-      TOKEN: String(gl.TOKEN ?? ""),
-      API_BASE: gl.API_BASE ? String(gl.API_BASE) : void 0,
-      webhookSecret: gl.webhookSecret ? String(gl.webhookSecret) : void 0
+function readRaw() {
+  const candidates = [ENV_FILE(), HOME_FILE()].filter(Boolean);
+  for (const f of candidates) {
+    if (!existsSync(f)) continue;
+    try {
+      const raw = JSON.parse(readFileSync(f, "utf8"));
+      if (raw && typeof raw === "object") return raw;
+    } catch {
+      continue;
     }
+  }
+  return null;
+}
+var cached;
+function secrets() {
+  if (cached === void 0) cached = readRaw();
+  return cached ?? {};
+}
+function getGitlabCredentials() {
+  const gl = secrets().gitlab ?? {};
+  return {
+    TOKEN: String(gl.TOKEN ?? ""),
+    API_BASE: gl.API_BASE ? String(gl.API_BASE) : void 0,
+    webhookSecret: gl.webhookSecret ? String(gl.webhookSecret) : void 0
   };
 }
-var cached = null;
-function loadSecrets(opts) {
-  if (opts?.explicit) {
-    const secrets2 = parseFile(opts.explicit) ?? EMPTY;
-    return { secrets: secrets2, source: "explicit", file: opts.explicit };
-  }
-  if (cached) return cached;
-  const envFile = ENV_FILE();
-  if (envFile) {
-    const secrets2 = parseFile(envFile);
-    if (secrets2) {
-      cached = { secrets: secrets2, source: "env", file: envFile };
-      return cached;
-    }
-  }
-  const homeFile = HOME_FILE();
-  const secrets = parseFile(homeFile);
-  cached = { secrets: secrets ?? EMPTY, source: "home", file: homeFile };
-  return cached;
-}
-
-// ../../packages/openapi/src/teambition/token.ts
-var REFRESH_LEAD_MS = 60 * 1e3;
-
-// ../../packages/openapi/src/gitlab/config.ts
-var DEFAULT_API_BASE = "http://10.0.0.110/api/v4";
 function getGitlabConfig() {
-  const { gitlab } = loadSecrets().secrets;
+  const gl = getGitlabCredentials();
   return {
-    API_BASE: gitlab.API_BASE || DEFAULT_API_BASE,
-    TOKEN: gitlab.TOKEN
+    API_BASE: gl.API_BASE || DEFAULT_API_BASE,
+    TOKEN: gl.TOKEN
   };
 }
 
-// ../../packages/openapi/src/gitlab/getMergeRequest.ts
+// ../../packages/gitlab/src/getMergeRequest.ts
 var getMergeRequest = async (projectId, mrIid) => {
-  const { API_BASE: API_BASE2, TOKEN } = getGitlabConfig();
-  const res = await fetch(`${API_BASE2}/projects/${projectId}/merge_requests/${mrIid}`, {
+  const { API_BASE, TOKEN } = getGitlabConfig();
+  const res = await fetch(`${API_BASE}/projects/${projectId}/merge_requests/${mrIid}`, {
     method: "GET",
     headers: { Authorization: `Bearer ${TOKEN}` }
   });
@@ -95,7 +66,7 @@ var getMergeRequest = async (projectId, mrIid) => {
   return { state, title, target_branch, source_branch };
 };
 
-// ../../packages/openapi/src/gitlab/mergeMembersCache.ts
+// ../../packages/gitlab/src/mergeMembersCache.ts
 var DEFAULT_TTL_MS = 7 * 24 * 60 * 60 * 1e3;
 
 // src/scripts/getGitlabMR.ts

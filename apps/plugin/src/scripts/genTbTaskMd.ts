@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { getDefectReason, getTaskNote, DEFECT_REASON_CFID } from '@yq-workflow/openapi'
+import { getDefectReason, getTaskNote, DEFECT_REASON_CFID } from '@yq-workflow/teambition'
 import { parseRtfValueToken, articleHtmlToMarkdown } from '../utils/rtfToMarkdown.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))

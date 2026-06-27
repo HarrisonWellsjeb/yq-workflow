@@ -1,5 +1,5 @@
 import { getGitlabConfig } from './config'
-import type { MergeMember } from '../types'
+import type { MergeMember } from './types'
 
 interface GitlabMemberRaw {
   id: number

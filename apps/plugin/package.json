@@ -11,7 +11,8 @@
     "verify": "node scripts/build.mjs && git -C ../.. diff --exit-code apps/plugin/scripts apps/plugin/hooks apps/plugin/utils && pnpm typecheck && pnpm test"
   },
   "dependencies": {
-    "@yq-workflow/openapi": "workspace:*"
+    "@yq-workflow/teambition": "workspace:*",
+    "@yq-workflow/gitlab": "workspace:*"
   },
   "devDependencies": {
     "linkedom": "^0.18.12",

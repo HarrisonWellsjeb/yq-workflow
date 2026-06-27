@@ -1,5 +1,5 @@
-// Teambition Open API 聚合导出。
-export { API_BASE, getTeambitionCredentials } from './config'
+/** @yq-workflow/teambition — Teambition Open API 客户端(独立包)。 */
+export { API_BASE, getTeambitionCredentials, resetSecretsCache, type TeambitionCredentials } from './config'
 export { getAppToken, type AppTokenResult } from './getAppToken'
 export { getToken } from './token'
 export { request, type RequestOptions } from './request'
@@ -12,3 +12,4 @@ export { addTaskTrace, TRACE_STATUS, type TraceStatus, type AddTaskTracePayload 
 export { updateTaskCustomfield, type CustomFieldValue } from './updateTaskCustomfield'
 export { getRtfRender, getDefectReason, getTaskNote, DEFECT_REASON_CFID } from './getRtfRender'
 export { createRtfToken } from './createRtfToken'
+export type { TbTaskTfsNode, TbTaskTfsListItem, TbRtfRenderEntry } from './types'

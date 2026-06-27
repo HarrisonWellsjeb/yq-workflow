@@ -3,70 +3,42 @@ import { existsSync as existsSync2, readFileSync as readFileSync2 } from "node:f
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-// ../../packages/openapi/src/config.ts
+// ../../packages/teambition/src/config.ts
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+var API_BASE = "https://open.teambition.com/api";
 var HOME_FILE = () => join(homedir(), ".yq-workflow", "secrets.json");
 var ENV_FILE = () => process.env.YQ_WORKFLOW_CONFIG || process.env.GW_CONFIG;
-var EMPTY = {
-  teambition: { APP_ID: "", APP_SECRET: "", ORG_ID: "", OPERATOR_ID: "" },
-  gitlab: { TOKEN: "" }
-};
-function parseFile(file) {
-  if (!file || !existsSync(file)) return null;
-  let raw;
-  try {
-    raw = JSON.parse(readFileSync(file, "utf8"));
-  } catch {
-    return null;
-  }
-  if (!raw || typeof raw !== "object") return null;
-  const obj = raw;
-  const tb = obj.teambition ?? {};
-  const gl = obj.gitlab ?? {};
-  return {
-    teambition: {
-      APP_ID: String(tb.APP_ID ?? ""),
-      APP_SECRET: String(tb.APP_SECRET ?? ""),
-      ORG_ID: String(tb.ORG_ID ?? ""),
-      OPERATOR_ID: String(tb.OPERATOR_ID ?? "")
-    },
-    gitlab: {
-      TOKEN: String(gl.TOKEN ?? ""),
-      API_BASE: gl.API_BASE ? String(gl.API_BASE) : void 0,
-      webhookSecret: gl.webhookSecret ? String(gl.webhookSecret) : void 0
+function readRaw() {
+  const candidates = [ENV_FILE(), HOME_FILE()].filter(Boolean);
+  for (const f of candidates) {
+    if (!existsSync(f)) continue;
+    try {
+      const raw = JSON.parse(readFileSync(f, "utf8"));
+      if (raw && typeof raw === "object") return raw;
+    } catch {
+      continue;
     }
+  }
+  return null;
+}
+var cached;
+function secrets() {
+  if (cached === void 0) cached = readRaw();
+  return cached ?? {};
+}
+function getTeambitionCredentials() {
+  const tb = secrets().teambition ?? {};
+  return {
+    APP_ID: String(tb.APP_ID ?? ""),
+    APP_SECRET: String(tb.APP_SECRET ?? ""),
+    ORG_ID: String(tb.ORG_ID ?? ""),
+    OPERATOR_ID: String(tb.OPERATOR_ID ?? "")
   };
 }
-var cached = null;
-function loadSecrets(opts) {
-  if (opts?.explicit) {
-    const secrets2 = parseFile(opts.explicit) ?? EMPTY;
-    return { secrets: secrets2, source: "explicit", file: opts.explicit };
-  }
-  if (cached) return cached;
-  const envFile = ENV_FILE();
-  if (envFile) {
-    const secrets2 = parseFile(envFile);
-    if (secrets2) {
-      cached = { secrets: secrets2, source: "env", file: envFile };
-      return cached;
-    }
-  }
-  const homeFile = HOME_FILE();
-  const secrets = parseFile(homeFile);
-  cached = { secrets: secrets ?? EMPTY, source: "home", file: homeFile };
-  return cached;
-}
 
-// ../../packages/openapi/src/teambition/config.ts
-var API_BASE = "https://open.teambition.com/api";
-function getTeambitionCredentials() {
-  return loadSecrets().secrets.teambition;
-}
-
-// ../../packages/openapi/src/teambition/getAppToken.ts
+// ../../packages/teambition/src/getAppToken.ts
 var getAppToken = async () => {
   const { APP_ID, APP_SECRET } = getTeambitionCredentials();
   if (!APP_ID || !APP_SECRET) {
@@ -92,7 +64,7 @@ var getAppToken = async () => {
   return { appToken, expire };
 };
 
-// ../../packages/openapi/src/teambition/token.ts
+// ../../packages/teambition/src/token.ts
 var cachedToken = null;
 var expireAt = 0;
 var inflight = null;
@@ -118,7 +90,7 @@ var getToken = async () => {
   return inflight;
 };
 
-// ../../packages/openapi/src/teambition/request.ts
+// ../../packages/teambition/src/request.ts
 var request = async (path, options = {}) => {
   const token = await getToken();
   const { ORG_ID, OPERATOR_ID } = getTeambitionCredentials();
@@ -143,7 +115,7 @@ var request = async (path, options = {}) => {
   return res.json();
 };
 
-// ../../packages/openapi/src/teambition/updateTaskCustomfield.ts
+// ../../packages/teambition/src/updateTaskCustomfield.ts
 var updateTaskCustomfield = async (taskId, customfieldId, value) => {
   if (!taskId) {
     throw new Error("taskId \u4E0D\u80FD\u4E3A\u7A7A");
@@ -160,10 +132,10 @@ var updateTaskCustomfield = async (taskId, customfieldId, value) => {
   });
 };
 
-// ../../packages/openapi/src/teambition/getRtfRender.ts
+// ../../packages/teambition/src/getRtfRender.ts
 var DEFECT_REASON_CFID = "6752956d1e0a93ec36f426b1";
 
-// ../../packages/openapi/src/teambition/createRtfToken.ts
+// ../../packages/teambition/src/createRtfToken.ts
 var createRtfToken = async (scope, markdown) => {
   if (!scope) {
     throw new Error("scope \u4E0D\u80FD\u4E3A\u7A7A");
@@ -177,9 +149,6 @@ var createRtfToken = async (scope, markdown) => {
   });
   return data?.result?.rtfValueToken ?? "";
 };
-
-// ../../packages/openapi/src/gitlab/mergeMembersCache.ts
-var DEFAULT_TTL_MS = 7 * 24 * 60 * 60 * 1e3;
 
 // src/scripts/updateDefectReason.ts
 var __dirname = dirname(fileURLToPath(import.meta.url));

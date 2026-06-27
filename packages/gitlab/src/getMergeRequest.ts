@@ -1,5 +1,5 @@
 import { getGitlabConfig } from './config'
-import type { MergeRequestInfo } from '../types'
+import type { MergeRequestInfo } from './types'
 
 /**
  * 查询指定项目某个 Merge Request 的关键信息。

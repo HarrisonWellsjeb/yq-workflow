@@ -1,7 +1,7 @@
 import { writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { getTaskDetail, searchScenarioFieldConfig } from '@yq-workflow/openapi'
+import { getTaskDetail, searchScenarioFieldConfig } from '@yq-workflow/teambition'
 import { buildTaskUrl } from '../utils/buildTaskUrl'
 
 // 解析命令行参数为 { key: value } 对象

@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { createRtfToken, updateTaskCustomfield, DEFECT_REASON_CFID } from '@yq-workflow/openapi'
+import { createRtfToken, updateTaskCustomfield, DEFECT_REASON_CFID } from '@yq-workflow/teambition'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 

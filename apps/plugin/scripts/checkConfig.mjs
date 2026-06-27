@@ -4,67 +4,85 @@
 import { dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-// ../../packages/openapi/src/config.ts
+// ../../packages/teambition/src/config.ts
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 var HOME_FILE = () => join(homedir(), ".yq-workflow", "secrets.json");
 var ENV_FILE = () => process.env.YQ_WORKFLOW_CONFIG || process.env.GW_CONFIG;
-var EMPTY = {
-  teambition: { APP_ID: "", APP_SECRET: "", ORG_ID: "", OPERATOR_ID: "" },
-  gitlab: { TOKEN: "" }
-};
-function parseFile(file) {
-  if (!file || !existsSync(file)) return null;
-  let raw;
-  try {
-    raw = JSON.parse(readFileSync(file, "utf8"));
-  } catch {
-    return null;
-  }
-  if (!raw || typeof raw !== "object") return null;
-  const obj = raw;
-  const tb = obj.teambition ?? {};
-  const gl = obj.gitlab ?? {};
-  return {
-    teambition: {
-      APP_ID: String(tb.APP_ID ?? ""),
-      APP_SECRET: String(tb.APP_SECRET ?? ""),
-      ORG_ID: String(tb.ORG_ID ?? ""),
-      OPERATOR_ID: String(tb.OPERATOR_ID ?? "")
-    },
-    gitlab: {
-      TOKEN: String(gl.TOKEN ?? ""),
-      API_BASE: gl.API_BASE ? String(gl.API_BASE) : void 0,
-      webhookSecret: gl.webhookSecret ? String(gl.webhookSecret) : void 0
+function readRaw() {
+  const candidates = [ENV_FILE(), HOME_FILE()].filter(Boolean);
+  for (const f of candidates) {
+    if (!existsSync(f)) continue;
+    try {
+      const raw = JSON.parse(readFileSync(f, "utf8"));
+      if (raw && typeof raw === "object") return raw;
+    } catch {
+      continue;
     }
+  }
+  return null;
+}
+var cached;
+function secrets() {
+  if (cached === void 0) cached = readRaw();
+  return cached ?? {};
+}
+function getTeambitionCredentials() {
+  const tb = secrets().teambition ?? {};
+  return {
+    APP_ID: String(tb.APP_ID ?? ""),
+    APP_SECRET: String(tb.APP_SECRET ?? ""),
+    ORG_ID: String(tb.ORG_ID ?? ""),
+    OPERATOR_ID: String(tb.OPERATOR_ID ?? "")
   };
 }
-var cached = null;
-function loadSecrets(opts) {
-  if (opts?.explicit) {
-    const secrets2 = parseFile(opts.explicit) ?? EMPTY;
-    return { secrets: secrets2, source: "explicit", file: opts.explicit };
-  }
-  if (cached) return cached;
-  const envFile = ENV_FILE();
-  if (envFile) {
-    const secrets2 = parseFile(envFile);
-    if (secrets2) {
-      cached = { secrets: secrets2, source: "env", file: envFile };
-      return cached;
-    }
-  }
-  const homeFile = HOME_FILE();
-  const secrets = parseFile(homeFile);
-  cached = { secrets: secrets ?? EMPTY, source: "home", file: homeFile };
-  return cached;
-}
 
-// ../../packages/openapi/src/teambition/token.ts
+// ../../packages/teambition/src/token.ts
 var REFRESH_LEAD_MS = 60 * 1e3;
 
-// ../../packages/openapi/src/gitlab/mergeMembersCache.ts
+// ../../packages/gitlab/src/config.ts
+import { existsSync as existsSync2, readFileSync as readFileSync2 } from "node:fs";
+import { homedir as homedir2 } from "node:os";
+import { join as join2 } from "node:path";
+var DEFAULT_API_BASE = "http://10.0.0.110/api/v4";
+var HOME_FILE2 = () => join2(homedir2(), ".yq-workflow", "secrets.json");
+var ENV_FILE2 = () => process.env.YQ_WORKFLOW_CONFIG || process.env.GW_CONFIG;
+function readRaw2() {
+  const candidates = [ENV_FILE2(), HOME_FILE2()].filter(Boolean);
+  for (const f of candidates) {
+    if (!existsSync2(f)) continue;
+    try {
+      const raw = JSON.parse(readFileSync2(f, "utf8"));
+      if (raw && typeof raw === "object") return raw;
+    } catch {
+      continue;
+    }
+  }
+  return null;
+}
+var cached2;
+function secrets2() {
+  if (cached2 === void 0) cached2 = readRaw2();
+  return cached2 ?? {};
+}
+function getGitlabCredentials() {
+  const gl = secrets2().gitlab ?? {};
+  return {
+    TOKEN: String(gl.TOKEN ?? ""),
+    API_BASE: gl.API_BASE ? String(gl.API_BASE) : void 0,
+    webhookSecret: gl.webhookSecret ? String(gl.webhookSecret) : void 0
+  };
+}
+function getGitlabConfig() {
+  const gl = getGitlabCredentials();
+  return {
+    API_BASE: gl.API_BASE || DEFAULT_API_BASE,
+    TOKEN: gl.TOKEN
+  };
+}
+
+// ../../packages/gitlab/src/mergeMembersCache.ts
 var DEFAULT_TTL_MS = 7 * 24 * 60 * 60 * 1e3;
 
 // src/scripts/checkConfig.ts
@@ -78,12 +96,15 @@ var REQUIRED = [
   { section: "teambition", key: "OPERATOR_ID", desc: "\u9ED8\u8BA4\u64CD\u4F5C\u8005\uFF08\u5F53\u524D\u7528\u6237\uFF09\u8D26\u53F7 ID" },
   { section: "gitlab", key: "TOKEN", desc: "GitLab \u4E2A\u4EBA\u8BBF\u95EE\u4EE4\u724C\uFF08Personal Access Token\uFF09" }
 ];
-function findMissing(secrets) {
-  return REQUIRED.filter((f) => !(secrets[f.section] || {})[f.key]);
+function findMissing(secrets3) {
+  return REQUIRED.filter((f) => !(secrets3[f.section] || {})[f.key]);
 }
 function evaluateConfig() {
-  const { secrets } = loadSecrets();
-  const missing = findMissing(secrets);
+  const secrets3 = {
+    teambition: getTeambitionCredentials(),
+    gitlab: getGitlabConfig()
+  };
+  const missing = findMissing(secrets3);
   return { ready: missing.length === 0, missing };
 }
 function buildGuidance(result) {

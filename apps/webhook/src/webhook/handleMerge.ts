@@ -3,7 +3,7 @@ import { resolveTargetStatus } from '../service/resolveTargetStatus'
 import type { StatusNames } from '../config'
 import type { Logger } from '../util/log'
 
-/** handleMerge 依赖的 teambition 接口子集（与 @yq-workflow/openapi 导出签名一致，便于注入 mock）。 */
+/** handleMerge 依赖的 teambition 接口子集（与 @yq-workflow/teambition 导出签名一致，便于注入 mock）。 */
 export interface TeambitionApi {
   getTaskDetail: (shortIds: string | string[]) => Promise<unknown>
   searchScenarioFieldConfig: (projectId: string) => Promise<unknown>
