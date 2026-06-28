@@ -43,3 +43,11 @@ yunqu 研发 agent 插件：集成 Teambition 任务管理与 GitLab MR 流程�
 - `pnpm verify` — **发版前必跑**：重新构建 + 校验 `dist/` 未过期（`git diff --exit-code apps/plugin/dist`，失败说明 `src/` 改了但 `dist/` 没重提交）+ 类型检查 + 跑测试。
 
 流程：改 `src/` → `pnpm build` → 一起提交源码与 `dist/` → `pnpm verify` 应全过。
+
+### 发布到插件仓库
+
+```sh
+pnpm publish:plugin    # 构建 + 将 dist/ 产物推送到 yunqudev-plugin.git
+```
+
+插件仓库（`yunqudev-plugin.git`）根目录 = `dist/` 内容（纯产物、无源码）。用户通过 Claude Code 市场安装时自动 clone 该仓库。
