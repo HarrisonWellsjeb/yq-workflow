@@ -15,6 +15,8 @@ export interface WebhookConfig {
   processedFile: string
   gitlab: { webhookSecret?: string }
   teambition: { APP_ID: string; APP_SECRET: string; ORG_ID: string; OPERATOR_ID: string }
+  /** GitLab user ID → Teambition user ID 映射，用于 MR 合并时动态设置操作人 */
+  userMap?: Record<string, string>
 }
 
 const DEFAULTS = {
@@ -51,6 +53,7 @@ export const loadConfig = (file?: string): WebhookConfig => {
     processedFile?: string
     teambition?: Record<string, string>
     gitlab?: Record<string, string>
+    userMap?: Record<string, string>
   }
   const rawTb = (raw.teambition || {}) as Record<string, string>
   const rawGl = (raw.gitlab || {}) as Record<string, string>
@@ -73,6 +76,7 @@ export const loadConfig = (file?: string): WebhookConfig => {
       ORG_ID: rawTb.ORG_ID,
       OPERATOR_ID: rawTb.OPERATOR_ID,
     },
+    userMap: raw.userMap,
   }
 
   validate(cfg)

@@ -202,3 +202,38 @@ test('无编号返回 total=0', async () => {
   assert.equal(r.total, 0)
   assert.equal(r.success, 0)
 })
+
+test('传入 operatorId 时会透传给 teambition API', async () => {
+  const observedOperators: string[] = []
+  const teambition: TeambitionApi = {
+    getTaskDetail: async (_ids, opId) => {
+      observedOperators.push(`detail:${opId}`)
+      return { result: [{ id: 'tid', taskId: 'tid', sfcId: 's', projectId: 'p' }] }
+    },
+    searchScenarioFieldConfig: async (_pid, opId) => {
+      observedOperators.push(`search:${opId}`)
+      return { result: [{ _id: 's', icon: 'bug' }] }
+    },
+    listTaskTfs: async (_tid, opId) => {
+      observedOperators.push(`list:${opId}`)
+      return [{ id: 'nid', name: '已修复未打包' }]
+    },
+    updateTaskTfs: async (_tid, _payload, opId) => {
+      observedOperators.push(`update:${opId}`)
+      return { ok: true }
+    },
+  }
+  const r = await handleMerge(mergePayload('[LTNQ-1] 测试'), {
+    teambition,
+    statusNames: names,
+    tfsUpdateNote: note,
+    operatorId: 'tb-user-456',
+    log: noopLog,
+  })
+  assert.equal(r.success, 1)
+  assert.equal(observedOperators.length, 4)
+  assert.ok(
+    observedOperators.every((o) => o.endsWith(':tb-user-456')),
+    '所有调用都应传递 tb-user-456',
+  )
+})

@@ -14,5 +14,9 @@
     "defect": "已修复未打包",
     "task": "开发完成"
   },
-  "tfsUpdateNote": "MR 已合并，自动流转"
+  "tfsUpdateNote": "MR 已合并，自动流转",
+  "userMap": {
+    "1": "<Teambition-USER-ID>",
+    "2": "<Teambition-USER-ID>"
+  }
 }

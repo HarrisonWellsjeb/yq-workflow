@@ -5,6 +5,7 @@ export interface RequestOptions {
   method?: string
   body?: unknown
   headers?: Record<string, string>
+  operatorId?: string
 }
 
 /**
@@ -24,7 +25,7 @@ export const request = async <T = unknown>(
 ): Promise<T> => {
   const token = await getToken()
   const { ORG_ID, OPERATOR_ID } = getTeambitionCredentials()
-  const { body, headers } = options
+  const { body, headers, operatorId } = options
   const method = options.method || 'GET'
 
   const res = await fetch(`${API_BASE}${path}`, {
@@ -33,7 +34,7 @@ export const request = async <T = unknown>(
       Authorization: `Bearer ${token}`,
       'X-Tenant-Id': ORG_ID,
       'X-Tenant-Type': 'organization',
-      'x-operator-id': OPERATOR_ID,
+      'x-operator-id': operatorId || OPERATOR_ID,
       ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
       ...headers,
     },

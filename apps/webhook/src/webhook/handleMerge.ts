@@ -5,9 +5,9 @@ import type { Logger } from '../util/log'
 
 /** handleMerge 依赖的 teambition 接口子集（与 @yq-workflow/teambition 导出签名一致，便于注入 mock）。 */
 export interface TeambitionApi {
-  getTaskDetail: (shortIds: string | string[]) => Promise<unknown>
-  searchScenarioFieldConfig: (projectId: string) => Promise<unknown>
-  listTaskTfs: (taskId: string) => Promise<Array<{ id: string; name: string }>>
+  getTaskDetail: (shortIds: string | string[], operatorId?: string) => Promise<unknown>
+  searchScenarioFieldConfig: (projectId: string, operatorId?: string) => Promise<unknown>
+  listTaskTfs: (taskId: string, operatorId?: string) => Promise<Array<{ id: string; name: string }>>
   updateTaskTfs: (
     taskId: string,
     payload: {
@@ -15,6 +15,7 @@ export interface TeambitionApi {
       tfsName?: string
       tfsUpdateNote?: string
     },
+    operatorId?: string,
   ) => Promise<unknown>
 }
 
@@ -45,6 +46,8 @@ interface HandleMergeDeps {
   statusNames: StatusNames
   tfsUpdateNote: string
   log?: Logger
+  /** 动态操作人 Teambition user ID；未传则用配置中的默认值 */
+  operatorId?: string
 }
 
 /**
@@ -106,31 +109,36 @@ const processOne = async (
   tb: TeambitionApi,
   statusNames: StatusNames,
   note: string,
+  operatorId?: string,
 ): Promise<ProcessOneResult> => {
   try {
-    const raw = await tb.getTaskDetail(tbId)
+    const raw = await tb.getTaskDetail(tbId, operatorId)
     const task = extractTask(raw)
     if (!task) return { tbId, ok: false, reason: '任务不存在或返回为空' }
 
-    const configs = await tb.searchScenarioFieldConfig(task.projectId as string)
+    const configs = await tb.searchScenarioFieldConfig(task.projectId as string, operatorId)
     const icon = resolveIcon(task.sfcId as string, configs)
     const targetName = resolveTargetStatus(icon, statusNames)
     if (!targetName) {
       return { tbId, ok: false, reason: `未知任务类型 icon=${icon} sfcId=${task.sfcId}` }
     }
 
-    const nodes = await tb.listTaskTfs(task.taskId)
+    const nodes = await tb.listTaskTfs(task.taskId, operatorId)
     const nodeId = resolveNodeId(nodes, targetName)
     if (!nodeId) {
       const available = (nodes || []).map((n) => n.name).join('、')
       return { tbId, ok: false, reason: `状态「${targetName}」不在可用节点：${available}` }
     }
 
-    await tb.updateTaskTfs(task.taskId, {
-      taskflowstatusId: nodeId,
-      tfsName: targetName,
-      tfsUpdateNote: note,
-    })
+    await tb.updateTaskTfs(
+      task.taskId,
+      {
+        taskflowstatusId: nodeId,
+        tfsName: targetName,
+        tfsUpdateNote: note,
+      },
+      operatorId,
+    )
     return { tbId, ok: true }
   } catch (e) {
     return { tbId, ok: false, reason: e instanceof Error ? e.message : String(e) }
@@ -146,7 +154,7 @@ export const handleMerge = async (
   payload: GitlabMergePayload,
   deps: HandleMergeDeps,
 ): Promise<MergeResult> => {
-  const { teambition, statusNames, tfsUpdateNote, log } = deps
+  const { teambition, statusNames, tfsUpdateNote, log, operatorId } = deps
   const title = payload?.object_attributes?.title || ''
   const tbIds = parseTbIds(title)
 
@@ -155,9 +163,9 @@ export const handleMerge = async (
     return { total: 0, success: 0, failed: [] }
   }
 
-  log?.info?.('开始处理合并事件', { count: tbIds.length, tbIds })
+  log?.info?.('开始处理合并事件', { count: tbIds.length, tbIds, operatorId })
   const results = await Promise.all(
-    tbIds.map((id) => processOne(id, teambition, statusNames, tfsUpdateNote)),
+    tbIds.map((id) => processOne(id, teambition, statusNames, tfsUpdateNote, operatorId)),
   )
 
   const failed = results

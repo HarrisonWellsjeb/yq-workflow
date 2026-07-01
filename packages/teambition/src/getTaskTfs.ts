@@ -7,12 +7,15 @@ import type { TbTaskTfsListItem, TbTaskTfsNode } from './types'
  * 若仅需「可用流程节点」列表用于修改任务状态，优先用 listTaskTfs。
  * @param taskId 任务 ID
  */
-export const getTaskTfs = async (taskId: string): Promise<{ result?: TbTaskTfsNode[] }> => {
+export const getTaskTfs = async (
+  taskId: string,
+  operatorId?: string,
+): Promise<{ result?: TbTaskTfsNode[] }> => {
   if (!taskId) {
     throw new Error('taskId 不能为空')
   }
 
-  return request(`/v3/task/${taskId}/tfs`)
+  return request(`/v3/task/${taskId}/tfs`, { operatorId })
 }
 
 /**
@@ -24,8 +27,11 @@ export const getTaskTfs = async (taskId: string): Promise<{ result?: TbTaskTfsNo
  * kind 为节点类型：start（开始）/ unset（中间）/ end（结束）。
  * @param taskId 任务 ID
  */
-export const listTaskTfs = async (taskId: string): Promise<TbTaskTfsListItem[]> => {
-  const data = await getTaskTfs(taskId)
+export const listTaskTfs = async (
+  taskId: string,
+  operatorId?: string,
+): Promise<TbTaskTfsListItem[]> => {
+  const data = await getTaskTfs(taskId, operatorId)
   const nodes = Array.isArray(data?.result) ? data.result : []
 
   return nodes

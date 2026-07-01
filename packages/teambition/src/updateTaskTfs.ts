@@ -20,6 +20,7 @@ export interface UpdateTaskTfsPayload {
 export const updateTaskTfs = async (
   taskId: string,
   payload: UpdateTaskTfsPayload,
+  operatorId?: string,
 ): Promise<unknown> => {
   if (!taskId) {
     throw new Error('taskId 不能为空')
@@ -30,6 +31,7 @@ export const updateTaskTfs = async (
 
   return request(`/v3/task/${taskId}/taskflowstatus`, {
     method: 'PUT',
+    operatorId,
     body: {
       taskflowstatusId: payload.taskflowstatusId,
       tfsName: payload.tfsName,
@@ -50,6 +52,7 @@ export const updateTaskTfsByName = async (
   taskId: string,
   statusName: string,
   note?: string,
+  operatorId?: string,
 ): Promise<unknown> => {
   if (!taskId) {
     throw new Error('taskId 不能为空')
@@ -58,7 +61,7 @@ export const updateTaskTfsByName = async (
     throw new Error('statusName 不能为空')
   }
 
-  const nodes = await listTaskTfs(taskId)
+  const nodes = await listTaskTfs(taskId, operatorId)
   const target = nodes.find((n) => n.name === statusName)
   if (!target) {
     throw new Error(
@@ -66,9 +69,13 @@ export const updateTaskTfsByName = async (
     )
   }
 
-  return updateTaskTfs(taskId, {
-    taskflowstatusId: target.id,
-    tfsName: target.name,
-    tfsUpdateNote: note,
-  })
+  return updateTaskTfs(
+    taskId,
+    {
+      taskflowstatusId: target.id,
+      tfsName: target.name,
+      tfsUpdateNote: note,
+    },
+    operatorId,
+  )
 }

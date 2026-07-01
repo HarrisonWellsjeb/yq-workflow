@@ -14,6 +14,7 @@ import * as teambition from '@yq-workflow/teambition'
 interface GitlabMergePayload {
   object_kind?: string
   project?: { id?: string | number }
+  user?: { id?: number | string }
   object_attributes?: {
     iid?: number | string
     action?: string
@@ -39,6 +40,7 @@ export const buildServer = (config: WebhookConfig, deps: ServerDeps = {}): Fasti
   const log = deps.log || createLog()
   const store = deps.store || createProcessedStore(config.processedFile)
   const tb = deps.teambition || (teambition as TeambitionApi)
+  const userMap = config.userMap || {}
   const app = Fastify({ logger: false })
 
   app.get('/healthz', async () => ({ status: 'ok' }))
@@ -63,10 +65,17 @@ export const buildServer = (config: WebhookConfig, deps: ServerDeps = {}): Fasti
       return { skipped: 'already processed' }
     }
 
+    const glUserId = String(payload?.user?.id ?? '')
+    const operatorId = glUserId && userMap[glUserId] ? userMap[glUserId] : undefined
+    if (glUserId) {
+      log.info('MR 操作人映射', { glUserId, tbUserId: operatorId || '未配置(使用默认)' })
+    }
+
     const result = await handleMerge(payload, {
       teambition: tb,
       statusNames: config.statusNames,
       tfsUpdateNote: config.tfsUpdateNote,
+      operatorId,
       log,
     })
     store.mark(key, { tbIds: parseTbIds(a?.title), result })
