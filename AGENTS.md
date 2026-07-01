@@ -10,16 +10,17 @@
 
 ## 关键命令
 
-| 命令 | 含义 |
-|---|---|
-| `pnpm build` | 构建 plugin + webhook（esbuild 打包） |
-| `pnpm typecheck` | `pnpm -r exec tsc --noEmit`（全包检查） |
-| `pnpm test` | `pnpm -r test`（全包测试） |
-| `pnpm lint` | ESLint 扁平配置（`eslint.config.js`），忽略 `dist/` |
-| `pnpm format` | Prettier（singleQuote, noSemi, printWidth 100） |
-| `pnpm verify` | 构建 + git 差异校验 + 类型检查 + 测试 + lint + 格式化 — 发版前必须执行 |
+| 命令             | 含义                                                                   |
+| ---------------- | ---------------------------------------------------------------------- |
+| `pnpm build`     | 构建 plugin + webhook（esbuild 打包）                                  |
+| `pnpm typecheck` | `pnpm -r exec tsc --noEmit`（全包检查）                                |
+| `pnpm test`      | `pnpm -r test`（全包测试）                                             |
+| `pnpm lint`      | ESLint 扁平配置（`eslint.config.js`），忽略 `dist/`                    |
+| `pnpm format`    | Prettier（singleQuote, noSemi, printWidth 100）                        |
+| `pnpm verify`    | 构建 + git 差异校验 + 类型检查 + 测试 + lint + 格式化 — 发版前必须执行 |
 
 各包测试命令（作用域不同）：
+
 - **plugin**：`pnpm --filter @yq-workflow/plugin test` — 运行 `src/utils/*.test.ts`
 - **webhook**：`pnpm --filter @yq-workflow/webhook test` — 运行 `test/*.test.ts`
 
@@ -35,8 +36,10 @@
 
 - **开发机**：全局 `~/.yq-workflow/secrets.json` — 所有包共享。格式：
   ```json
-  { "teambition": { "APP_ID": "", "APP_SECRET": "", "ORG_ID": "", "OPERATOR_ID": "" },
-    "gitlab": { "TOKEN": "", "API_BASE": "http://10.0.0.110/api/v4" } }
+  {
+    "teambition": { "APP_ID": "", "APP_SECRET": "", "ORG_ID": "", "OPERATOR_ID": "" },
+    "gitlab": { "TOKEN": "", "API_BASE": "http://10.0.0.110/api/v4" }
+  }
   ```
 - **生产环境**：环境变量 `YQ_WORKFLOW_CONFIG=<路径>`（也兼容旧版 `GW_CONFIG`）。
 - **加载顺序**：环境变量 → `~/.yq-workflow/secrets.json`。
