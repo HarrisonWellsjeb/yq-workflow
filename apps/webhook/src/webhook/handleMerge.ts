@@ -125,14 +125,15 @@ const resolveTarget = async (
 }
 
 /**
- * 处理单个短编号（自动流转模式）：不带 operator 查任务 → 从 executorId 取操作人 → 反查类型 → 流转。
- * 如果任务已在目标状态，跳过流转。
+ * 处理单个短编号（自动流转模式）：不带 operator 查任务 → 从 executorId 取操作人 → 反查类型 → 流转 + 评论。
+ * 如果任务已在目标状态，跳过。
  */
 const processFlow = async (
   tbId: string,
   tb: TeambitionApi,
   statusNames: StatusNames,
   note: string,
+  mrLink: string,
 ): Promise<ProcessOneResult> => {
   try {
     const raw = await tb.getTaskDetail(tbId)
@@ -150,6 +151,8 @@ const processFlow = async (
     }
 
     const op = task.executorId ?? undefined
+
+    // 流转状态
     await tb.updateTaskTfs(
       task.taskId,
       {
@@ -159,6 +162,17 @@ const processFlow = async (
       },
       op,
     )
+
+    // 留评论（带真实 MR markdown 链接）
+    await tb.addTaskComment(
+      task.taskId,
+      {
+        content: `${mrLink}已合并，任务已自动流转`,
+        renderMode: 'markdown',
+      },
+      op,
+    )
+
     return { tbId, ok: true }
   } catch (e) {
     return { tbId, ok: false, reason: e instanceof Error ? e.message : String(e) }
@@ -207,7 +221,7 @@ const processComment = async (
 
 /**
  * MR 合并事件主流程：根据 ticket 数量分流。
- * - 单 ticket：自动流转状态
+ * - 单 ticket：自动流转状态 + 留评论（带 MR 链接）
  * - 多 ticket：不流转，对每个任务留评论提醒
  * - 任务已在目标状态：跳过（不流转、不评论）
  * @param tbIds 从 commit title 解析出的 Teambition 短编号数组
@@ -232,7 +246,9 @@ export const handleMerge = async (
 
   const results = isMulti
     ? await Promise.all(tbIds.map((id) => processComment(id, teambition, statusNames, mrLink)))
-    : await Promise.all(tbIds.map((id) => processFlow(id, teambition, statusNames, tfsUpdateNote)))
+    : await Promise.all(
+        tbIds.map((id) => processFlow(id, teambition, statusNames, tfsUpdateNote, mrLink)),
+      )
 
   const failed = results
     .filter((r) => !r.ok)

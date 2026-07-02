@@ -112,6 +112,12 @@ test('单 ticket 缺陷任务流转到 已修复未打包', async () => {
   assert.deepEqual(r.failed, [])
   assert.equal(calls.update[0].taskId, 'tid-1')
   assert.equal((calls.update[0].payload as { tfsName: string }).tfsName, '已修复未打包')
+  // 也留下了评论
+  assert.equal(calls.comment.length, 1)
+  assert.match(
+    (calls.comment[0].payload as { content: string }).content,
+    /\[MR#1\]\(.*\).*已合并，任务已自动流转/,
+  )
 })
 
 test('单 ticket 任务类型流转到 开发完成', async () => {
