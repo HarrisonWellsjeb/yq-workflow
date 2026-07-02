@@ -14,7 +14,7 @@ export interface WebhookConfig {
   /** 幂等记录文件路径 */
   processedFile: string
   gitlab: { webhookSecret?: string }
-  teambition: { APP_ID: string; APP_SECRET: string; ORG_ID: string; OPERATOR_ID: string }
+  teambition: { APP_ID: string; APP_SECRET: string; ORG_ID: string; OPERATOR_ID?: string }
   /** GitLab user ID → Teambition user ID 映射，用于 MR 合并时动态设置操作人 */
   userMap?: Record<string, string>
 }
@@ -83,7 +83,7 @@ export const loadConfig = (file?: string): WebhookConfig => {
   return cfg
 }
 
-const REQUIRED_TEAMBITTION = ['APP_ID', 'APP_SECRET', 'ORG_ID', 'OPERATOR_ID'] as const
+const REQUIRED_TEAMBITTION = ['APP_ID', 'APP_SECRET', 'ORG_ID'] as const
 
 const validate = (cfg: WebhookConfig): void => {
   const missing: string[] = []

@@ -11,7 +11,7 @@ const writeCfg = (dir: string, obj: Record<string, unknown>): string => {
   writeFileSync(f, JSON.stringify(obj))
   return f
 }
-const validTb = { APP_ID: 'a', APP_SECRET: 'b', ORG_ID: 'o', OPERATOR_ID: 'op' }
+const validTb = { APP_ID: 'a', APP_SECRET: 'b', ORG_ID: 'o' }
 
 test('配置文件不存在时抛错', () => {
   assert.throws(() => loadConfig(join(newDir(), 'missing.json')), /配置文件不存在/)
@@ -20,6 +20,12 @@ test('配置文件不存在时抛错', () => {
 test('缺少 teambition 凭证时抛错并列出缺失项', () => {
   const f = writeCfg(newDir(), { port: 3000, gitlab: { webhookSecret: 's' } })
   assert.throws(() => loadConfig(f), /配置缺失：.*APP_ID/)
+})
+
+test('OPERATOR_ID 可选，不填不报错', () => {
+  const f = writeCfg(newDir(), { port: 3000, requireToken: false, teambition: validTb })
+  const cfg = loadConfig(f)
+  assert.equal(cfg.teambition.OPERATOR_ID, undefined)
 })
 
 test('requireToken=true 且缺少 webhookSecret 时抛错', () => {
