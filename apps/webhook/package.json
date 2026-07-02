@@ -9,6 +9,9 @@
     "start": "tsx src/server.ts",
     "dev": "tsx watch src/server.ts",
     "build": "tsx scripts/build.ts",
+    "docker": "tsx scripts/build.ts && docker build -t gitlab-webhook:$(node -p \"require('./package.json').version\") . && docker save gitlab-webhook:$(node -p \"require('./package.json').version\") | gzip > dist/gitlab-webhook-image-$(node -p \"require('./package.json').version\").tar.gz",
+    "deploy": "bash deploy/deploy.sh",
+    "cli": "tsx src/cli.ts",
     "typecheck": "tsc --noEmit",
     "test": "node --import tsx --test test/*.test.ts"
   },

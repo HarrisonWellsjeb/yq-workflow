@@ -18,6 +18,9 @@ apps/webhook/data
 # webhook bundle 产物(部署时打包,不入库)
 apps/webhook/dist
 
+# webhook Docker 镜像产物(部署时导出,不入库)
+apps/webhook/*.tar.gz
+
 # 注意:apps/plugin/dist 是零 install 分发产物,【需要】入库,故不在此忽略
 
 # misc
