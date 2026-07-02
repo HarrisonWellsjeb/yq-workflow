@@ -69,11 +69,11 @@ export const buildServer = (config: WebhookConfig, deps: ServerDeps = {}): Fasti
     const lastCommitTitle = a?.last_commit?.title || ''
     const tbIds = parseTbIds(lastCommitTitle)
 
-    // 构造 MR markdown 链接
+    // 构造 MR 链接：评论用 markdown 格式，流转说明用纯 URL（tfsUpdateNote 不渲染 markdown）
     const mrUrl = a?.url || `${payload.project?.web_url || ''}/-/merge_requests/${a?.iid ?? ''}`
     const mrIid = a?.iid ?? ''
     const mrLink = mrUrl ? `[MR#${mrIid}](${mrUrl})` : ''
-    const note = mrLink ? `${config.tfsUpdateNote} ${mrLink}` : config.tfsUpdateNote
+    const note = mrUrl ? `${config.tfsUpdateNote} ${mrUrl}` : config.tfsUpdateNote
 
     const result = await handleMerge(tbIds, {
       teambition: tb,

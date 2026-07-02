@@ -206,7 +206,7 @@ test('幂等跳过', async () => {
   await s.close()
 })
 
-test('流转说明包含 MR markdown 链接', async () => {
+test('流转说明包含 MR 链接', async () => {
   let observedNote = ''
   const tb = mockTb()
   tb.updateTaskTfs = async (_taskId, payload) => {
@@ -220,9 +220,11 @@ test('流转说明包含 MR markdown 链接', async () => {
     headers: { 'x-gitlab-token': 'sec' },
     body: mergeEvent('fix: LTNQ-1 修复'),
   })
+  // tfsUpdateNote 用纯 URL（非 markdown），应包含裸链接
   assert.match(
     observedNote,
-    /\[MR#1\]\(http:\/\/gitlab\.example\.com\/project\/-\/merge_requests\/1\)/,
+    /http:\/\/gitlab\.example\.com\/project\/-\/merge_requests\/1/,
   )
+  assert.doesNotMatch(observedNote, /\[MR#/)
   await s.close()
 })
