@@ -17,12 +17,14 @@ const mockTb = ({
   icon = 'bug',
   sfcId = 'sfc-1',
   projectId = 'pid-1',
+  executorId = 'exec-1',
   nodes = [{ id: 'nid', name: '已修复未打包' }],
   throws,
 }: {
   icon?: string
   sfcId?: string
   projectId?: string
+  executorId?: string
   nodes?: Array<{ id: string; name: string }>
   throws?: string
 } = {}) => {
@@ -30,7 +32,7 @@ const mockTb = ({
   const teambition: TeambitionApi = {
     getTaskDetail: async () => {
       if (throws === 'detail') throw new Error('网络错误')
-      return { result: [{ id: 'tid-1', taskId: 'tid-1', sfcId, projectId }] }
+      return { result: [{ id: 'tid-1', taskId: 'tid-1', sfcId, projectId, executorId }] }
     },
     searchScenarioFieldConfig: async () => ({
       result: [{ _id: sfcId, name: icon === 'bug' ? '缺陷' : '任务', icon }],
@@ -50,10 +52,14 @@ const mergePayload = (title: string) => ({
   project: { id: 42 },
 })
 
-test('extractTask 从 result 取 taskId/sfcId/projectId', () => {
+test('extractTask 从 result 取 taskId/sfcId/projectId/executorId', () => {
   assert.deepEqual(
-    extractTask({ result: [{ id: 't1', taskId: 't1', sfcId: 's1', projectId: 'p1' }] }),
-    { taskId: 't1', sfcId: 's1', projectId: 'p1' },
+    extractTask({
+      result: [
+        { id: 't1', taskId: 't1', sfcId: 's1', projectId: 'p1', executorId: 'e1' },
+      ],
+    }),
+    { taskId: 't1', sfcId: 's1', projectId: 'p1', executorId: 'e1' },
   )
 })
 
@@ -203,12 +209,16 @@ test('无编号返回 total=0', async () => {
   assert.equal(r.success, 0)
 })
 
-test('传入 operatorId 时会透传给 teambition API', async () => {
+test('executorId 从任务详情提取后透传给后续 API 调用', async () => {
   const observedOperators: string[] = []
   const teambition: TeambitionApi = {
     getTaskDetail: async (_ids, opId) => {
       observedOperators.push(`detail:${opId}`)
-      return { result: [{ id: 'tid', taskId: 'tid', sfcId: 's', projectId: 'p' }] }
+      return {
+        result: [
+          { id: 'tid', taskId: 'tid', sfcId: 's', projectId: 'p', executorId: 'exec-789' },
+        ],
+      }
     },
     searchScenarioFieldConfig: async (_pid, opId) => {
       observedOperators.push(`search:${opId}`)
@@ -227,13 +237,13 @@ test('传入 operatorId 时会透传给 teambition API', async () => {
     teambition,
     statusNames: names,
     tfsUpdateNote: note,
-    operatorId: 'tb-user-456',
     log: noopLog,
   })
   assert.equal(r.success, 1)
   assert.equal(observedOperators.length, 4)
+  assert.equal(observedOperators[0], 'detail:undefined', 'getTaskDetail 不带 operator')
   assert.ok(
-    observedOperators.every((o) => o.endsWith(':tb-user-456')),
-    '所有调用都应传递 tb-user-456',
+    observedOperators.slice(1).every((o) => o === 'search:exec-789' || o === 'list:exec-789' || o === 'update:exec-789'),
+    '后续调用应传递 executorId',
   )
 })

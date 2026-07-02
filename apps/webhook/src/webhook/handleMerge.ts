@@ -23,6 +23,7 @@ interface ExtractedTask {
   taskId: string
   sfcId: string | null
   projectId: string | null
+  executorId: string | null
 }
 
 interface GitlabMergePayload {
@@ -46,12 +47,10 @@ interface HandleMergeDeps {
   statusNames: StatusNames
   tfsUpdateNote: string
   log?: Logger
-  /** 动态操作人 Teambition user ID；未传则用配置中的默认值 */
-  operatorId?: string
 }
 
 /**
- * 从 getTaskDetail 原始返回中提取 taskId、sfcId、projectId。
+ * 从 getTaskDetail 原始返回中提取 taskId、sfcId、projectId、executorId。
  * 兼容 {result:[...]} 与裸数组两种形态；id/taskId 双兜底。
  */
 export const extractTask = (raw: unknown): ExtractedTask | null => {
@@ -69,6 +68,7 @@ export const extractTask = (raw: unknown): ExtractedTask | null => {
     taskId,
     sfcId: (t.sfcId as string) ?? null,
     projectId: (t.projectId as string) ?? null,
+    executorId: (t.executorId as string) ?? null,
   }
 }
 
@@ -101,7 +101,8 @@ export const resolveNodeId = (
 }
 
 /**
- * 处理单个短编号：查任务 → 反查类型 icon → 定目标状态 → 查可用节点 → 流转。
+ * 处理单个短编号：不带 operator 查任务 → 从 executorId 取操作人 → 反查类型 → 流转。
+ * executorId 用于后续所有需要操作人身份的 API 调用。
  * 任何异常都被捕获，转为 failed 结果，不抛出。
  */
 const processOne = async (
@@ -109,21 +110,24 @@ const processOne = async (
   tb: TeambitionApi,
   statusNames: StatusNames,
   note: string,
-  operatorId?: string,
 ): Promise<ProcessOneResult> => {
   try {
-    const raw = await tb.getTaskDetail(tbId, operatorId)
+    // 第一阶段：不带 operator 查任务详情
+    const raw = await tb.getTaskDetail(tbId)
     const task = extractTask(raw)
     if (!task) return { tbId, ok: false, reason: '任务不存在或返回为空' }
 
-    const configs = await tb.searchScenarioFieldConfig(task.projectId as string, operatorId)
+    // 第二阶段：用 executorId 作为操作人执行后续调用
+    const op = task.executorId ?? undefined
+
+    const configs = await tb.searchScenarioFieldConfig(task.projectId as string, op)
     const icon = resolveIcon(task.sfcId as string, configs)
     const targetName = resolveTargetStatus(icon, statusNames)
     if (!targetName) {
       return { tbId, ok: false, reason: `未知任务类型 icon=${icon} sfcId=${task.sfcId}` }
     }
 
-    const nodes = await tb.listTaskTfs(task.taskId, operatorId)
+    const nodes = await tb.listTaskTfs(task.taskId, op)
     const nodeId = resolveNodeId(nodes, targetName)
     if (!nodeId) {
       const available = (nodes || []).map((n) => n.name).join('、')
@@ -137,7 +141,7 @@ const processOne = async (
         tfsName: targetName,
         tfsUpdateNote: note,
       },
-      operatorId,
+      op,
     )
     return { tbId, ok: true }
   } catch (e) {
@@ -154,7 +158,7 @@ export const handleMerge = async (
   payload: GitlabMergePayload,
   deps: HandleMergeDeps,
 ): Promise<MergeResult> => {
-  const { teambition, statusNames, tfsUpdateNote, log, operatorId } = deps
+  const { teambition, statusNames, tfsUpdateNote, log } = deps
   const title = payload?.object_attributes?.title || ''
   const tbIds = parseTbIds(title)
 
@@ -163,9 +167,9 @@ export const handleMerge = async (
     return { total: 0, success: 0, failed: [] }
   }
 
-  log?.info?.('开始处理合并事件', { count: tbIds.length, tbIds, operatorId })
+  log?.info?.('开始处理合并事件', { count: tbIds.length, tbIds })
   const results = await Promise.all(
-    tbIds.map((id) => processOne(id, teambition, statusNames, tfsUpdateNote, operatorId)),
+    tbIds.map((id) => processOne(id, teambition, statusNames, tfsUpdateNote)),
   )
 
   const failed = results

@@ -7,7 +7,7 @@ GitLab MR 合并 → Teambition 任务状态联动服务。
 - 监听 GitLab Merge Request 合并事件
 - 从 MR 标题提取 Teambition 短编号（如 `LTNQ-1234`）
 - 自动按任务类型（缺陷/任务）流转到对应状态
-- 按 MR 提交者映射 Teambition 操作人（`userMap`）
+- 从任务 `executorId` 自动获取操作人身份
 - 幂等处理（相同 MR 不会重复流转）
 
 ## 本地开发
@@ -70,12 +70,9 @@ docker compose ps               # 状态
 
 ```bash
 webhook-cli show                                    # 查看全量配置（脱敏）
-webhook-cli get teambition.OPERATOR_ID              # 获取单个字段
+webhook-cli get teambition.APP_ID                   # 获取单个字段
 webhook-cli set teambition.APP_ID xxx               # 设置字段
 webhook-cli set requireToken false                  # 设置 boolean
-webhook-cli usermap                                 # 列出用户映射
-webhook-cli usermap add 10 tb-user-aaa              # 添加映射
-webhook-cli usermap remove 10                       # 删除映射
 ```
 
 > 默认部署目录为 `~/gitlab-webhook`，可通过环境变量 `WEBHOOK_DIR` 覆盖。
@@ -110,41 +107,22 @@ webhook-cli usermap remove 10                       # 删除映射
     "defect": "已修复未打包",
     "task": "开发完成"
   },
-  "tfsUpdateNote": "MR 已合并，自动流转",
-  "userMap": {
-    "<gitlab-user-id>": "<teambition-user-id>"
-  }
+  "tfsUpdateNote": "MR 已合并，自动流转"
 }
 ```
 
-| 字段                     | 说明                                                                                                      |
-| ------------------------ | --------------------------------------------------------------------------------------------------------- |
-| `port`                   | 监听端口（默认 3000）                                                                                     |
-| `requireToken`           | 是否校验 `X-Gitlab-Token`（默认 true）                                                                    |
-| `gitlab.webhookSecret`   | GitLab webhook 配置页设置的 Secret Token                                                                  |
-| `teambition.*`           | Teambition Open API 凭证                                                                                  |
-| `teambition.OPERATOR_ID` | 默认操作人（`userMap` 未命中时回退到此值）                                                                |
-| `statusNames.defect`     | 缺陷类型流转目标状态名                                                                                    |
-| `statusNames.task`       | 任务类型流转目标状态名                                                                                    |
-| `tfsUpdateNote`          | 流转时附带的说明文字                                                                                      |
-| `userMap`                | **GitLab user ID → Teambition user ID 映射**，MR 合并时按提交者动态设置操作人；未配置则使用 `OPERATOR_ID` |
-
-### userMap 配置
-
-在 GitLab 用户头像设置中可以找到用户 ID（数字）。Teambition user ID 从管理后台获取。
-
-```json
-{
-  "userMap": {
-    "10": "tb-user-aaa",
-    "25": "tb-user-bbb"
-  }
-}
-```
-
-- MR 合并时，从 webhook payload 的 `user.id` 查找映射
-- 命中则该用户作为 Teambition 操作人执行流转
-- 未命中则回退到 `teambition.OPERATOR_ID`
+| 字段                     | 说明                                                              |
+| ------------------------ | ----------------------------------------------------------------- |
+| `port`                   | 监听端口（默认 3000）                                             |
+| `requireToken`           | 是否校验 `X-Gitlab-Token`（默认 true）                            |
+| `gitlab.webhookSecret`   | GitLab webhook 配置页设置的 Secret Token                          |
+| `teambition.APP_ID`      | Teambition Open API 应用 ID                                       |
+| `teambition.APP_SECRET`  | Teambition Open API 应用密钥                                      |
+| `teambition.ORG_ID`      | Teambition 组织 ID                                                |
+| `teambition.OPERATOR_ID` | 可选，默认操作人（任务无 executorId 时回退）                      |
+| `statusNames.defect`     | 缺陷类型流转目标状态名                                            |
+| `statusNames.task`       | 任务类型流转目标状态名                                            |
+| `tfsUpdateNote`          | 流转时附带的说明文字                                              |
 
 > 失败的任务不会阻断其他任务，也不返回 5xx（避免 GitLab 无意义重试）；失败明细在响应体与日志中。
 
@@ -160,9 +138,8 @@ MR 合并
   → 判定为 merge 事件 + state=merged
   → 幂等检查（projectId:mrIid:mergeCommitSha）
   → 解析标题 LTNQ-XXXX
-  → userMap 查 GitLab user id → Teambition 操作人
-  → getTaskDetail 取 sfcId → searchScenarioFieldConfig 反查 icon（bug=缺陷 / task=任务）
-  → 按类型定目标状态名 → listTaskTfs 按名换 id → updateTaskTfs 流转
+  → getTaskDetail（不带 operator）→ 取 executorId
+  → 用 executorId 作为操作人：searchScenarioFieldConfig → listTaskTfs → updateTaskTfs
   → 200 + 处理摘要
 ```
 

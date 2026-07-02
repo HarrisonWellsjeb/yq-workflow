@@ -32,15 +32,14 @@ const memStore = (): ProcessedStore => {
   }
 }
 
-const baseConfig = (overrides?: Partial<WebhookConfig>): WebhookConfig => ({
+const baseConfig = (): WebhookConfig => ({
   port: 0,
   requireToken: true,
   gitlab: { webhookSecret: 'sec' },
   statusNames: names,
   tfsUpdateNote: note,
   processedFile: join(tmpdir(), 'yq-webhook-test.json'),
-  teambition: { APP_ID: '', APP_SECRET: '', ORG_ID: '', OPERATOR_ID: '' },
-  ...overrides,
+  teambition: { APP_ID: '', APP_SECRET: '', ORG_ID: '' },
 })
 
 const mergeEvent = (title = '[LTNQ-1] 修复', sha = 'sha1') => ({
@@ -49,15 +48,13 @@ const mergeEvent = (title = '[LTNQ-1] 修复', sha = 'sha1') => ({
   project: { id: 42 },
 })
 
-const app = async (overrides: Partial<ServerDeps> & { config?: Partial<WebhookConfig> } = {}) => {
-  const { config: cfgOverrides, ...depsOverrides } = overrides
-  return buildServer(baseConfig(cfgOverrides), {
+const app = async (overrides: Partial<ServerDeps> = {}) =>
+  buildServer(baseConfig(), {
     teambition: mockTb(),
     store: memStore(),
     log: { info() {}, warn() {}, error() {} },
-    ...depsOverrides,
+    ...overrides,
   })
-}
 
 test('/healthz 返回 200', async () => {
   const s = await app()
@@ -152,74 +149,5 @@ test('部分任务失败仍返回 200 且含 failed', async () => {
   })
   assert.equal(res.statusCode, 200)
   assert.equal(res.json().failed.length, 1)
-  await s.close()
-})
-
-test('userMap 将 GitLab user id 映射为 Teambition 操作人', async () => {
-  let lastUpdateOpId: string | undefined
-  const tb: TeambitionApi = {
-    getTaskDetail: async (_ids, opId) => {
-      lastUpdateOpId = opId
-      return { result: [{ id: 'tid', taskId: 'tid', sfcId: 'sfc', projectId: 'pid' }] }
-    },
-    searchScenarioFieldConfig: async (_pid, opId) => {
-      lastUpdateOpId = opId
-      return { result: [{ _id: 'sfc', name: '缺陷', icon: 'bug' }] }
-    },
-    listTaskTfs: async (_tid, opId) => {
-      lastUpdateOpId = opId
-      return [{ id: 'nid', name: '已修复未打包' }]
-    },
-    updateTaskTfs: async (_tid, _payload, opId) => {
-      lastUpdateOpId = opId
-      return { ok: true }
-    },
-  }
-  const s = await app({
-    teambition: tb,
-    config: { userMap: { '99': 'tb-user-operator' } },
-  })
-  const res = await s.inject({
-    method: 'POST',
-    url: '/webhook',
-    headers: { 'x-gitlab-token': 'sec' },
-    body: { ...mergeEvent('[LTNQ-1]'), user: { id: 99 } },
-  })
-  assert.equal(res.statusCode, 200)
-  assert.equal(res.json().success, 1)
-  assert.equal(lastUpdateOpId, 'tb-user-operator')
-  await s.close()
-})
-
-test('未配置 userMap 时使用默认操作人', async () => {
-  let lastUpdateOpId: string | undefined
-  const tb: TeambitionApi = {
-    getTaskDetail: async (_ids, opId) => {
-      lastUpdateOpId = opId
-      return { result: [{ id: 'tid', taskId: 'tid', sfcId: 'sfc', projectId: 'pid' }] }
-    },
-    searchScenarioFieldConfig: async (_pid, opId) => {
-      lastUpdateOpId = opId
-      return { result: [{ _id: 'sfc', name: '缺陷', icon: 'bug' }] }
-    },
-    listTaskTfs: async (_tid, opId) => {
-      lastUpdateOpId = opId
-      return [{ id: 'nid', name: '已修复未打包' }]
-    },
-    updateTaskTfs: async (_tid, _payload, opId) => {
-      lastUpdateOpId = opId
-      return { ok: true }
-    },
-  }
-  const s = await app({ teambition: tb })
-  const res = await s.inject({
-    method: 'POST',
-    url: '/webhook',
-    headers: { 'x-gitlab-token': 'sec' },
-    body: mergeEvent('[LTNQ-1]'),
-  })
-  assert.equal(res.statusCode, 200)
-  assert.equal(res.json().success, 1)
-  assert.equal(lastUpdateOpId, undefined, '未传 operatorId 时为 undefined')
   await s.close()
 })

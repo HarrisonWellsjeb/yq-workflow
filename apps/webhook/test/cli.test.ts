@@ -83,42 +83,6 @@ test('set 支持 dot notation 创建中间对象', () => {
   rmSync(join(file, '..'), { recursive: true })
 })
 
-test('usermap add 添加映射', () => {
-  const file = setup({})
-  run(file, 'usermap', 'add', '10', 'tb-user-aaa')
-  assert.deepEqual(getPath(file, 'userMap'), { '10': 'tb-user-aaa' })
-  rmSync(join(file, '..'), { recursive: true })
-})
-
-test('usermap add 更新已有映射', () => {
-  const file = setup({ userMap: { '10': 'old' } })
-  run(file, 'usermap', 'add', '10', 'new')
-  assert.equal(getPath(file, 'userMap.10'), 'new')
-  rmSync(join(file, '..'), { recursive: true })
-})
-
-test('usermap remove 删除映射', () => {
-  const file = setup({ userMap: { '10': 'aaa', '20': 'bbb' } })
-  run(file, 'usermap', 'remove', '10')
-  assert.deepEqual(getPath(file, 'userMap'), { '20': 'bbb' })
-  rmSync(join(file, '..'), { recursive: true })
-})
-
-test('usermap list 列出所有映射', () => {
-  const file = setup({ userMap: { '10': 'tb-aaa', '20': 'tb-bbb' } })
-  const out = run(file, 'usermap', 'list')
-  assert.match(out, /10.*tb-aaa/)
-  assert.match(out, /20.*tb-bbb/)
-  rmSync(join(file, '..'), { recursive: true })
-})
-
-test('usermap list 空时显示提示', () => {
-  const file = setup({})
-  const out = run(file, 'usermap')
-  assert.match(out, /空/)
-  rmSync(join(file, '..'), { recursive: true })
-})
-
 test('init 创建模板配置', () => {
   const dir = mkdtempSync(join(tmpdir(), 'yq-cli-init-'))
   const file = join(dir, 'config.local.json')

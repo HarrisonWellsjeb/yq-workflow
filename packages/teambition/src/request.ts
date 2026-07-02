@@ -24,20 +24,24 @@ export const request = async <T = unknown>(
   options: RequestOptions = {},
 ): Promise<T> => {
   const token = await getToken()
-  const { ORG_ID, OPERATOR_ID } = getTeambitionCredentials()
+  const { ORG_ID } = getTeambitionCredentials()
   const { body, headers, operatorId } = options
   const method = options.method || 'GET'
 
+  const reqHeaders: Record<string, string> = {
+    Authorization: `Bearer ${token}`,
+    'X-Tenant-Id': ORG_ID,
+    'X-Tenant-Type': 'organization',
+    ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+    ...headers,
+  }
+  if (operatorId) {
+    reqHeaders['x-operator-id'] = operatorId
+  }
+
   const res = await fetch(`${API_BASE}${path}`, {
     method,
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'X-Tenant-Id': ORG_ID,
-      'X-Tenant-Type': 'organization',
-      'x-operator-id': operatorId || OPERATOR_ID,
-      ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
-      ...headers,
-    },
+    headers: reqHeaders,
     body: body !== undefined ? JSON.stringify(body) : undefined,
   })
 

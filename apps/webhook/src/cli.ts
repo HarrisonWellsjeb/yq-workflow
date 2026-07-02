@@ -5,8 +5,6 @@
  *   webhook-cli show
  *   webhook-cli get teambition.APP_ID
  *   webhook-cli set teambition.APP_ID xxx
- *   webhook-cli usermap add 10 tb-user-aaa
- *   webhook-cli usermap remove 10
  */
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -87,20 +85,15 @@ const usage = `
   show                              显示全量配置（敏感字段脱敏）
   get <key>                         获取指定字段（dot notation，如 teambition.APP_ID）
   set <key> <value>                 设置指定字段（自动识别 boolean/number）
-  usermap                           列出全部 GitLab→Teambition 用户映射
-  usermap add <glId> <tbId>         添加/更新映射
-  usermap remove <glId>             删除映射
   init                              从模板初始化配置文件
   help                              显示此帮助
 
 示例：
   show
-  get teambition.OPERATOR_ID
+  get teambition.APP_ID
   set teambition.APP_ID 69dc91520ff1806b7bb1bfbe
   set statusNames.defect 已修复未打包
   set requireToken false
-  usermap add 10 61c27e01bcd255272d50bab0
-  usermap remove 10
 `.trim()
 
 const TEMPLATE: Record<string, unknown> = {
@@ -110,7 +103,6 @@ const TEMPLATE: Record<string, unknown> = {
   teambition: { APP_ID: '', APP_SECRET: '', ORG_ID: '', OPERATOR_ID: '' },
   statusNames: { defect: '已修复未打包', task: '开发完成' },
   tfsUpdateNote: 'MR 已合并，自动流转',
-  userMap: {},
 }
 
 type Cmd = (args: string[], file: string) => void | Promise<void>
@@ -147,61 +139,6 @@ const cmds: Record<string, Cmd> = {
     setByPath(raw, key, parseValue(rawValue))
     writeRaw(file, raw)
     console.log(`✓ ${key} 已更新`)
-  },
-
-  usermap: (args, file) => {
-    const sub = args[0]
-    if (!sub || sub === 'list') {
-      const raw = readRaw(file)
-      const map = (raw.userMap ?? {}) as Record<string, string>
-      const entries = Object.entries(map)
-      if (entries.length === 0) {
-        console.log('（空）')
-        return
-      }
-      console.log('GitLab ID → Teambition ID:')
-      for (const [gl, tb] of entries) {
-        console.log(`  ${gl} → ${tb}`)
-      }
-      return
-    }
-
-    if (sub === 'add') {
-      const glId = args[1]
-      const tbId = args[2]
-      if (!glId || !tbId) {
-        console.error('用法: usermap add <gitlabUserId> <teambitionUserId>')
-        process.exit(1)
-      }
-      const raw = readRaw(file)
-      if (!raw.userMap || typeof raw.userMap !== 'object') raw.userMap = {}
-      ;(raw.userMap as Record<string, string>)[glId] = tbId
-      writeRaw(file, raw)
-      console.log(`✓ 已映射 ${glId} → ${tbId}`)
-      return
-    }
-
-    if (sub === 'remove') {
-      const glId = args[1]
-      if (!glId) {
-        console.error('用法: usermap remove <gitlabUserId>')
-        process.exit(1)
-      }
-      const raw = readRaw(file)
-      const map = (raw.userMap ?? {}) as Record<string, string>
-      if (!(glId in map)) {
-        console.error(`未找到: ${glId}`)
-        process.exit(1)
-      }
-      delete map[glId]
-      raw.userMap = map
-      writeRaw(file, raw)
-      console.log(`✓ 已删除 ${glId}`)
-      return
-    }
-
-    console.error('用法: usermap [list|add|remove]')
-    process.exit(1)
   },
 
   init: (_args, file) => {
