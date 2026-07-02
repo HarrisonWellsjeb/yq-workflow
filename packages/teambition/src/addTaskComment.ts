@@ -19,6 +19,7 @@ export interface AddTaskCommentPayload {
 export const addTaskComment = async (
   taskId: string,
   payload: AddTaskCommentPayload,
+  operatorId?: string,
 ): Promise<unknown> => {
   if (!taskId) {
     throw new Error('taskId 不能为空')
@@ -29,6 +30,7 @@ export const addTaskComment = async (
 
   return request(`/v3/task/${taskId}/comment`, {
     method: 'POST',
+    operatorId,
     body: {
       content: payload.content,
       renderMode: payload.renderMode,

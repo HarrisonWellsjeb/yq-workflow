@@ -57,6 +57,9 @@ importers:
 
   apps/webhook:
     dependencies:
+      '@yq-workflow/gitlab':
+        specifier: workspace:*
+        version: link:../../packages/gitlab
       '@yq-workflow/teambition':
         specifier: workspace:*
         version: link:../../packages/teambition
@@ -973,7 +976,7 @@ snapshots:
       '@types/json-schema': 7.0.15
 
   '@eslint/js@10.0.1(eslint@10.6.0)':
-    dependencies:
+    optionalDependencies:
       eslint: 10.6.0
 
   '@eslint/object-schema@3.0.5': {}
@@ -1038,7 +1041,7 @@ snapshots:
 
   '@types/turndown@5.0.6': {}
 
-  '@typescript-eslint/eslint-plugin@8.62.0(@typescript-eslint/parser@8.62.0)(eslint@10.6.0)(typescript@5.9.3)':
+  '@typescript-eslint/eslint-plugin@8.62.0(@typescript-eslint/parser@8.62.0(eslint@10.6.0)(typescript@5.9.3))(eslint@10.6.0)(typescript@5.9.3)':
     dependencies:
       '@eslint-community/regexpp': 4.12.2
       '@typescript-eslint/parser': 8.62.0(eslint@10.6.0)(typescript@5.9.3)
@@ -1138,7 +1141,7 @@ snapshots:
   acorn@8.17.0: {}
 
   ajv-formats@3.0.1(ajv@8.20.0):
-    dependencies:
+    optionalDependencies:
       ajv: 8.20.0
 
   ajv@6.15.0:
@@ -1365,7 +1368,7 @@ snapshots:
       reusify: 1.1.0
 
   fdir@6.5.0(picomatch@4.0.4):
-    dependencies:
+    optionalDependencies:
       picomatch: 4.0.4
 
   file-entry-cache@8.0.0:
@@ -1597,7 +1600,7 @@ snapshots:
 
   typescript-eslint@8.62.0(eslint@10.6.0)(typescript@5.9.3):
     dependencies:
-      '@typescript-eslint/eslint-plugin': 8.62.0(@typescript-eslint/parser@8.62.0)(eslint@10.6.0)(typescript@5.9.3)
+      '@typescript-eslint/eslint-plugin': 8.62.0(@typescript-eslint/parser@8.62.0(eslint@10.6.0)(typescript@5.9.3))(eslint@10.6.0)(typescript@5.9.3)
       '@typescript-eslint/parser': 8.62.0(eslint@10.6.0)(typescript@5.9.3)
       '@typescript-eslint/typescript-estree': 8.62.0(typescript@5.9.3)
       '@typescript-eslint/utils': 8.62.0(eslint@10.6.0)(typescript@5.9.3)

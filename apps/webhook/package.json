@@ -16,6 +16,7 @@
     "test": "node --import tsx --test test/*.test.ts"
   },
   "dependencies": {
+    "@yq-workflow/gitlab": "workspace:*",
     "@yq-workflow/teambition": "workspace:*",
     "fastify": "^5.2.1"
   },

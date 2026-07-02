@@ -13,13 +13,15 @@ import * as teambition from '@yq-workflow/teambition'
 
 interface GitlabMergePayload {
   object_kind?: string
-  project?: { id?: string | number }
+  project?: { id?: string | number; web_url?: string }
   object_attributes?: {
     iid?: number | string
+    title?: string
     action?: string
     state?: string
     merge_commit_sha?: string
-    title?: string
+    url?: string
+    last_commit?: { title?: string }
   }
 }
 
@@ -63,15 +65,31 @@ export const buildServer = (config: WebhookConfig, deps: ServerDeps = {}): Fasti
       return { skipped: 'already processed' }
     }
 
-    const result = await handleMerge(payload, {
+    // 从 last_commit.title 解析 ticket（不信任 MR title）
+    const lastCommitTitle = a?.last_commit?.title || ''
+    const tbIds = parseTbIds(lastCommitTitle)
+
+    // 构造 MR markdown 链接
+    const mrUrl = a?.url || `${payload.project?.web_url || ''}/-/merge_requests/${a?.iid ?? ''}`
+    const mrIid = a?.iid ?? ''
+    const mrLink = mrUrl ? `[MR#${mrIid}](${mrUrl})` : ''
+    const note = mrLink ? `${config.tfsUpdateNote} ${mrLink}` : config.tfsUpdateNote
+
+    const result = await handleMerge(tbIds, {
       teambition: tb,
       statusNames: config.statusNames,
-      tfsUpdateNote: config.tfsUpdateNote,
+      tfsUpdateNote: note,
+      mrLink,
       log,
     })
-    store.mark(key, { tbIds: parseTbIds(a?.title), result })
+    store.mark(key, { tbIds, result })
 
-    log.info('处理完成', { key, success: result.success, failed: result.failed.length })
+    log.info('处理完成', {
+      key,
+      success: result.success,
+      skipped: result.skipped,
+      failed: result.failed.length,
+    })
     return { processed: true, ...result }
   })
 

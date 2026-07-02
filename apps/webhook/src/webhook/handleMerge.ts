@@ -1,4 +1,3 @@
-import { parseTbIds } from './parseTbIds'
 import { resolveTargetStatus } from '../service/resolveTargetStatus'
 import type { StatusNames } from '../config'
 import type { Logger } from '../util/log'
@@ -17,6 +16,11 @@ export interface TeambitionApi {
     },
     operatorId?: string,
   ) => Promise<unknown>
+  addTaskComment: (
+    taskId: string,
+    payload: { content: string; renderMode?: string },
+    operatorId?: string,
+  ) => Promise<unknown>
 }
 
 interface ExtractedTask {
@@ -24,21 +28,20 @@ interface ExtractedTask {
   sfcId: string | null
   projectId: string | null
   executorId: string | null
-}
-
-interface GitlabMergePayload {
-  object_attributes?: { title?: string }
+  tfsId: string | null
 }
 
 export interface MergeResult {
   total: number
   success: number
+  skipped: number
   failed: Array<{ tbId: string; reason: string }>
 }
 
 interface ProcessOneResult {
   tbId: string
   ok: boolean
+  skipped?: boolean
   reason?: string
 }
 
@@ -46,11 +49,12 @@ interface HandleMergeDeps {
   teambition: TeambitionApi
   statusNames: StatusNames
   tfsUpdateNote: string
+  mrLink: string
   log?: Logger
 }
 
 /**
- * 从 getTaskDetail 原始返回中提取 taskId、sfcId、projectId、executorId。
+ * 从 getTaskDetail 原始返回中提取 taskId、sfcId、projectId、executorId、tfsId。
  * 兼容 {result:[...]} 与裸数组两种形态；id/taskId 双兜底。
  */
 export const extractTask = (raw: unknown): ExtractedTask | null => {
@@ -69,6 +73,7 @@ export const extractTask = (raw: unknown): ExtractedTask | null => {
     sfcId: (t.sfcId as string) ?? null,
     projectId: (t.projectId as string) ?? null,
     executorId: (t.executorId as string) ?? null,
+    tfsId: (t.tfsId as string) ?? null,
   }
 }
 
@@ -100,45 +105,56 @@ export const resolveNodeId = (
   return hit ? hit.id : null
 }
 
+/** 解析目标状态名和节点 ID；返回 null 表示无法确定目标状态。 */
+const resolveTarget = async (
+  task: ExtractedTask,
+  tb: TeambitionApi,
+  statusNames: StatusNames,
+): Promise<{ targetName: string; nodeId: string; nodes: Array<{ id: string; name: string }> } | null> => {
+  const op = task.executorId ?? undefined
+  const configs = await tb.searchScenarioFieldConfig(task.projectId as string, op)
+  const icon = resolveIcon(task.sfcId as string, configs)
+  const targetName = resolveTargetStatus(icon, statusNames)
+  if (!targetName) return null
+
+  const nodes = await tb.listTaskTfs(task.taskId, op)
+  const nodeId = resolveNodeId(nodes, targetName)
+  if (!nodeId) return null
+
+  return { targetName, nodeId, nodes }
+}
+
 /**
- * 处理单个短编号：不带 operator 查任务 → 从 executorId 取操作人 → 反查类型 → 流转。
- * executorId 用于后续所有需要操作人身份的 API 调用。
- * 任何异常都被捕获，转为 failed 结果，不抛出。
+ * 处理单个短编号（自动流转模式）：不带 operator 查任务 → 从 executorId 取操作人 → 反查类型 → 流转。
+ * 如果任务已在目标状态，跳过流转。
  */
-const processOne = async (
+const processFlow = async (
   tbId: string,
   tb: TeambitionApi,
   statusNames: StatusNames,
   note: string,
 ): Promise<ProcessOneResult> => {
   try {
-    // 第一阶段：不带 operator 查任务详情
     const raw = await tb.getTaskDetail(tbId)
     const task = extractTask(raw)
     if (!task) return { tbId, ok: false, reason: '任务不存在或返回为空' }
 
-    // 第二阶段：用 executorId 作为操作人执行后续调用
+    const target = await resolveTarget(task, tb, statusNames)
+    if (!target) {
+      return { tbId, ok: false, reason: `无法确定目标状态 sfcId=${task.sfcId}` }
+    }
+
+    // 任务已在目标状态，跳过
+    if (task.tfsId && task.tfsId === target.nodeId) {
+      return { tbId, ok: true, skipped: true, reason: '任务已在目标状态，跳过' }
+    }
+
     const op = task.executorId ?? undefined
-
-    const configs = await tb.searchScenarioFieldConfig(task.projectId as string, op)
-    const icon = resolveIcon(task.sfcId as string, configs)
-    const targetName = resolveTargetStatus(icon, statusNames)
-    if (!targetName) {
-      return { tbId, ok: false, reason: `未知任务类型 icon=${icon} sfcId=${task.sfcId}` }
-    }
-
-    const nodes = await tb.listTaskTfs(task.taskId, op)
-    const nodeId = resolveNodeId(nodes, targetName)
-    if (!nodeId) {
-      const available = (nodes || []).map((n) => n.name).join('、')
-      return { tbId, ok: false, reason: `状态「${targetName}」不在可用节点：${available}` }
-    }
-
     await tb.updateTaskTfs(
       task.taskId,
       {
-        taskflowstatusId: nodeId,
-        tfsName: targetName,
+        taskflowstatusId: target.nodeId,
+        tfsName: target.targetName,
         tfsUpdateNote: note,
       },
       op,
@@ -150,34 +166,81 @@ const processOne = async (
 }
 
 /**
- * MR 合并事件主流程：解析标题编号 → 并行处理 → 汇总结果。
- * @param payload GitLab merge event payload
- * @param deps teambition 接口 + 状态名映射 + 流转说明 + 日志器
+ * 处理单个短编号（仅评论模式，多 ticket 场景）：查任务 → 如果不在目标状态则留评论提醒。
+ * 如果任务已在目标状态，跳过（不评论）。
+ */
+const processComment = async (
+  tbId: string,
+  tb: TeambitionApi,
+  statusNames: StatusNames,
+  mrLink: string,
+): Promise<ProcessOneResult> => {
+  try {
+    const raw = await tb.getTaskDetail(tbId)
+    const task = extractTask(raw)
+    if (!task) return { tbId, ok: false, reason: '任务不存在或返回为空' }
+
+    const target = await resolveTarget(task, tb, statusNames)
+    if (!target) {
+      return { tbId, ok: false, reason: `无法确定目标状态 sfcId=${task.sfcId}` }
+    }
+
+    // 任务已在目标状态，跳过
+    if (task.tfsId && task.tfsId === target.nodeId) {
+      return { tbId, ok: true, skipped: true, reason: '任务已在目标状态，跳过' }
+    }
+
+    const op = task.executorId ?? undefined
+    await tb.addTaskComment(
+      task.taskId,
+      {
+        content: `该任务所在${mrLink}已合并，但mr中包含多个任务，请手动确认状态`,
+        renderMode: 'markdown',
+      },
+      op,
+    )
+    return { tbId, ok: true }
+  } catch (e) {
+    return { tbId, ok: false, reason: e instanceof Error ? e.message : String(e) }
+  }
+}
+
+/**
+ * MR 合并事件主流程：根据 ticket 数量分流。
+ * - 单 ticket：自动流转状态
+ * - 多 ticket：不流转，对每个任务留评论提醒
+ * - 任务已在目标状态：跳过（不流转、不评论）
+ * @param tbIds 从 commit title 解析出的 Teambition 短编号数组
+ * @param deps teambition 接口 + 状态名映射 + 流转说明 + MR 链接 + 日志器
  */
 export const handleMerge = async (
-  payload: GitlabMergePayload,
+  tbIds: string[],
   deps: HandleMergeDeps,
 ): Promise<MergeResult> => {
-  const { teambition, statusNames, tfsUpdateNote, log } = deps
-  const title = payload?.object_attributes?.title || ''
-  const tbIds = parseTbIds(title)
+  const { teambition, statusNames, tfsUpdateNote, mrLink, log } = deps
 
   if (tbIds.length === 0) {
-    log?.info?.('无可识别的 LTNQ 编号', { title })
-    return { total: 0, success: 0, failed: [] }
+    return { total: 0, success: 0, skipped: 0, failed: [] }
   }
 
-  log?.info?.('开始处理合并事件', { count: tbIds.length, tbIds })
-  const results = await Promise.all(
-    tbIds.map((id) => processOne(id, teambition, statusNames, tfsUpdateNote)),
-  )
+  const isMulti = tbIds.length > 1
+  log?.info?.('开始处理合并事件', {
+    count: tbIds.length,
+    tbIds,
+    mode: isMulti ? 'comment' : 'flow',
+  })
+
+  const results = isMulti
+    ? await Promise.all(tbIds.map((id) => processComment(id, teambition, statusNames, mrLink)))
+    : await Promise.all(tbIds.map((id) => processFlow(id, teambition, statusNames, tfsUpdateNote)))
 
   const failed = results
     .filter((r) => !r.ok)
     .map(({ tbId, reason }) => ({ tbId, reason: reason ?? '' }))
   return {
     total: tbIds.length,
-    success: results.filter((r) => r.ok).length,
+    success: results.filter((r) => r.ok && !r.skipped).length,
+    skipped: results.filter((r) => r.skipped).length,
     failed,
   }
 }
