@@ -110,7 +110,11 @@ const resolveTarget = async (
   task: ExtractedTask,
   tb: TeambitionApi,
   statusNames: StatusNames,
-): Promise<{ targetName: string; nodeId: string; nodes: Array<{ id: string; name: string }> } | null> => {
+): Promise<{
+  targetName: string
+  nodeId: string
+  nodes: Array<{ id: string; name: string }>
+} | null> => {
   const op = task.executorId ?? undefined
   const configs = await tb.searchScenarioFieldConfig(task.projectId as string, op)
   const icon = resolveIcon(task.sfcId as string, configs)
@@ -227,10 +231,7 @@ const processComment = async (
  * @param tbIds 从 commit title 解析出的 Teambition 短编号数组
  * @param deps teambition 接口 + 状态名映射 + 流转说明 + MR 链接 + 日志器
  */
-export const handleMerge = async (
-  tbIds: string[],
-  deps: HandleMergeDeps,
-): Promise<MergeResult> => {
+export const handleMerge = async (tbIds: string[], deps: HandleMergeDeps): Promise<MergeResult> => {
   const { teambition, statusNames, tfsUpdateNote, mrLink, log } = deps
 
   if (tbIds.length === 0) {

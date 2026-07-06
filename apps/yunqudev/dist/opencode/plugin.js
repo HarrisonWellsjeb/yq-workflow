@@ -14,7 +14,10 @@ function run(script, args) {
     child.stderr.setEncoding("utf8");
     child.stdout.on("data", (d) => stdout += d);
     child.stderr.on("data", (d) => stderr += d);
-    child.on("close", (code) => resolve({ stdout: stdout.trim(), stderr: stderr.trim(), code: code ?? 1 }));
+    child.on(
+      "close",
+      (code) => resolve({ stdout: stdout.trim(), stderr: stderr.trim(), code: code ?? 1 })
+    );
   });
 }
 function fmt(r) {
@@ -78,7 +81,9 @@ var YunqudevPlugin = async () => {
           assigneeId: tool.schema.number()
         },
         async execute(args) {
-          return fmt(await run("devFlow.js", ["post", args.tbId, "--assignee-id", String(args.assigneeId)]));
+          return fmt(
+            await run("devFlow.js", ["post", args.tbId, "--assignee-id", String(args.assigneeId)])
+          );
         }
       }),
       yunqudev_mark: tool({
@@ -95,7 +100,7 @@ var YunqudevPlugin = async () => {
       yunqudev_merge_members: tool({
         description: "\u83B7\u53D6\u5F53\u524D GitLab \u9879\u76EE\u6709\u5408\u5E76\u6743\u9650\u7684\u6210\u5458\u5217\u8868\uFF08\u542B id/name/username\uFF09\uFF0C\u7528\u4E8E\u9009\u62E9 MR \u8BC4\u5BA1\u4EBA\u3002",
         args: { tbId: tool.schema.string() },
-        async execute(args) {
+        async execute() {
           return fmt(await run("gitlabMergeMembers.js", []));
         }
       })

@@ -29298,9 +29298,7 @@ async function branchCmd(id, flags) {
   const wf = resolveWorkflowRoot();
   let branch = "";
   try {
-    const meta = JSON.parse(
-      readFileSync5(join5(wf, id, "branch.json"), "utf8")
-    );
+    const meta = JSON.parse(readFileSync5(join5(wf, id, "branch.json"), "utf8"));
     branch = meta.branch ?? "";
   } catch {
   }

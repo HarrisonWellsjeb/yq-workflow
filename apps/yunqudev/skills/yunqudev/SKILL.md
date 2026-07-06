@@ -15,16 +15,16 @@ description: 根据 Teambition 任务推进完整开发流程——拉任务/切
 
 ## 操作原语（工具名是跨宿主约定）
 
-| 工具 | 用途 | 类型 |
-|------|------|------|
-| `yunqudev_init` | 初始化状态机 | 启动 |
-| `yunqudev_next` | 查询下一步 | 查询 |
-| `yunqudev_fetch` | 拉任务详情 → task.md | auto |
-| `yunqudev_branch` | 切换开发分支 | auto |
-| `yunqudev_commit` | 组装规范 commit 并提交（需先 git add） | auto |
-| `yunqudev_post` | push + 建 MR + 回写 Teambition | auto |
-| `yunqudev_mark` | 标记智能步完成 | 状态 |
-| `yunqudev_merge_members` | 取 GitLab 可评审成员 | 查询 |
+| 工具                     | 用途                                   | 类型 |
+| ------------------------ | -------------------------------------- | ---- |
+| `yunqudev_init`          | 初始化状态机                           | 启动 |
+| `yunqudev_next`          | 查询下一步                             | 查询 |
+| `yunqudev_fetch`         | 拉任务详情 → task.md                   | auto |
+| `yunqudev_branch`        | 切换开发分支                           | auto |
+| `yunqudev_commit`        | 组装规范 commit 并提交（需先 git add） | auto |
+| `yunqudev_post`          | push + 建 MR + 回写 Teambition         | auto |
+| `yunqudev_mark`          | 标记智能步完成                         | 状态 |
+| `yunqudev_merge_members` | 取 GitLab 可评审成员                   | 查询 |
 
 auto 步骤的工具**成功后自动标记 done**，无需手动 mark。
 
@@ -37,27 +37,35 @@ auto 步骤的工具**成功后自动标记 done**，无需手动 mark。
 ## 8 步详解
 
 ### 1 获取任务详情（auto）
+
 调 `yunqudev_fetch`。成功后 task.md 已生成。**失败 code=10** = 缺凭证 → 对话向用户索取，写入 `~/.yq-workflow/secrets.json`（结构见末尾），重试。
 
 ### 2 切换分支（auto）
+
 调 `yunqudev_branch`。**失败 code=2** = 缺 sprintId 映射 → 询问用户 `originBranch`（形如 `release-5.9.1`），带 `originBranch` 参数重试 `yunqudev_branch`。
 
 ### 3 分析代码（智能）
+
 读 task.md 理解需求，探索代码、列实现计划。若任务为缺陷（task.json 的 `sfcName` 为「缺陷」），把「缺陷原因 + 修复方案」写入 `.yunqudev/workflow/<tbId>/defect.md`（两段：`**缺陷原因**` / `**修复方案**`，面向产品测试，无代码细节、无标题）。完成后 `yunqudev_mark(tbId, "分析代码", "done")`。
 
 ### 4 编码（智能）
+
 编码实现。完成后 `yunqudev_mark(tbId, "编码", "done")`。
 
 ### 5 准备提交（智能）
+
 `git diff` 理解改动 → 生成 commit message（**subject 只写改动描述，如「产品授权页面优化」——不带 emoji/type/ticket 前缀，`✨ feature: LTNQ-xxx` 由工具自动补**；body 分点描述）→ `git add` 暂存本次相关文件 → code review（派子代理做 code review，非交互只出结论，P0/P1 暂停等确认）→ `yunqudev_mark(tbId, "准备提交", "done")`。
 
 ### 6 提交代码（auto）
+
 调 `yunqudev_commit(tbId, {subject, body?, footer?})`。工具自动组装规范 commit-msg 并提交。
 
 ### 7 选择评审人（智能）
+
 调 `yunqudev_merge_members(tbId)` 取成员列表 → 询问用户选一位 → `yunqudev_mark(tbId, "选择评审人", "done")`。
 
 ### 8 创建MR留痕（auto）
+
 调 `yunqudev_post(tbId, {assigneeId})`。push + 建 MR + 回写 Teambition（评论 MR / 更新缺陷原因 / 改状态为阻塞）。
 
 ## 关卡（不自动合并）

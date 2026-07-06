@@ -12,7 +12,10 @@ const __dirname = dirname(fileURLToPath(import.meta.url))
 const SCRIPTS = join(__dirname, 'scripts')
 
 /** spawn scripts/ 下 CLI，返回 {stdout, stderr, code}。 */
-function run(script: string, args: string[]): Promise<{ stdout: string; stderr: string; code: number }> {
+function run(
+  script: string,
+  args: string[],
+): Promise<{ stdout: string; stderr: string; code: number }> {
   return new Promise((resolve) => {
     const child = spawn('node', [join(SCRIPTS, script), ...args])
     let stdout = ''
@@ -21,7 +24,9 @@ function run(script: string, args: string[]): Promise<{ stdout: string; stderr: 
     child.stderr.setEncoding('utf8')
     child.stdout.on('data', (d: string) => (stdout += d))
     child.stderr.on('data', (d: string) => (stderr += d))
-    child.on('close', (code: number | null) => resolve({ stdout: stdout.trim(), stderr: stderr.trim(), code: code ?? 1 }))
+    child.on('close', (code: number | null) =>
+      resolve({ stdout: stdout.trim(), stderr: stderr.trim(), code: code ?? 1 }),
+    )
   })
 }
 
@@ -34,14 +39,16 @@ export const YunqudevPlugin: Plugin = async () => {
   return {
     tool: {
       yunqudev_init: tool({
-        description: '初始化开发流程状态机（progress.json，8 步全 pending）。用户开始任务时调用一次。',
+        description:
+          '初始化开发流程状态机（progress.json，8 步全 pending）。用户开始任务时调用一次。',
         args: { tbId: tool.schema.string() },
         async execute(args) {
           return fmt(await run('devFlow.js', ['init', args.tbId]))
         },
       }),
       yunqudev_next: tool({
-        description: '查询当前任务下一个未完成步骤。返回 {step:{name,auto,status}|null}。每次推进前调用。',
+        description:
+          '查询当前任务下一个未完成步骤。返回 {step:{name,auto,status}|null}。每次推进前调用。',
         args: { tbId: tool.schema.string() },
         async execute(args) {
           return fmt(await run('devFlow.js', ['next', args.tbId]))
@@ -92,11 +99,14 @@ export const YunqudevPlugin: Plugin = async () => {
           assigneeId: tool.schema.number(),
         },
         async execute(args) {
-          return fmt(await run('devFlow.js', ['post', args.tbId, '--assignee-id', String(args.assigneeId)]))
+          return fmt(
+            await run('devFlow.js', ['post', args.tbId, '--assignee-id', String(args.assigneeId)]),
+          )
         },
       }),
       yunqudev_mark: tool({
-        description: '标记步骤状态。智能步骤（分析代码/编码/准备提交/选择评审人）完成后由 AI 调用标记 done。',
+        description:
+          '标记步骤状态。智能步骤（分析代码/编码/准备提交/选择评审人）完成后由 AI 调用标记 done。',
         args: {
           tbId: tool.schema.string(),
           step: tool.schema.string(),
@@ -107,9 +117,10 @@ export const YunqudevPlugin: Plugin = async () => {
         },
       }),
       yunqudev_merge_members: tool({
-        description: '获取当前 GitLab 项目有合并权限的成员列表（含 id/name/username），用于选择 MR 评审人。',
+        description:
+          '获取当前 GitLab 项目有合并权限的成员列表（含 id/name/username），用于选择 MR 评审人。',
         args: { tbId: tool.schema.string() },
-        async execute(args) {
+        async execute() {
           return fmt(await run('gitlabMergeMembers.js', []))
         },
       }),

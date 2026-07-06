@@ -216,10 +216,7 @@ test('多 ticket 不流转，对每个任务留评论', async () => {
   assert.equal(r.success, 2)
   assert.equal(calls.update.length, 0)
   assert.equal(calls.comment.length, 2)
-  assert.match(
-    (calls.comment[0].payload as { content: string }).content,
-    /MR#1.*已合并.*多个任务/,
-  )
+  assert.match((calls.comment[0].payload as { content: string }).content, /MR#1.*已合并.*多个任务/)
 })
 
 test('多 ticket 中任务已在目标状态时跳过评论', async () => {

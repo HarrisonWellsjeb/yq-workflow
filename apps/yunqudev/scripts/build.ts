@@ -93,7 +93,10 @@ if (target === 'opencode') {
   cpSync(join(ROOT, 'skills'), join(DIST, 'opencode', '.agents', 'skills'), { recursive: true })
 
   // 3e. 生成 package.json
-  writeFileSync(join(DIST, 'opencode', 'package.json'), JSON.stringify({ type: 'module' }, null, 2) + '\n')
+  writeFileSync(
+    join(DIST, 'opencode', 'package.json'),
+    JSON.stringify({ type: 'module' }, null, 2) + '\n',
+  )
 }
 
 console.log(`✓ build complete (target=${target})`)

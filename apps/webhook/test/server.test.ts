@@ -43,10 +43,7 @@ const baseConfig = (): WebhookConfig => ({
   teambition: { APP_ID: '', APP_SECRET: '', ORG_ID: '' },
 })
 
-const mergeEvent = (
-  lastCommitTitle = 'fix: LTNQ-1 修复bug',
-  sha = 'sha1',
-) => ({
+const mergeEvent = (lastCommitTitle = 'fix: LTNQ-1 修复bug', sha = 'sha1') => ({
   object_kind: 'merge_request',
   object_attributes: {
     iid: 1,

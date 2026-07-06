@@ -12,7 +12,7 @@
 
 | 命令             | 含义                                                                   |
 | ---------------- | ---------------------------------------------------------------------- |
-| `pnpm build`     | 构建 yunqudev + webhook（esbuild 打包）                                 |
+| `pnpm build`     | 构建 yunqudev + webhook（esbuild 打包）                                |
 | `pnpm typecheck` | `pnpm -r exec tsc --noEmit`（全包检查）                                |
 | `pnpm test`      | `pnpm -r test`（全包测试）                                             |
 | `pnpm lint`      | ESLint 扁平配置（`eslint.config.js`），忽略 `dist/`                    |

@@ -111,18 +111,18 @@ webhook-cli set requireToken false                  # 设置 boolean
 }
 ```
 
-| 字段                     | 说明                                                              |
-| ------------------------ | ----------------------------------------------------------------- |
-| `port`                   | 监听端口（默认 3000）                                             |
-| `requireToken`           | 是否校验 `X-Gitlab-Token`（默认 true）                            |
-| `gitlab.webhookSecret`   | GitLab webhook 配置页设置的 Secret Token                          |
-| `teambition.APP_ID`      | Teambition Open API 应用 ID                                       |
-| `teambition.APP_SECRET`  | Teambition Open API 应用密钥                                      |
-| `teambition.ORG_ID`      | Teambition 组织 ID                                                |
-| `teambition.OPERATOR_ID` | 可选，默认操作人（任务无 executorId 时回退）                      |
-| `statusNames.defect`     | 缺陷类型流转目标状态名                                            |
-| `statusNames.task`       | 任务类型流转目标状态名                                            |
-| `tfsUpdateNote`          | 流转时附带的说明文字                                              |
+| 字段                     | 说明                                         |
+| ------------------------ | -------------------------------------------- |
+| `port`                   | 监听端口（默认 3000）                        |
+| `requireToken`           | 是否校验 `X-Gitlab-Token`（默认 true）       |
+| `gitlab.webhookSecret`   | GitLab webhook 配置页设置的 Secret Token     |
+| `teambition.APP_ID`      | Teambition Open API 应用 ID                  |
+| `teambition.APP_SECRET`  | Teambition Open API 应用密钥                 |
+| `teambition.ORG_ID`      | Teambition 组织 ID                           |
+| `teambition.OPERATOR_ID` | 可选，默认操作人（任务无 executorId 时回退） |
+| `statusNames.defect`     | 缺陷类型流转目标状态名                       |
+| `statusNames.task`       | 任务类型流转目标状态名                       |
+| `tfsUpdateNote`          | 流转时附带的说明文字                         |
 
 > 失败的任务不会阻断其他任务，也不返回 5xx（避免 GitLab 无意义重试）；失败明细在响应体与日志中。
 

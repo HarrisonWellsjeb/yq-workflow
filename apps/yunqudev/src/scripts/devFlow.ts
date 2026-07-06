@@ -153,9 +153,9 @@ async function branchCmd(
   const wf = resolveWorkflowRoot()
   let branch = ''
   try {
-    const meta = JSON.parse(
-      readFileSync(join(wf, id, 'branch.json'), 'utf8'),
-    ) as { branch?: string }
+    const meta = JSON.parse(readFileSync(join(wf, id, 'branch.json'), 'utf8')) as {
+      branch?: string
+    }
     branch = meta.branch ?? ''
   } catch {
     /* 忽略 */
