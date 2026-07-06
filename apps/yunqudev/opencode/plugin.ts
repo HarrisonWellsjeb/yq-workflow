@@ -119,7 +119,7 @@ export const YunqudevPlugin: Plugin = async () => {
       yunqudev_merge_members: tool({
         description:
           '获取当前 GitLab 项目有合并权限的成员列表（含 id/name/username），用于选择 MR 评审人。',
-        args: { tbId: tool.schema.string() },
+        args: {},
         async execute() {
           return fmt(await run('gitlabMergeMembers.js', []))
         },

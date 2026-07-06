@@ -2,8 +2,9 @@
 /**
  * build — 一份源码，多宿主编译产物。
  *
- * scripts（宿主无关）：esbuild 多入口打包 src/{scripts,utils}/.ts，内联 @yq-workflow 包
- *   与 turndown/linkedom，输出 dist/scripts/。
+ * scripts（宿主无关）：esbuild 多入口打包 src/scripts/*.ts（CLI 入口），内联 @yq-workflow 包
+ *   与 turndown/linkedom；src/utils 纯函数经 ESM import 内联进各 bundle，无需独立产物。
+ *   输出扁平 dist/scripts/*.js（无子目录）。
  *
  * --target opencode（默认）：额外打包 opencode/plugin.ts → dist/opencode/plugin.js
  *   （@opencode-ai/plugin 标记 external）；拷贝 dist/scripts/ → dist/opencode/scripts/；
@@ -38,24 +39,22 @@ const rtfToMarkdownOptions: BuildOptions = {
   format: 'esm',
   platform: 'node',
   target: 'node18',
-  outfile: join(DIST, 'scripts', 'utils', 'rtfToMarkdown.js'),
+  outfile: join(DIST, 'scripts', 'rtfToMarkdown.js'),
   banner: { js: '// esbuild 生成(内联 turndown/linkedom)。改 src/ 后跑 pnpm build。' },
   logLevel: 'info',
 }
 await build(rtfToMarkdownOptions)
 
-// 2. 其余多入口(scripts/hooks/utils 的 .ts,内联 @yq-workflow 包)
-const entryPoints = [
-  ...collect('scripts'),
-  ...collect('utils').filter((f) => !f.endsWith('rtfToMarkdown.ts')),
-]
+// 2. 多入口(scripts/*.ts CLI 入口,内联 @yq-workflow 包与 src/utils 纯函数)
+// 仅收集 scripts/：utils 经 bundle 内联，且 getGitlabProjectId/parseBranchName 与
+// scripts/ 同名（CLI wrapper 会 spawn scripts/ 版），扁平化若纳入 utils 会覆写冲突。
+const entryPoints = collect('scripts')
 const multiEntryOptions: BuildOptions = {
   entryPoints,
   bundle: true,
   format: 'esm',
   platform: 'node',
   target: 'node18',
-  outbase: join(ROOT, 'src'),
   outdir: join(DIST, 'scripts'),
   logLevel: 'info',
 }

@@ -2,7 +2,7 @@
  * progress — 开发流程状态机(单一真相源)。
  *
  * 每个任务一份 workflow/<tbId>/progress.json,记录 8 个步骤的状态。
- * Claude 读它决定建哪个 task;TaskCreated/TaskCompleted hook 写它同步状态。
+ * AI 经 yunqudev_next/mark 工具读写它同步状态(devFlow.js 在工具调用背后执行)。
  *
  * 纯函数工具,路径由调用方传入(不硬编码 PLUGIN_ROOT),便于测试。
  */
@@ -12,7 +12,7 @@ import { dirname, join } from 'node:path'
 export interface StepDef {
   /** 步骤名(task subject 去前缀部分) */
   name: string
-  /** 是否由 hook 自动跑脚本 */
+  /** 是否由 devFlow 自动执行(auto 步骤) */
   auto: boolean
 }
 
@@ -28,7 +28,7 @@ export interface Progress {
   steps: Step[]
 }
 
-/** 流程步骤定义:name=步骤名,auto=是否由 hook 自动跑脚本。 */
+/** 流程步骤定义:name=步骤名,auto=是否由 devFlow 自动执行(auto 步骤)。 */
 export const STEPS_DEF: StepDef[] = [
   { name: '获取任务详情', auto: true },
   { name: '切换分支', auto: true },
