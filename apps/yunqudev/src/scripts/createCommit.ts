@@ -3,12 +3,11 @@
 // 以 --tb-id 为锚：ticket 直接用 tb-id，type 从 workflow/<tb-id>/branch.json 读（不解析当前分支）；
 // emoji/type 映射、TB-LINK footer 读取由本脚本完成（机械逻辑）；subject 与 body 由调用方（commit skill/模型）生成后传入。
 import { readFileSync, existsSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { resolve } from 'node:path'
 import { spawnSync, type SpawnSyncReturns } from 'node:child_process'
+import { resolveWorkflowRoot } from '../utils/projectRoot'
 
-const __dirname = dirname(fileURLToPath(import.meta.url))
-const workflowRoot = resolve(__dirname, '..', 'workflow')
+const workflowRoot = resolveWorkflowRoot()
 
 /** branch.json 的形态。 */
 interface BranchMeta {

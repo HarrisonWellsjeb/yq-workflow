@@ -3,11 +3,10 @@
 // 以 --tb-id 为锚，直接读落盘文件，不查 git 当前分支、不做分支一致性校验
 // （并发/worktree 场景下当前分支不可靠，全程以 tb-id 锚定数据）。
 import { readFileSync, existsSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { resolve } from 'node:path'
+import { resolveWorkflowRoot } from '../utils/projectRoot'
 
-const __dirname = dirname(fileURLToPath(import.meta.url))
-const workflowRoot = resolve(__dirname, '..', 'workflow')
+const workflowRoot = resolveWorkflowRoot()
 
 /** branch.json 的形态。 */
 interface BranchMeta {

@@ -1,9 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
+import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { addTaskComment } from '@yq-workflow/teambition'
-
-const __dirname = dirname(fileURLToPath(import.meta.url))
+import { resolveWorkflowRoot } from '../utils/projectRoot'
 
 // 单次 at 成员上限（Teambition 约束）
 const MENTION_LIMIT = 30
@@ -51,7 +50,7 @@ const toArray = (v: string | boolean | undefined): string[] | undefined =>
 
 // 读取 workflow/<tb-id>/<name>.json，缺失抛错（由调用方决定是否 process.exit）
 const readWorkflowJson = (tbId: string, name: string): Record<string, unknown> => {
-  const file = resolve(__dirname, '..', 'workflow', tbId, name)
+  const file = resolve(resolveWorkflowRoot(), tbId, name)
   if (!existsSync(file)) {
     throw new Error(`未找到 ${file}，请确认 ${tbId} 已通过对应步骤落盘`)
   }

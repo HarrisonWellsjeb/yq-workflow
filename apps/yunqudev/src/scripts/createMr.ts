@@ -10,9 +10,10 @@ import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
 import { resolveGitlabProjectId } from '../utils/getGitlabProjectId'
 import { createMergeRequest, type CreateMergeRequestPayload } from '@yq-workflow/gitlab'
+import { resolveWorkflowRoot } from '../utils/projectRoot'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
-const workflowRoot = resolve(__dirname, '..', 'workflow')
+const workflowRoot = resolveWorkflowRoot()
 
 /** 解析后的命令行参数（布尔开关或字符串值）。 */
 type Args = Record<string, string | boolean>

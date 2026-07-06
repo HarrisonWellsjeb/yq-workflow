@@ -6,9 +6,10 @@ import { readFileSync, writeFileSync, appendFileSync, existsSync } from 'node:fs
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync, type SpawnSyncReturns } from 'node:child_process'
+import { resolveWorkflowRoot } from '../utils/projectRoot'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
-const workflowRoot = resolve(__dirname, '..', 'workflow')
+const workflowRoot = resolveWorkflowRoot()
 const sprintMapPath = resolve(__dirname, '..', 'assets', 'sprintId2branch.md')
 
 // 缺失 sprintId 映射时的退出码（skill 据此走 AskUserQuestion 兜底）

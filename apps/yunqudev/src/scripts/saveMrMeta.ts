@@ -3,12 +3,11 @@
 // 供 close skill 留痕（web_url/合并人/分支等）。ticket 从 MR 的 source_branch 解析。
 // 用法：node createGitlabMR.js ... | node saveMrMeta.js
 import { readFileSync, writeFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { resolve } from 'node:path'
 import { parseBranchName } from '../utils/parseBranchName'
+import { resolveWorkflowRoot } from '../utils/projectRoot'
 
-const __dirname = dirname(fileURLToPath(import.meta.url))
-const workflowRoot = resolve(__dirname, '..', 'workflow')
+const workflowRoot = resolveWorkflowRoot()
 
 /** createGitlabMR 输出的 MR JSON 中需读取的字段。 */
 interface MrJson {

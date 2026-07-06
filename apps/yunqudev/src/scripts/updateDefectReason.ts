@@ -1,9 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
+import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createRtfToken, updateTaskCustomfield, DEFECT_REASON_CFID } from '@yq-workflow/teambition'
-
-const __dirname = dirname(fileURLToPath(import.meta.url))
+import { resolveWorkflowRoot } from '../utils/projectRoot'
 
 // 仅缺陷类型任务有此字段，按 sfcName 语义判断
 const DEFECT_SFC_NAME = '缺陷'
@@ -41,7 +40,7 @@ const parseArgs = (
 
 // 读取 workflow/<tb-id>/<name>.json，缺失抛错（由调用方决定是否 process.exit）
 const readWorkflowJson = (tbId: string, name: string): Record<string, unknown> => {
-  const file = resolve(__dirname, '..', 'workflow', tbId, name)
+  const file = resolve(resolveWorkflowRoot(), tbId, name)
   if (!existsSync(file)) {
     throw new Error(`未找到 ${file}，请确认 ${tbId} 已通过对应步骤落盘`)
   }
@@ -50,7 +49,7 @@ const readWorkflowJson = (tbId: string, name: string): Record<string, unknown> =
 
 // 读 workflow/<tb-id>/defect.md（start「分析代码」阶段写入的 markdown），缺失/空抛错
 const readDefectMarkdown = (tbId: string): string => {
-  const defectFile = resolve(__dirname, '..', 'workflow', tbId, 'defect.md')
+  const defectFile = resolve(resolveWorkflowRoot(), tbId, 'defect.md')
   if (!existsSync(defectFile)) {
     throw new Error(
       `未找到 ${defectFile}，请在 start「分析代码」阶段写入缺陷原因/修复方案（markdown）`,

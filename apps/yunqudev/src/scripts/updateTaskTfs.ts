@@ -1,9 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
+import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { updateTaskTfsByName, listTaskTfs } from '@yq-workflow/teambition'
-
-const __dirname = dirname(fileURLToPath(import.meta.url))
+import { resolveWorkflowRoot } from '../utils/projectRoot'
 
 const USAGE =
   '用法: node updateTaskTfs.js --status <状态名> --tb-id <短编号> [--note <流转说明>]\n' +
@@ -38,7 +37,7 @@ const parseArgs = (
 
 // 读取 workflow/<tb-id>/<name>.json，缺失抛错（由调用方决定是否 process.exit）
 const readWorkflowJson = (tbId: string, name: string): Record<string, unknown> => {
-  const file = resolve(__dirname, '..', 'workflow', tbId, name)
+  const file = resolve(resolveWorkflowRoot(), tbId, name)
   if (!existsSync(file)) {
     throw new Error(`未找到 ${file}，请确认 ${tbId} 已通过对应步骤落盘`)
   }

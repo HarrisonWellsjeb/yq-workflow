@@ -1,8 +1,8 @@
 import { writeFileSync, mkdirSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { resolve } from 'node:path'
 import { getTaskDetail, searchScenarioFieldConfig } from '@yq-workflow/teambition'
 import { buildTaskUrl } from '../utils/buildTaskUrl'
+import { resolveWorkflowRoot } from '../utils/projectRoot'
 
 // 解析命令行参数为 { key: value } 对象
 // booleans 中的 key 视为布尔开关（不带值，出现即 true），如 --out
@@ -114,7 +114,7 @@ try {
   //    不带 --out 时：结果走 stdout，单任务输出对象、多任务输出数组（管道友好）。
   if (args['out']) {
     // 固定写入插件根目录下的 workflow/<shortId>/，一个 shortId 一个子目录（流程实例）
-    const outDir = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'workflow')
+    const outDir = resolveWorkflowRoot()
     // shortId（如 LTNQ-19995）的数字部分等于任务的 uniqueId（如 19995），
     // 按数字对齐，不依赖后端是否返回 shortId/前缀，也不受返回顺序影响
     const byNumber = new Map<string, (typeof result)[number]>(

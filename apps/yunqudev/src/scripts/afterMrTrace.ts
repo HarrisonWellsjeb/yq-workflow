@@ -7,14 +7,13 @@
 // 直接 import 三个留痕函数（而非 spawn 子进程）：共享 token 缓存、拿到完整 Error.message，
 // 失败明细写进 trace.log 便于排查。
 import { existsSync, readFileSync, writeFileSync, appendFileSync } from 'node:fs'
-import { dirname, resolve, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { resolve, join } from 'node:path'
 import { sendTaskComment } from './addTaskComment'
 import { writeDefectReason } from './updateDefectReason'
 import { changeTaskStatus } from './updateTaskTfs'
+import { resolveWorkflowRoot } from '../utils/projectRoot'
 
-const __dirname = dirname(fileURLToPath(import.meta.url))
-const workflowRoot = resolve(__dirname, '..', 'workflow')
+const workflowRoot = resolveWorkflowRoot()
 
 const log = (msg: string): void => {
   process.stderr.write(`[afterMrTrace] ${msg}\n`)
@@ -152,20 +151,10 @@ writeFileSync(
 )
 appendFileSync(traceLogFile, lines.join('\n') + '\n', 'utf8')
 
-// 6. 仅当三个动作全部成功才勾 progress.md「提交MR + teambition留痕」，否则留待重跑补做
+// 6. 全部成功仅打日志（状态机由 devFlow post 统一管理 progress.json）
 const allOk = actions.every((a) => traced.actions[a.key]?.ok)
 if (allOk) {
-  const progressPath = join(taskDir, 'progress.md')
-  if (existsSync(progressPath)) {
-    const md = readFileSync(progressPath, 'utf8')
-    writeFileSync(
-      progressPath,
-      md.replace(/- \[ \] 提交MR \+ teambition留痕/, '- [x] 提交MR + teambition留痕'),
-      'utf8',
-    )
-    log('已勾选 progress.md「提交MR + teambition留痕」')
-  }
   log(`${ticket} 留痕完成`)
 } else {
-  log(`${ticket} 留痕未全部成功（详见 trace.log），progress.md 暂不勾选，重跑本命令补做`)
+  log(`${ticket} 留痕未全部成功（详见 trace.log），重跑本命令补做`)
 }

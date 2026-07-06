@@ -1,11 +1,11 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
+import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { getDefectReason, getTaskNote, DEFECT_REASON_CFID } from '@yq-workflow/teambition'
 import { parseRtfValueToken, articleHtmlToMarkdown } from '../utils/rtfToMarkdown.js'
+import { resolveWorkflowRoot } from '../utils/projectRoot'
 
-const __dirname = dirname(fileURLToPath(import.meta.url))
-const workflowRoot = resolve(__dirname, '..', 'workflow')
+const workflowRoot = resolveWorkflowRoot()
 
 // 解析 --key value 形式的命令行参数
 const parseArgs = (argv: string[]): Record<string, string | undefined> => {

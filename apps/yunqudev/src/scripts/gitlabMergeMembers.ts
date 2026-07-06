@@ -2,10 +2,9 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
 import { createMergeMembersCache } from '@yq-workflow/gitlab'
+import { resolveCacheDir } from '../utils/projectRoot'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
-// 缓存文件路径：PLUGIN_ROOT/cache/gitlab/merge-members.json（PLUGIN_ROOT 为 scripts 上一级）
-const PLUGIN_ROOT = join(__dirname, '..')
 
 try {
   // 1. project_id 由独立的 getGitlabProjectId.js CLI 解析（从 origin），子进程调用获取
@@ -23,7 +22,7 @@ try {
   //    --refresh 强制回源刷新。stdout 仍为纯 JSON，模型消费形态不变。
   //    注：openapi 包已改为工厂模式，需先创建缓存实例（注入 cacheFile 路径）再调用 .get。
   const cache = createMergeMembersCache({
-    cacheFile: join(PLUGIN_ROOT, 'cache', 'gitlab', 'merge-members.json'),
+    cacheFile: join(resolveCacheDir(), 'gitlab', 'merge-members.json'),
   })
   const force = process.argv.includes('--refresh')
   const { members, source } = await cache.get(projectId, { force })
