@@ -25,7 +25,6 @@ import {
   setBranch,
   findNextActive,
   STATUS,
-  STEPS_DEF,
 } from '../utils/progress'
 import { evaluateConfig, buildGuidance } from './checkConfig'
 import { generateMd } from './genTbTaskMd'
@@ -81,7 +80,9 @@ function finalize(tbId: string, step: string, code: number): number {
 /** init：初始化 progress.json（已存在则保留）。 */
 async function initCmd(id: string): Promise<number> {
   const wf = resolveWorkflowRoot()
-  initProgress(wf, id)
+  if (!readProgress(wf, id)) {
+    initProgress(wf, id)
+  }
   console.log(JSON.stringify({ ok: true, path: join(wf, id, 'progress.json') }))
   return EXIT_OK
 }
