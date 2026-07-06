@@ -1,0 +1,118 @@
+/**
+ * yunqudev opencode 插件入口：注册 custom tools 包装 devFlow CLI。
+ * tools 是跨宿主约定的接口（yunqudev_*），skill 始终调这些工具名。
+ * plugin.ts 用 import.meta.url 定位同包 scripts，scripts 随插件分发。
+ */
+import { type Plugin, tool } from '@opencode-ai/plugin'
+import { spawn } from 'node:child_process'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const __dirname = dirname(fileURLToPath(import.meta.url))
+const SCRIPTS = join(__dirname, 'scripts')
+
+/** spawn scripts/ 下 CLI，返回 {stdout, stderr, code}。 */
+function run(script: string, args: string[]): Promise<{ stdout: string; stderr: string; code: number }> {
+  return new Promise((resolve) => {
+    const child = spawn('node', [join(SCRIPTS, script), ...args])
+    let stdout = ''
+    let stderr = ''
+    child.stdout.setEncoding('utf8')
+    child.stderr.setEncoding('utf8')
+    child.stdout.on('data', (d: string) => (stdout += d))
+    child.stderr.on('data', (d: string) => (stderr += d))
+    child.on('close', (code: number | null) => resolve({ stdout: stdout.trim(), stderr: stderr.trim(), code: code ?? 1 }))
+  })
+}
+
+/** 把 spawn 结果序列化为 tool 返回字符串。 */
+function fmt(r: { stdout: string; stderr: string; code: number }): string {
+  return JSON.stringify({ ok: r.code === 0, code: r.code, stdout: r.stdout, stderr: r.stderr })
+}
+
+export const YunqudevPlugin: Plugin = async () => {
+  return {
+    tool: {
+      yunqudev_init: tool({
+        description: '初始化开发流程状态机（progress.json，8 步全 pending）。用户开始任务时调用一次。',
+        args: { tbId: tool.schema.string() },
+        async execute(args) {
+          return fmt(await run('devFlow.js', ['init', args.tbId]))
+        },
+      }),
+      yunqudev_next: tool({
+        description: '查询当前任务下一个未完成步骤。返回 {step:{name,auto,status}|null}。每次推进前调用。',
+        args: { tbId: tool.schema.string() },
+        async execute(args) {
+          return fmt(await run('devFlow.js', ['next', args.tbId]))
+        },
+      }),
+      yunqudev_fetch: tool({
+        description:
+          '拉取 Teambition 任务详情并生成 task.md。auto 步骤，成功自动标记「获取任务详情」done。缺凭证时 code=10。',
+        args: { tbId: tool.schema.string() },
+        async execute(args) {
+          return fmt(await run('devFlow.js', ['fetch', args.tbId]))
+        },
+      }),
+      yunqudev_branch: tool({
+        description:
+          '切换开发分支。auto 步骤，成功自动标记「切换分支」done。缺 sprintId 映射时 code=2，需提供 originBranch 重试。',
+        args: {
+          tbId: tool.schema.string(),
+          originBranch: tool.schema.string().optional(),
+        },
+        async execute(args) {
+          const a = ['branch', args.tbId]
+          if (args.originBranch) a.push('--origin-branch', args.originBranch)
+          return fmt(await run('devFlow.js', a))
+        },
+      }),
+      yunqudev_commit: tool({
+        description:
+          '组装规范 commit 并提交（需先 git add 暂存）。auto 步骤，成功自动标记「提交代码」done。subject 不带 emoji/type/ticket 前缀。',
+        args: {
+          tbId: tool.schema.string(),
+          subject: tool.schema.string(),
+          body: tool.schema.string().optional(),
+          footer: tool.schema.array(tool.schema.string()).optional(),
+        },
+        async execute(args) {
+          const a = ['commit', args.tbId, '--subject', args.subject]
+          if (args.body) a.push('--body', args.body)
+          for (const f of args.footer ?? []) a.push('--footer', f)
+          return fmt(await run('devFlow.js', a))
+        },
+      }),
+      yunqudev_post: tool({
+        description:
+          'push + 创建 GitLab MR + teambition 留痕。auto 步骤，成功自动标记「创建MR留痕」done。需先选好评审人 assigneeId。',
+        args: {
+          tbId: tool.schema.string(),
+          assigneeId: tool.schema.number(),
+        },
+        async execute(args) {
+          return fmt(await run('devFlow.js', ['post', args.tbId, '--assignee-id', String(args.assigneeId)]))
+        },
+      }),
+      yunqudev_mark: tool({
+        description: '标记步骤状态。智能步骤（分析代码/编码/准备提交/选择评审人）完成后由 AI 调用标记 done。',
+        args: {
+          tbId: tool.schema.string(),
+          step: tool.schema.string(),
+          status: tool.schema.enum(['pending', 'doing', 'done', 'failed']),
+        },
+        async execute(args) {
+          return fmt(await run('devFlow.js', ['mark', args.tbId, args.step, args.status]))
+        },
+      }),
+      yunqudev_merge_members: tool({
+        description: '获取当前 GitLab 项目有合并权限的成员列表（含 id/name/username），用于选择 MR 评审人。',
+        args: { tbId: tool.schema.string() },
+        async execute(args) {
+          return fmt(await run('gitlabMergeMembers.js', []))
+        },
+      }),
+    },
+  }
+}

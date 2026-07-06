@@ -5,5 +5,5 @@
     "checkJs": false,
     "rootDir": "."
   },
-  "include": ["src/**/*.ts"]
+  "include": ["src/**/*.ts", "opencode/**/*.ts"]
 }
