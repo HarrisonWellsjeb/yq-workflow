@@ -1,25 +1,20 @@
 #!/usr/bin/env node
 /**
- * 会话首启本地凭证检查：
- *   - 凭证齐全 → 静默退出（exit 0，无输出）；
- *   - 凭证缺失 → 输出 SessionStart additionalContext，驱动 Claude 引导用户逐项填写。
+ * 会话首启本地凭证检查（手动运行）：
+ *   - 凭证齐全 → 打印 ✓ 退出；
+ *   - 凭证缺失 → 以可读文本打印缺失项，便于人工排查。
  *
  * 凭证来源：@yq-workflow/teambition 与 @yq-workflow/gitlab 两包（各自读 ~/.yq-workflow/secrets.json 或 YQ_WORKFLOW_CONFIG）。
- * 故不再做依赖安装检查（旧版的 ensureDeps/pnpm install 已随打包重构移除）。
  *
  * 两种调用方式：
- *   1. SessionStart hook：`node checkConfig.js --hook`（就绪静默；缺失输出 additionalContext）
- *   2. 手动运行：`node checkConfig.js`（以可读文本打印缺失凭证，便于排查）
+ *   1. 直接运行：`node checkConfig.js`（以可读文本打印缺失凭证，便于排查）
+ *   2. 作为模块：import { evaluateConfig, buildGuidance }（devFlow.fetch 等复用）
  *
  * 外部依赖（turndown/linkedom）已 esbuild 打包进 utils/rtfToMarkdown.js，无需 node_modules。
  */
-import { dirname } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { pathToFileURL } from 'node:url'
 import { getTeambitionCredentials } from '@yq-workflow/teambition'
 import { getGitlabConfig } from '@yq-workflow/gitlab'
-
-const __dirname = dirname(fileURLToPath(import.meta.url))
-const PLUGIN_ROOT = dirname(__dirname)
 
 // 引导用户写入的全局凭证文件（与 openapi 包 loadSecrets 的 home 兜底一致）
 const SECRETS_FILE = '~/.yq-workflow/secrets.json'
@@ -64,7 +59,7 @@ function evaluateConfig(): { ready: boolean; missing: RequiredField[] } {
 }
 
 /**
- * 根据就绪评估结果，组装塞入 hook additionalContext 的引导文案。
+ * 根据就绪评估结果，组装引导文案。
  * 就绪则返回 null（调用方据此决定是否输出）。
  * @param result evaluateConfig 的返回值
  * @returns 引导文案，就绪时返回 null
@@ -86,20 +81,6 @@ function buildGuidance(result: { ready: boolean; missing: RequiredField[] }): st
   )
 }
 
-/** hook 模式：凭证齐全静默；缺失输出 additionalContext 驱动 Claude 引导。 */
-function hookMode(): void {
-  const guidance = buildGuidance(evaluateConfig())
-  if (!guidance) return
-  process.stdout.write(
-    JSON.stringify({
-      hookSpecificOutput: {
-        hookEventName: 'SessionStart',
-        additionalContext: guidance,
-      },
-    }),
-  )
-}
-
 /** 手动模式：以可读文本打印缺失凭证，便于人工排查。 */
 function manualMode(): void {
   const { missing } = evaluateConfig()
@@ -118,10 +99,7 @@ function manualMode(): void {
 const entry = process.argv[1]
 const isMain = typeof entry === 'string' && import.meta.url === pathToFileURL(entry).href
 if (isMain) {
-  const isHook = process.argv.includes('--hook')
-  if (isHook) hookMode()
-  else manualMode()
+  manualMode()
 }
 
-// PLUGIN_ROOT 当前未直接使用，保留导出便于外部诊断工具定位插件根
-export { evaluateConfig, buildGuidance, PLUGIN_ROOT }
+export { evaluateConfig, buildGuidance }
