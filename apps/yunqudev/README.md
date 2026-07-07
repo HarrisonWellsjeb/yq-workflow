@@ -19,14 +19,14 @@ dist 入库（零安装分发），用 git URL 模式安装。在 `~/.config/ope
 {
   "$schema": "https://opencode.ai/config.json",
   "plugin": [
-    "@yq-workflow/yunqudev@git+http://yunqutech.gitlab.com/jie.bao/yunqudev-plugin.git"
+    "dev-plugin@git+http://yunqutech.gitlab.com/common/tools/yunqu-workflow/dev-plugin.git"
   ]
 }
 ```
 
 opencode 启动时用 bun 从独立插件仓库 clone（根目录 = `dist/opencode/` 产物，无源码）并加载 `plugin.js`。scripts 随插件分发，plugin.ts 用 `import.meta.url` 定位同包 scripts。
 
-> 插件仓库 `yunqudev-plugin.git` 由维护者用 `pnpm publish:plugin` 发布（build + 推送 dist 产物），与本 monorepo 分离。
+> 插件仓库 `dev-plugin.git` 由维护者用 `pnpm publish:plugin` 发布（build + 推送 dist 产物），与本 monorepo 分离。
 
 ## 配置凭证
 
@@ -48,6 +48,6 @@ opencode 启动时用 bun 从独立插件仓库 clone（根目录 = `dist/openco
 - `pnpm build` — esbuild 打包 scripts + `--target opencode` 产物到 `dist/`。
 - `pnpm test` — 跑 `src/utils/*.test.ts`。
 - `pnpm verify` — **发版前必跑**：build + git diff 校验 dist 未过期 + typecheck + test。
-- `pnpm publish:plugin`（根目录）— 把 `dist/opencode/` 推到独立插件仓库 `yunqudev-plugin.git`（用户安装源）。
+- `pnpm publish:plugin`（根目录）— 把 `dist/opencode/` 推到独立插件仓库 `dev-plugin.git`（用户安装源）。
 
 流程：改源码 → `pnpm build` → 一起提交源码与 `dist/` → `pnpm publish:plugin` 发布到插件仓库。
