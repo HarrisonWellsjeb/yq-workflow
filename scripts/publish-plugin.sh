@@ -30,7 +30,8 @@ trap 'rm -rf "$TMP"' EXIT
 cp -r "$DIST_DIR"/. "$TMP"/
 
 cd "$TMP"
-git init -b "$BRANCH"
+git init
+git symbolic-ref HEAD refs/heads/"$BRANCH"
 git add -A
 
 VERSION=$(node -p "require('./package.json').version" 2>/dev/null || echo "")
