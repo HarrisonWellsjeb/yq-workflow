@@ -12,6 +12,8 @@ Fetch and follow instructions from http://yunqutech.gitlab.com/common/tools/yunq
 
 opencode 会读取 INSTALL.md，自动写入 `opencode.json` 的 plugin 配置、引导填写凭证。完成后重启 opencode 即可。
 
+> pin 特定版本：把 URL 末尾加 `#v3.0.0`，如 `...dev-plugin.git#v3.0.0`（默认拉 main 最新）。
+
 ## 手动安装（可选）
 
 若自动安装失败，手动在 `~/.config/opencode/opencode.json`（全局）或项目根 `opencode.json`（项目级）配置：

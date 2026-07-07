@@ -12,7 +12,15 @@
  *   生成 dist/opencode/package.json。scripts 只产一份，不再顶层/opencode 重复。
  */
 import { build, type BuildOptions } from 'esbuild'
-import { cpSync, readdirSync, rmSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'
+import {
+  cpSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+  mkdirSync,
+  existsSync,
+  readFileSync,
+} from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -94,10 +102,13 @@ if (target === 'opencode') {
   // 3d. 拷贝 skill → .agents/skills/（跨宿主 agent-compatible 路径）
   cpSync(join(ROOT, 'skills'), join(DIST, 'opencode', '.agents', 'skills'), { recursive: true })
 
-  // 3e. 生成 package.json
+  // 3e. 生成 package.json（带 version，便于产物仓库自描述版本 + publish 打 tag）
+  const srcPkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as {
+    version?: string
+  }
   writeFileSync(
     join(DIST, 'opencode', 'package.json'),
-    JSON.stringify({ type: 'module' }, null, 2) + '\n',
+    JSON.stringify({ type: 'module', version: srcPkg.version ?? '0.0.0' }, null, 2) + '\n',
   )
 
   // 3f. 拷贝插件仓库 README + INSTALL.md（面向终端用户/AI，随 dist 发布到 dev-plugin.git）
