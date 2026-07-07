@@ -4,11 +4,12 @@
  *
  * scripts（宿主无关）：esbuild 多入口打包 src/scripts/*.ts（CLI 入口），内联 @yq-workflow 包
  *   与 turndown/linkedom；src/utils 纯函数经 ESM import 内联进各 bundle，无需独立产物。
- *   输出扁平 dist/scripts/*.js（无子目录）。
+ *   --target scripts：输出扁平 dist/scripts/*.js（仅 CLI，无宿主壳）。
+ *   --target opencode（默认）：输出扁平 dist/opencode/scripts/*.js（与 plugin.js 同根）。
  *
- * --target opencode（默认）：额外打包 opencode/plugin.ts → dist/opencode/plugin.js
- *   （@opencode-ai/plugin 标记 external）；拷贝 dist/scripts/ → dist/opencode/scripts/；
- *   拷贝顶层 skills/ → dist/opencode/.agents/skills/；生成 dist/opencode/package.json。
+ * --target opencode 额外：打包 opencode/plugin.ts → dist/opencode/plugin.js
+ *   （@opencode-ai/plugin 标记 external）；拷贝顶层 skills/ → dist/opencode/.agents/skills/；
+ *   生成 dist/opencode/package.json。scripts 只产一份，不再顶层/opencode 重复。
  */
 import { build, type BuildOptions } from 'esbuild'
 import { cpSync, readdirSync, rmSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'
@@ -23,8 +24,16 @@ const target = (process.argv.find((a) => a.startsWith('--target='))?.slice(9) ??
   (targetIdx >= 0 ? process.argv[targetIdx + 1] : undefined) ??
   'opencode') as 'opencode' | 'codex' | 'scripts'
 
-// 0. 清空 dist/scripts（保留其它）
-rmSync(join(DIST, 'scripts'), { recursive: true, force: true })
+/** scripts 产物目录：--target scripts 落顶层 dist/scripts，否则落 dist/<target>/scripts（与 plugin.js 同根）。 */
+const SCRIPTS_OUT = target === 'scripts' ? join(DIST, 'scripts') : join(DIST, target, 'scripts')
+
+// 0. 清空本次 target 的产物目录（scripts 入口与 opencode 宿主产物同根，一并清理后重建）
+if (target === 'opencode') {
+  rmSync(join(DIST, 'opencode'), { recursive: true, force: true })
+  mkdirSync(join(DIST, 'opencode'), { recursive: true })
+} else {
+  rmSync(SCRIPTS_OUT, { recursive: true, force: true })
+}
 
 /** 收集 src/<sub> 下的入口（排除 test 文件）。 */
 const collect = (sub: string): string[] =>
@@ -39,7 +48,7 @@ const rtfToMarkdownOptions: BuildOptions = {
   format: 'esm',
   platform: 'node',
   target: 'node18',
-  outfile: join(DIST, 'scripts', 'rtfToMarkdown.js'),
+  outfile: join(SCRIPTS_OUT, 'rtfToMarkdown.js'),
   banner: { js: '// esbuild 生成(内联 turndown/linkedom)。改 src/ 后跑 pnpm build。' },
   logLevel: 'info',
 }
@@ -55,7 +64,7 @@ const multiEntryOptions: BuildOptions = {
   format: 'esm',
   platform: 'node',
   target: 'node18',
-  outdir: join(DIST, 'scripts'),
+  outdir: SCRIPTS_OUT,
   logLevel: 'info',
 }
 await build(multiEntryOptions)
@@ -64,9 +73,6 @@ if (target === 'scripts') process.exit(0)
 
 // 3. target 专属产物
 if (target === 'opencode') {
-  rmSync(join(DIST, 'opencode'), { recursive: true, force: true })
-  mkdirSync(join(DIST, 'opencode'), { recursive: true })
-
   // 3a. 打包 plugin.ts（@opencode-ai/plugin external）
   const pluginOptions: BuildOptions = {
     entryPoints: [join(ROOT, 'opencode', 'plugin.ts')],
@@ -80,10 +86,7 @@ if (target === 'opencode') {
   }
   await build(pluginOptions)
 
-  // 3b. 拷贝 scripts
-  cpSync(join(DIST, 'scripts'), join(DIST, 'opencode', 'scripts'), { recursive: true })
-
-  // 3c. 拷贝 assets（sprintId2branch.md 等，createBranch 依赖）
+  // 3b. 拷贝 assets（sprintId2branch.md 等，createBranch 依赖）
   if (existsSync(join(ROOT, 'assets'))) {
     cpSync(join(ROOT, 'assets'), join(DIST, 'opencode', 'assets'), { recursive: true })
   }
