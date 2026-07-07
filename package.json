@@ -2,21 +2,21 @@
   "name": "yq-workflow",
   "version": "0.1.0",
   "private": true,
-  "description": "云渠研发流程工具集 monorepo:openapi 共享包 + Claude Code 插件 + GitLab webhook 服务",
+  "description": "云渠研发流程工具集 monorepo:openapi 共享包 + opencode 插件 + GitLab webhook 服务",
   "type": "module",
   "packageManager": "pnpm@9.7.0",
   "engines": {
     "node": ">=20"
   },
   "scripts": {
-    "build": "pnpm --filter '@yq-workflow/plugin' build && pnpm --filter '@yq-workflow/webhook' build",
+    "build": "pnpm --filter '@yq-workflow/yunqudev' build && pnpm --filter '@yq-workflow/webhook' build",
     "typecheck": "pnpm -r exec tsc --noEmit",
     "test": "pnpm -r test",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "publish:plugin": "pnpm build && bash scripts/publish-plugin.sh",
+    "publish:plugin": "pnpm --filter '@yq-workflow/yunqudev' build && bash scripts/publish-plugin.sh",
     "verify": "pnpm -r run --if-present verify && pnpm lint && pnpm format:check"
   },
   "devDependencies": {

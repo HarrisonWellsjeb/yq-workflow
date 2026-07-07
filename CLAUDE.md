@@ -7,13 +7,13 @@ packages/
 ├── teambition/   # Teambition 开放 API 封装(TS)
 └── gitlab/       # GitLab API 封装(TS)
 apps/
-├── plugin/       # Claude Code 插件(源码 src/ → 产物 dist/)
+├── yunqudev/      # opencode 插件(源码 src/ → 产物 dist/)
 └── webhook/      # GitLab webhook 服务(源码 src/ → 产物 dist/)
 ```
 
 ## 构建产物规则
 
-- **plugin `dist/` 入库**：零安装分发，用户 clone 即用。改 `src/` 后必须 `pnpm build` 重新生成并提交 `dist/`。
+- **yunqudev `dist/` 入库**：零安装分发，用户 clone 即用。改 `src/` 后必须 `pnpm build` 重新生成并提交 `dist/`。
 - **webhook `dist/` 不入库**：部署时构建，gitignore 已忽略。
 - **禁止手改 `dist/`**：完全由 `pnpm build` 生成，`pnpm verify` 会校验一致性。
 

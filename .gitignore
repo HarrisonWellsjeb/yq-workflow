@@ -4,9 +4,12 @@ node_modules
 # ts build info
 *.tsbuildinfo
 
-# plugin 运行时态(不入库)
-apps/plugin/dist/workflow
-apps/plugin/dist/cache
+# yunqudev 运行时态(不入库)
+apps/yunqudev/dist/workflow
+apps/yunqudev/dist/cache
+
+# 项目级 yunqudev 运行态(各项目自生,不入库)
+.yunqudev/
 
 # webhook 运行时态(不入库)
 apps/webhook/data
@@ -21,7 +24,7 @@ apps/webhook/dist
 # webhook Docker 镜像产物(部署时导出,不入库)
 apps/webhook/*.tar.gz
 
-# 注意:apps/plugin/dist 是零 install 分发产物,【需要】入库,故不在此忽略
+# 注意:apps/yunqudev/dist 是零 install 分发产物,【需要】入库,故不在此忽略
 
 # misc
 *.log

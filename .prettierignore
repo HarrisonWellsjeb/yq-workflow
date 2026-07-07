@@ -1,3 +1,7 @@
 dist/
 node_modules/
 pnpm-lock.yaml
+
+# 工作流脚手架与规划文档（非产品代码，不强制 Prettier）
+.superpowers/
+docs/superpowers/

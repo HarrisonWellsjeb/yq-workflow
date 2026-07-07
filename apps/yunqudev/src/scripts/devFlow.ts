@@ -1,0 +1,252 @@
+#!/usr/bin/env node
+/**
+ * devFlow — 开发流程编排器（确定性自动化 CLI）。
+ *
+ * 被 opencode plugin.ts 的 custom tools spawn 调用。子命令：
+ *   init   <id>                          初始化 progress.json（已存在则保留）
+ *   next   <id>                          输出首个未完成步 {step:{name,auto,status}|null}
+ *   mark   <id> <step> <status>          标记步骤状态（pending/doing/done/failed）
+ *   fetch  <id>                          配置门禁 → 拉任务 → 生成 task.md；成功标 done
+ *   branch <id> [--origin-branch <v>]    切换分支；成功标 done + setBranch
+ *   commit <id> --subject <s> [...]      组装并提交；成功标 done
+ *   post   <id> --assignee-id <n>        push → MR → teambition 留痕；成功标 done
+ *
+ * 退出码：0 成功；2 branch 无 sprintId 映射；10 fetch 配置未就绪；1 其它错误。
+ */
+import { spawnSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { resolveWorkflowRoot } from '../utils/projectRoot'
+import {
+  initProgress,
+  readProgress,
+  markStep,
+  setBranch,
+  findNextActive,
+  STATUS,
+} from '../utils/progress'
+import { evaluateConfig, buildGuidance } from './checkConfig'
+import { generateMd } from './genTbTaskMd'
+
+const __dirname = dirname(fileURLToPath(import.meta.url))
+
+const EXIT_OK = 0
+const EXIT_NO_MAPPING = 2
+const EXIT_CONFIG = 10
+const EXIT_ERR = 1
+
+interface ParsedArgs {
+  positional: string[]
+  flags: Record<string, string | string[] | boolean>
+}
+
+/** 解析 argv：非 -- token 收为位置参数；--key value / --flag / 可重复 --key。 */
+function parseArgs(argv: string[], booleans: string[] = [], arrays: string[] = []): ParsedArgs {
+  const positional: string[] = []
+  const flags: Record<string, string | string[] | boolean> = {}
+  for (let i = 0; i < argv.length; i++) {
+    const t = argv[i]!
+    if (t.startsWith('--')) {
+      const key = t.slice(2)
+      if (booleans.includes(key)) flags[key] = true
+      else if (arrays.includes(key)) {
+        const cur = flags[key]
+        const arr = Array.isArray(cur) ? cur : []
+        arr.push(argv[++i]!)
+        flags[key] = arr
+      } else flags[key] = argv[++i]!
+    } else {
+      positional.push(t)
+    }
+  }
+  return { positional, flags }
+}
+
+/** 以继承 stdio 运行 scripts/ 下脚本，返回其退出码。 */
+function runScript(name: string, extra: string[]): number {
+  const res = spawnSync('node', [join(__dirname, name), ...extra], { stdio: 'inherit' })
+  return res.status ?? EXIT_ERR
+}
+
+/** 成功则 markStep done、失败则 markStep failed 并返回错误码。 */
+function finalize(tbId: string, step: string, code: number): number {
+  const wf = resolveWorkflowRoot()
+  if (code === EXIT_OK) markStep(wf, tbId, step, STATUS.DONE)
+  else markStep(wf, tbId, step, STATUS.FAILED)
+  return code
+}
+
+/** init：初始化 progress.json（已存在则保留）。 */
+async function initCmd(id: string): Promise<number> {
+  const wf = resolveWorkflowRoot()
+  if (!readProgress(wf, id)) {
+    initProgress(wf, id)
+  }
+  console.log(JSON.stringify({ ok: true, path: join(wf, id, 'progress.json') }))
+  return EXIT_OK
+}
+
+/** next：输出首个未完成步。 */
+function nextCmd(id: string): number {
+  const wf = resolveWorkflowRoot()
+  const progress = readProgress(wf, id)
+  if (!progress) {
+    console.error(`[devFlow next] ${id} 的 progress.json 不存在，请先 init`)
+    return EXIT_ERR
+  }
+  const active = findNextActive(progress)
+  console.log(JSON.stringify({ step: active }))
+  return EXIT_OK
+}
+
+/** mark：标记步骤状态。 */
+function markCmd(id: string, step: string, status: string): number {
+  const wf = resolveWorkflowRoot()
+  if (!['pending', 'doing', 'done', 'failed'].includes(status)) {
+    console.error(`[devFlow mark] 非法 status：${status}`)
+    return EXIT_ERR
+  }
+  markStep(wf, id, step, status as (typeof STATUS)[keyof typeof STATUS])
+  console.log(JSON.stringify({ ok: true }))
+  return EXIT_OK
+}
+
+/** fetch：配置门禁 → 拉任务 → 生成 task.md。 */
+async function fetchCmd(id: string): Promise<number> {
+  const config = evaluateConfig()
+  if (!config.ready) {
+    const g = buildGuidance(config)
+    if (g) process.stderr.write(g + '\n')
+    process.stderr.write('\n[devFlow fetch] 本地配置未就绪（退出码 10）。\n')
+    return finalize(id, '获取任务详情', EXIT_CONFIG)
+  }
+  if (runScript('getTbTask.js', ['--short-ids', id, '--out']) !== EXIT_OK)
+    return finalize(id, '获取任务详情', EXIT_ERR)
+  try {
+    await generateMd(id)
+  } catch (err) {
+    process.stderr.write(
+      `[devFlow fetch] 生成 ${id} 的 task.md 失败（非阻断）：${(err as Error).message}\n`,
+    )
+  }
+  return finalize(id, '获取任务详情', EXIT_OK)
+}
+
+/** branch：切换分支。 */
+async function branchCmd(
+  id: string,
+  flags: Record<string, string | string[] | boolean>,
+): Promise<number> {
+  const args = ['--short-id', id]
+  if (flags['origin-branch']) args.push('--origin-branch', String(flags['origin-branch']))
+  if (flags['dry-run']) args.push('--dry-run')
+  const br = runScript('createBranch.js', args)
+  if (br === EXIT_NO_MAPPING) {
+    process.stderr.write(
+      '\n[devFlow branch] sprintId 无映射（退出码 2）。询问 originBranch 后带 --origin-branch 重跑。\n',
+    )
+    return finalize(id, '切换分支', EXIT_NO_MAPPING)
+  }
+  if (br !== EXIT_OK) return finalize(id, '切换分支', EXIT_ERR)
+  // 成功：读 branch.json 记录分支名到 progress
+  const wf = resolveWorkflowRoot()
+  let branch = ''
+  try {
+    const meta = JSON.parse(readFileSync(join(wf, id, 'branch.json'), 'utf8')) as {
+      branch?: string
+    }
+    branch = meta.branch ?? ''
+  } catch {
+    /* 忽略 */
+  }
+  if (branch) setBranch(wf, id, branch)
+  return finalize(id, '切换分支', EXIT_OK)
+}
+
+/** commit：组装规范 commit-msg 并提交。 */
+function commitCmd(id: string, flags: Record<string, string | string[] | boolean>): number {
+  if (!flags.subject) {
+    process.stderr.write(
+      '用法: devFlow commit <id> --subject <简述> [--body <详细>] [--footer <页脚>]...\n',
+    )
+    return EXIT_ERR
+  }
+  const args = ['--subject', String(flags.subject), '--tb-id', id]
+  if (flags.body) args.push('--body', String(flags.body))
+  const rawFooter = flags.footer
+  const footers: string[] = Array.isArray(rawFooter)
+    ? rawFooter.map(String)
+    : rawFooter
+      ? [String(rawFooter)]
+      : []
+  for (const f of footers) args.push('--footer', f)
+  if (flags['dry-run']) args.push('--dry-run')
+  const code = runScript('createCommit.js', args)
+  return finalize(id, '提交代码', code)
+}
+
+/** post：push → 创建 MR → teambition 留痕。 */
+function postCmd(id: string, flags: Record<string, string | string[] | boolean>): number {
+  if (!flags['assignee-id']) {
+    process.stderr.write('用法: devFlow post <id> --assignee-id <n>\n')
+    return EXIT_ERR
+  }
+  const mrArgs = ['--assignee-id', String(flags['assignee-id']), '--tb-id', id]
+  if (flags['dry-run']) mrArgs.push('--dry-run')
+  if (runScript('createMr.js', mrArgs) !== EXIT_OK) return finalize(id, '创建MR留痕', EXIT_ERR)
+  const tr = runScript('afterMrTrace.js', ['--tb-id', id])
+  if (tr !== EXIT_OK) process.stderr.write('[devFlow post] 留痕未全部完成，可重跑 post 补做。\n')
+  return finalize(id, '创建MR留痕', EXIT_OK)
+}
+
+/** 入口：分发子命令。 */
+async function main(): Promise<void> {
+  const argv = process.argv.slice(2)
+  const sub = argv[0]
+  const { positional, flags } = parseArgs(argv.slice(1), ['dry-run'], ['footer'])
+  const id = positional[0]
+  if (!sub || !id) {
+    process.stderr.write(
+      '用法: devFlow <init|next|mark|fetch|branch|commit|post> <id> [...]\n' +
+        '  init   <id>\n' +
+        '  next   <id>\n' +
+        '  mark   <id> <step> <pending|doing|done|failed>\n' +
+        '  fetch  <id>\n' +
+        '  branch <id> [--origin-branch <release-x.y.z>]\n' +
+        '  commit <id> --subject <s> [--body <s>] [--footer <s>]...\n' +
+        '  post   <id> --assignee-id <n>\n',
+    )
+    process.exit(EXIT_ERR)
+  }
+  let code: number
+  switch (sub) {
+    case 'init':
+      code = await initCmd(id)
+      break
+    case 'next':
+      code = nextCmd(id)
+      break
+    case 'mark':
+      code = markCmd(id, positional[1] ?? '', positional[2] ?? '')
+      break
+    case 'fetch':
+      code = await fetchCmd(id)
+      break
+    case 'branch':
+      code = await branchCmd(id, flags)
+      break
+    case 'commit':
+      code = commitCmd(id, flags)
+      break
+    case 'post':
+      code = postCmd(id, flags)
+      break
+    default:
+      process.stderr.write(`未知子命令：${sub}\n`)
+      code = EXIT_ERR
+  }
+  process.exit(code)
+}
+
+void main()
