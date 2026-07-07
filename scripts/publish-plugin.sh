@@ -30,7 +30,7 @@ trap 'rm -rf "$TMP"' EXIT
 
 # clone 远程仓库（保留历史），若首次发布（空仓库）则 init 新仓库
 if git clone -b "$BRANCH" "$REMOTE" "$TMP" 2>/dev/null; then
-  echo "已 clone 远程仓库（$BRANCH）"
+  echo "已 clone 远程仓库 ($BRANCH)"
 else
   echo "远程仓库为空或不存在，初始化新仓库"
   cd "$TMP"
@@ -63,12 +63,12 @@ VERSION=$(node -p "require('./package.json').version" 2>/dev/null || echo "")
 if [ -n "$VERSION" ]; then
   TAG="v$VERSION"
   if git rev-parse "$TAG" >/dev/null 2>&1; then
-    echo "tag $TAG 已存在，跳过打 tag（如需覆盖请先 git tag -d $TAG 并推送 :refs/tags/$TAG）"
+    echo "tag $TAG 已存在,跳过打 tag (如需覆盖请先 git tag -d $TAG 并推送 :refs/tags/$TAG)"
   else
     git tag "$TAG"
     git push origin "$TAG"
-    echo "已打 tag $TAG（用户安装 pin 版本：#...git#$TAG）"
+    echo "已打 tag $TAG (用户安装 pin 版本: #...git#$TAG)"
   fi
 fi
 
-echo "完成：$REMOTE"
+echo "完成: $REMOTE"
