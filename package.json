@@ -16,6 +16,7 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "publish:plugin": "pnpm --filter '@yq-workflow/yunqudev' build && bash scripts/publish-plugin.sh",
     "verify": "pnpm -r run --if-present verify && pnpm lint && pnpm format:check"
   },
   "devDependencies": {
