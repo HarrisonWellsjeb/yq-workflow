@@ -99,6 +99,12 @@ if (target === 'opencode') {
     join(DIST, 'opencode', 'package.json'),
     JSON.stringify({ type: 'module' }, null, 2) + '\n',
   )
+
+  // 3f. 拷贝插件仓库 README + INSTALL.md（面向终端用户/AI，随 dist 发布到 dev-plugin.git）
+  const readmeSrc = join(ROOT, 'dist-opencode-readme.md')
+  if (existsSync(readmeSrc)) cpSync(readmeSrc, join(DIST, 'opencode', 'README.md'))
+  const installSrc = join(ROOT, 'dist-opencode-install.md')
+  if (existsSync(installSrc)) cpSync(installSrc, join(DIST, 'opencode', 'INSTALL.md'))
 }
 
 console.log(`✓ build complete (target=${target})`)

@@ -13,7 +13,17 @@ yunqu 研发 agent 插件（opencode）：集成 Teambition 任务管理与 GitL
 
 ## 安装
 
-dist 入库（零安装分发），用 git URL 模式安装。在 `~/.config/opencode/opencode.json`（全局）或项目根 `opencode.json`（项目级，可提交 git 让团队共享）配置：
+dist 入库（零安装分发），用 git URL 模式安装。用户有两种方式：
+
+**自动安装（推荐）**——在 opencode 会话粘贴：
+
+```
+Fetch and follow instructions from http://yunqutech.gitlab.com/common/tools/yunqu-workflow/dev-plugin/-/raw/main/INSTALL.md
+```
+
+opencode 读取 INSTALL.md，自动写入 plugin 配置 + 引导配置凭证。
+
+**手动安装**——在 `~/.config/opencode/opencode.json`（全局）或项目根 `opencode.json`（项目级）配置：
 
 ```json
 {
@@ -24,9 +34,7 @@ dist 入库（零安装分发），用 git URL 模式安装。在 `~/.config/ope
 }
 ```
 
-opencode 启动时用 bun 从独立插件仓库 clone（根目录 = `dist/opencode/` 产物，无源码）并加载 `plugin.js`。scripts 随插件分发，plugin.ts 用 `import.meta.url` 定位同包 scripts。
-
-> 插件仓库 `dev-plugin.git` 由维护者用 `pnpm publish:plugin` 发布（build + 推送 dist 产物），与本 monorepo 分离。
+> 安装文档（README.md / INSTALL.md）由 `apps/yunqudev/dist-opencode-{readme,install}.md` 维护，build 时拷贝到 `dist/opencode/`，随 `pnpm publish:plugin` 发布到独立插件仓库 `dev-plugin.git`。
 
 ## 配置凭证
 
