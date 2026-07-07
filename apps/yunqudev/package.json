@@ -1,25 +1,21 @@
 {
   "name": "@yq-workflow/yunqudev",
   "version": "3.0.0",
-  "private": false,
+  "private": true,
   "type": "module",
   "description": "yunqu 研发 agent 插件（opencode）：集成 Teambition 任务管理与 GitLab MR 流程",
-  "main": "dist/opencode/plugin.js",
-  "files": [
-    "dist/opencode"
-  ],
   "scripts": {
     "build": "tsx scripts/build.ts",
     "typecheck": "tsc --noEmit",
     "test": "node --import tsx --test src/utils/*.test.ts",
-    "verify": "tsx scripts/build.ts && pnpm typecheck && pnpm test",
-    "prepublishOnly": "tsx scripts/build.ts"
+    "verify": "tsx scripts/build.ts && git -C ../.. diff --exit-code apps/yunqudev/dist && pnpm typecheck && pnpm test"
   },
-  "dependencies": {},
+  "dependencies": {
+    "@yq-workflow/gitlab": "workspace:*",
+    "@yq-workflow/teambition": "workspace:*"
+  },
   "devDependencies": {
     "@opencode-ai/plugin": "latest",
-    "@yq-workflow/gitlab": "workspace:*",
-    "@yq-workflow/teambition": "workspace:*",
     "@types/turndown": "^5.0.6",
     "linkedom": "^0.18.12",
     "turndown": "^7.2.4"

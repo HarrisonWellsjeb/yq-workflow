@@ -13,19 +13,16 @@ yunqu 研发 agent 插件（opencode）：集成 Teambition 任务管理与 GitL
 
 ## 安装
 
-### 用户（opencode plugin CLI）
+dist 入库（零安装分发），用 git URL 模式安装。在 `~/.config/opencode/opencode.json`（全局）或项目根 `opencode.json`（项目级，可提交 git 让团队共享）配置：
 
-```sh
-opencode plugin @yq-workflow/yunqudev
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugin": ["@yq-workflow/yunqudev@git+http://yunqutech.gitlab.com/jie.bao/yq-workflow.git"]
+}
 ```
 
-opencode 自动 npm install 并写入 `opencode.json` 的 `plugin` 数组。`--global` 装到全局，默认装到当前项目。
-
-scripts 随插件包分发（plugin.ts 用 `import.meta.url` 定位同包 scripts），无需额外安装。
-
-### 本地开发（手动放文件）
-
-`pnpm build` 后把 `dist/opencode/` 内容放 `.opencode/plugins/`（plugin.js + scripts/ + assets/）+ `.agents/skills/yunqudev/SKILL.md`。
+opencode 启动时用 bun 从 GitLab clone 并加载 `dist/opencode/plugin.js`。scripts 随仓库分发，plugin.ts 用 `import.meta.url` 定位同包 scripts。
 
 ## 配置凭证
 
@@ -46,7 +43,6 @@ scripts 随插件包分发（plugin.ts 用 `import.meta.url` 定位同包 script
 
 - `pnpm build` — esbuild 打包 scripts + `--target opencode` 产物到 `dist/`。
 - `pnpm test` — 跑 `src/utils/*.test.ts`。
-- `pnpm verify` — **发版前必跑**：build + typecheck + test。
-- `pnpm publish` — npm 发布（`prepublishOnly` 自动 build）。
+- `pnpm verify` — **发版前必跑**：build + git diff 校验 dist 未过期 + typecheck + test。
 
-流程：改源码 → `pnpm build` → 提交源码 → `pnpm publish` 发版。`dist/` 不入库（npm 包是分发载体）。
+流程：改源码 → `pnpm build` → 一起提交源码与 `dist/`。
