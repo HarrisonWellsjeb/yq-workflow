@@ -26,9 +26,9 @@
 
 ## 构建注意事项
 
-- **插件 `dist/` 需提交**到 git（`apps/yunqudev/dist`，零安装分发）。Webhook `dist/` 已被 gitignore 忽略。
-- **禁止手改 `dist/`** — 始终使用 `pnpm build`，同时提交源码和产物。
-- yunqudev 构建：esbuild 多入口从 `src/{scripts,utils}/` 打包到 `dist/scripts/`（内联 `@yq-workflow` 包与 turndown/linkedom，`rtfToMarkdown.ts` 单独打包）；`--target opencode` 额外打包 `opencode/plugin.ts` → `dist/opencode/plugin.js`，并拷贝 `scripts/`、`assets/`、`skills/` 到 `dist/opencode/`。
+- **yunqudev `dist/` 不入库**：npm 发布分发，gitignore 已忽略。改 `src/` 后 `pnpm build` 重新生成，`pnpm publish` 发版（`prepublishOnly` 自动 build）。
+- **禁止手改 `dist/`** — 始终使用 `pnpm build`。
+- yunqudev 构建：esbuild 多入口从 `src/scripts/` 打包到 `dist/opencode/scripts/`（内联 `@yq-workflow` 包与 turndown/linkedom，`rtfToMarkdown.ts` 单独打包）；`--target opencode`（默认）额外打包 `opencode/plugin.ts` → `dist/opencode/plugin.js`，并拷贝 `assets/`、`skills/` 到 `dist/opencode/`。
 - Webhook 构建：esbuild 单文件打包 `dist/server.bundle.js`，带 `createRequire` banner（解决 fastify CJS 传递依赖）。
 - 完整插件健康检查：`pnpm --filter @yq-workflow/yunqudev verify`（构建 + git diff 检查产物是否过期 + 类型检查 + 测试）。
 

@@ -13,9 +13,9 @@ apps/
 
 ## 构建产物规则
 
-- **yunqudev `dist/` 入库**：零安装分发，用户 clone 即用。改 `src/` 后必须 `pnpm build` 重新生成并提交 `dist/`。
+- **yunqudev `dist/` 不入库**：npm 发布分发，gitignore 已忽略。改 `src/` 后 `pnpm build` 重新生成，`pnpm publish` 发版。
 - **webhook `dist/` 不入库**：部署时构建，gitignore 已忽略。
-- **禁止手改 `dist/`**：完全由 `pnpm build` 生成，`pnpm verify` 会校验一致性。
+- **禁止手改 `dist/`**：完全由 `pnpm build` 生成。
 
 ## 开发流程
 
@@ -23,8 +23,8 @@ apps/
 2. `pnpm build` — esbuild 打包到 `dist/`
 3. `pnpm typecheck` — tsc 类型检查
 4. `pnpm test` — node:test 单元测试
-5. `pnpm verify` — 发版前必跑：build + git diff 校验产物未过期 + typecheck + test
-6. 一起提交源码与 `dist/`
+5. `pnpm verify` — 发版前必跑：build + typecheck + test
+6. 提交源码；发版时 `pnpm publish`（自动 build + npm 发布）
 
 ## 代码规范
 
