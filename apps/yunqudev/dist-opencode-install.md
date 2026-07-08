@@ -1,6 +1,6 @@
-# 安装 dev-plugin
+# 安装 yunqudev-plugin
 
-按以下步骤为用户安装 dev-plugin（yunqu 研发 agent 插件）。
+按以下步骤为用户安装 yunqudev-plugin（yunqu 研发 agent 插件）。
 
 ## 步骤
 
@@ -10,7 +10,7 @@
    {
      "$schema": "https://opencode.ai/config.json",
      "plugin": [
-       "dev-plugin@git+http://yunqutech.gitlab.com/common/tools/yunqu-workflow/dev-plugin.git"
+       "yunqudev-plugin@git+http://yunqutech.gitlab.com/common/tools/yunqu-workflow/yunqudev-plugin.git"
      ]
    }
    ```
@@ -45,7 +45,7 @@
 4. **验证**：重启后用户在会话里说「开始任务 <tb-id>」，插件应自动加载并推进流程。若加载失败，检查：
    - 本机能否访问 `yunqutech.gitlab.com`（git clone 权限：SSH key 或 GitLab 账号）
    - `opencode.json` 的 JSON 合法性（数组逗号、引号）
-   - opencode 日志：`opencode run --print-logs "hello" 2>&1 | grep -i dev-plugin`
+   - opencode 日志：`opencode run --print-logs "hello" 2>&1 | grep -i yunqudev-plugin`
 
 ## 注意
 

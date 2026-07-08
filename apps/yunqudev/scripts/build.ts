@@ -111,7 +111,7 @@ if (target === 'opencode') {
     JSON.stringify({ type: 'module', version: srcPkg.version ?? '0.0.0' }, null, 2) + '\n',
   )
 
-  // 3f. 拷贝插件仓库 README + INSTALL.md（面向终端用户/AI，随 dist 发布到 dev-plugin.git）
+  // 3f. 拷贝插件仓库 README + INSTALL.md（面向终端用户/AI，随 dist 发布到 yunqudev-plugin.git）
   const readmeSrc = join(ROOT, 'dist-opencode-readme.md')
   if (existsSync(readmeSrc)) cpSync(readmeSrc, join(DIST, 'opencode', 'README.md'))
   const installSrc = join(ROOT, 'dist-opencode-install.md')

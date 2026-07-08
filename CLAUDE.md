@@ -13,7 +13,7 @@ apps/
 
 ## 构建产物规则
 
-- **yunqudev 与 webhook 的 `dist/` 均不入库**（已 gitignore）。yunqudev 产物通过 `pnpm publish:plugin` 发布到独立插件仓库 `dev-plugin.git`（用户安装源），源码仓库只保留 `.ts` 源码。
+- **yunqudev 与 webhook 的 `dist/` 均不入库**（已 gitignore）。yunqudev 产物通过 `pnpm publish:plugin` 发布到独立插件仓库 `yunqudev-plugin.git`（用户安装源），源码仓库只保留 `.ts` 源码。
 - **禁止手改 `dist/`**：完全由 `pnpm build` 生成。
 
 ## 开发流程
@@ -23,7 +23,7 @@ apps/
 3. `pnpm typecheck` — tsc 类型检查
 4. `pnpm test` — node:test 单元测试
 5. `pnpm verify` — 发版前必跑：build + typecheck + test
-6. 发布到用户：`pnpm publish:plugin`（根目录）— 先 build，再把 `dist/opencode/` 推到 `dev-plugin.git` 并打版本 tag
+6. 发布到用户：`pnpm publish:plugin`（根目录）— 先 build，再把 `dist/opencode/` 推到 `yunqudev-plugin.git` 并打版本 tag
 
 ## 代码规范
 

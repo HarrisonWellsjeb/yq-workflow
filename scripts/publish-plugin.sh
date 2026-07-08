@@ -5,7 +5,7 @@
 #   plugin.js  scripts/  assets/  .agents/skills/yunqudev/SKILL.md  package.json  README.md  INSTALL.md
 #
 # 用户通过 git URL 模式安装：
-#   "plugin": ["dev-plugin@git+http://yunqutech.gitlab.com/common/tools/yunqu-workflow/dev-plugin.git"]
+#   "plugin": ["yunqudev-plugin@git+http://yunqutech.gitlab.com/common/tools/yunqu-workflow/yunqudev-plugin.git"]
 #
 # 用法：
 #   pnpm --filter @yq-workflow/yunqudev build   # 先构建，确保 dist 最新
@@ -17,7 +17,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 DIST_DIR="apps/yunqudev/dist/opencode"
-REMOTE="http://yunqutech.gitlab.com/common/tools/yunqu-workflow/dev-plugin.git"
+REMOTE="http://yunqutech.gitlab.com/common/tools/yunqu-workflow/yunqudev-plugin.git"
 BRANCH="main"
 
 if [ ! -d "$DIST_DIR" ]; then

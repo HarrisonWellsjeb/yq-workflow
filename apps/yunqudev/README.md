@@ -13,12 +13,12 @@ yunqu 研发 agent 插件（opencode）：集成 Teambition 任务管理与 GitL
 
 ## 安装
 
-用户通过独立插件仓库 `dev-plugin.git` 安装（由 `pnpm publish:plugin` 发布）。两种方式：
+用户通过独立插件仓库 `yunqudev-plugin.git` 安装（由 `pnpm publish:plugin` 发布）。两种方式：
 
 **自动安装（推荐）**——在 opencode 会话粘贴：
 
 ```
-Fetch and follow instructions from http://yunqutech.gitlab.com/common/tools/yunqu-workflow/dev-plugin/-/raw/main/INSTALL.md
+Fetch and follow instructions from http://yunqutech.gitlab.com/common/tools/yunqu-workflow/yunqudev-plugin/-/raw/main/INSTALL.md
 ```
 
 opencode 读取 INSTALL.md，自动写入 plugin 配置 + 引导配置凭证。
@@ -29,12 +29,12 @@ opencode 读取 INSTALL.md，自动写入 plugin 配置 + 引导配置凭证。
 {
   "$schema": "https://opencode.ai/config.json",
   "plugin": [
-    "dev-plugin@git+http://yunqutech.gitlab.com/common/tools/yunqu-workflow/dev-plugin.git"
+    "yunqudev-plugin@git+http://yunqutech.gitlab.com/common/tools/yunqu-workflow/yunqudev-plugin.git"
   ]
 }
 ```
 
-> 安装文档（README.md / INSTALL.md）由 `apps/yunqudev/dist-opencode-{readme,install}.md` 维护，build 时拷贝到 `dist/opencode/`，随 `pnpm publish:plugin` 发布到独立插件仓库 `dev-plugin.git`。
+> 安装文档（README.md / INSTALL.md）由 `apps/yunqudev/dist-opencode-{readme,install}.md` 维护，build 时拷贝到 `dist/opencode/`，随 `pnpm publish:plugin` 发布到独立插件仓库 `yunqudev-plugin.git`。
 
 ## 配置凭证
 
@@ -56,6 +56,6 @@ opencode 读取 INSTALL.md，自动写入 plugin 配置 + 引导配置凭证。
 - `pnpm build` — esbuild 打包 scripts + `--target opencode` 产物到 `dist/`。
 - `pnpm test` — 跑 `src/utils/*.test.ts`。
 - `pnpm verify` — **发版前必跑**：build + typecheck + test。
-- `pnpm publish:plugin`（根目录）— 把 `dist/opencode/` 推到独立插件仓库 `dev-plugin.git`（用户安装源）。
+- `pnpm publish:plugin`（根目录）— 把 `dist/opencode/` 推到独立插件仓库 `yunqudev-plugin.git`（用户安装源）。
 
 流程：改源码 → `pnpm build` → `pnpm publish:plugin` 发布到插件仓库（源码仓库不入库 `dist/`）。

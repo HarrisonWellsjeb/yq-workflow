@@ -26,12 +26,12 @@
 
 ## 构建注意事项
 
-- **yunqudev 与 webhook 的 `dist/` 均不入库**（已 gitignore）。yunqudev 产物通过 `pnpm publish:plugin` 发布到独立插件仓库 `dev-plugin.git`（用户安装源），源码仓库只保留 `.ts` 源码。
+- **yunqudev 与 webhook 的 `dist/` 均不入库**（已 gitignore）。yunqudev 产物通过 `pnpm publish:plugin` 发布到独立插件仓库 `yunqudev-plugin.git`（用户安装源），源码仓库只保留 `.ts` 源码。
 - **禁止手改 `dist/`** — 始终使用 `pnpm build` 重新生成。
 - yunqudev 构建：esbuild 多入口从 `src/{scripts,utils}/` 打包到 `dist/scripts/`（内联 `@yq-workflow` 包与 turndown/linkedom，`rtfToMarkdown.ts` 单独打包）；`--target opencode` 额外打包 `opencode/plugin.ts` → `dist/opencode/plugin.js`，并拷贝 `scripts/`、`assets/`、`skills/` 到 `dist/opencode/`。
 - Webhook 构建：esbuild 单文件打包 `dist/server.bundle.js`，带 `createRequire` banner（解决 fastify CJS 传递依赖）。
 - 完整插件健康检查：`pnpm --filter @yq-workflow/yunqudev verify`（构建 + 类型检查 + 测试）。
-- 发布到用户：`pnpm publish:plugin`（根目录）— 先 build，再把 `dist/opencode/` rsync 推到 `dev-plugin.git` 并打版本 tag。
+- 发布到用户：`pnpm publish:plugin`（根目录）— 先 build，再把 `dist/opencode/` rsync 推到 `yunqudev-plugin.git` 并打版本 tag。
 
 ## 凭证配置
 
