@@ -6,7 +6,7 @@ yunqu 研发 agent 插件（opencode）：集成 Teambition 任务管理与 GitL
 
 四层分工，一份源码按 `--target` 编译多宿主产物：
 
-- **plugin.ts**（opencode 宿主层）：注册 8 个 `yunqudev_*` custom tools，spawn scripts。
+- **plugin.ts**（opencode 宿主层）：注册 10 个 `yunqudev_*` custom tools（含 2 个 OAuth 登录工具），spawn scripts。
 - **skill**（`skills/yunqudev/SKILL.md`）：跨宿主统一的流程指引（8 步、关卡、错误处理）。
 - **scripts**（`src/scripts/`）：宿主无关的确定性 CLI（devFlow 编排器 + 原子操作）。
 - **utils**（`src/utils/`）：progress 状态机、projectRoot 定位、rtfToMarkdown。
@@ -21,7 +21,7 @@ yunqu 研发 agent 插件（opencode）：集成 Teambition 任务管理与 GitL
 Fetch and follow instructions from http://yunqutech.gitlab.com/common/tools/yunqu-workflow/yunqudev-plugin/-/raw/main/INSTALL.md
 ```
 
-opencode 读取 INSTALL.md，自动写入 plugin 配置 + 引导配置凭证。
+opencode 读取 INSTALL.md，自动写入 plugin 配置。
 
 **手动安装**——在 `~/.config/opencode/opencode.json`（全局）或项目根 `opencode.json`（项目级）配置：
 
@@ -36,16 +36,9 @@ opencode 读取 INSTALL.md，自动写入 plugin 配置 + 引导配置凭证。
 
 > 安装文档（README.md / INSTALL.md）由 `apps/yunqudev/dist-opencode-{readme,install}.md` 维护，build 时拷贝到 `dist/opencode/`，随 `pnpm publish:plugin` 发布到独立插件仓库 `yunqudev-plugin.git`。
 
-## 配置凭证
+## 首次登录
 
-插件首次拉任务时会自检凭证，缺失时工具返回 code=10 并在 stderr 引导。凭证写入 `~/.yq-workflow/secrets.json`：
-
-```json
-{
-  "teambition": { "APP_ID": "", "APP_SECRET": "", "ORG_ID": "", "OPERATOR_ID": "" },
-  "gitlab": { "API_BASE": "http://10.0.0.110/api/v4", "TOKEN": "" }
-}
-```
+插件零配置——broker 地址与应用 ID 都已内置于脚本。重启 opencode 后，调 `yunqudev_login` / `yunqudev_login_gitlab` 工具（或直接开始任务，缺凭证时会自动引导），插件打开浏览器完成 OAuth 授权，自动写入 `~/.yq-workflow/user-token.json`。登录一次永久有效（token 自动刷新）。
 
 ## 使用
 

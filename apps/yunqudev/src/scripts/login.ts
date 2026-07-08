@@ -3,10 +3,8 @@
  * login — Teambition SSO 登录，获取 userId + appToken 并写入本地。
  *
  * 流程：起本地 HTTP server(17380) → 拼 SSO URL → 打开浏览器 → 收 code → 调 broker 换 userId → 调 broker 拿 appToken → 写本地。
- *
- * 环境变量：
- *   TB_BROKER_URL — OAuth Server 地址（如 http://10.0.0.119:3001），必填
  */
+
 import { createServer } from 'node:http'
 import { spawn } from 'node:child_process'
 import { saveUserToken } from '@yq-workflow/teambition'
@@ -14,17 +12,10 @@ import { saveUserToken } from '@yq-workflow/teambition'
 const API_BASE = 'https://open.teambition.com/api'
 const FIXED_PORT = 17380
 
-// 写死的应用配置（非机密，所有用户共享）
+// 写死的应用与 broker 配置（非机密，所有用户共享；地址变动时改此处重新发布）
 const APP_ID = '69dc91520ff1806b7bb1bfbe'
 const ORG_ID = '642089e0f9c3c52439c1a8c3'
-
-/** 读 broker URL（从环境变量）。 */
-function getBrokerUrl(): string {
-  const url = process.env.TB_BROKER_URL
-  if (!url)
-    throw new Error('缺少 TB_BROKER_URL 环境变量（OAuth Server 地址，如 http://10.0.0.119:3001）')
-  return url
-}
+const BROKER_URL = 'http://10.0.0.119:3001'
 
 /** 平台无关打开浏览器。 */
 function openBrowser(url: string): void {
@@ -39,7 +30,7 @@ function openBrowser(url: string): void {
 
 /** 主流程。 */
 async function main(): Promise<void> {
-  const brokerUrl = getBrokerUrl()
+  const brokerUrl = BROKER_URL
 
   // 1. 起本地 server，收 SSO 回调
   const code = await new Promise<string>((resolve, reject) => {

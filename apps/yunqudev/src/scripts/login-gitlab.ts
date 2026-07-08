@@ -3,28 +3,20 @@
  * login-gitlab — GitLab OAuth 登录，获取 access_token 并写入本地。
  *
  * 流程：起本地 HTTP server(8765) → 拼 GitLab authorize URL → 打开浏览器 → 收 code → 调 broker 换 token → 写本地。
- *
- * 环境变量：
- *   TB_BROKER_URL — OAuth Server 地址（如 http://10.0.0.119:3001），必填
  */
+
 import { createServer } from 'node:http'
 import { spawn } from 'node:child_process'
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join, dirname } from 'node:path'
 
+// 写死的 GitLab 与 broker 配置（非机密，所有用户共享；地址变动时改此处重新发布）
 const GITLAB_API_BASE = 'http://10.0.0.110'
 const GITLAB_APP_ID = '3cde4dd61a20e43f3a6692155c80a8b5b54ac298d8cf7ab341c180ed906b78eb'
+const BROKER_URL = 'http://10.0.0.119:3001'
 const FIXED_PORT = 8765
 const TOKEN_FILE = (): string => join(homedir(), '.yq-workflow', 'user-token.json')
-
-/** 读 broker URL（从环境变量）。 */
-function getBrokerUrl(): string {
-  const url = process.env.TB_BROKER_URL
-  if (!url)
-    throw new Error('缺少 TB_BROKER_URL 环境变量（OAuth Server 地址，如 http://10.0.0.119:3001）')
-  return url
-}
 
 /** 平台无关打开浏览器。 */
 function openBrowser(url: string): void {
@@ -50,7 +42,7 @@ function readExisting(): Record<string, unknown> {
 
 /** 主流程。 */
 async function main(): Promise<void> {
-  const brokerUrl = getBrokerUrl()
+  const brokerUrl = BROKER_URL
   const redirectUri = `http://127.0.0.1:${FIXED_PORT}/callback`
 
   // 1. 起本地 server，收 GitLab OAuth 回调

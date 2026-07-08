@@ -4,13 +4,13 @@ yunqu 研发 agent 插件（opencode）：集成 Teambition 任务管理与 GitL
 
 ## 安装
 
-在 opencode 会话里粘贴下面这句话，opencode 会自动完成安装与凭证配置：
+在 opencode 会话里粘贴下面这句话，opencode 会自动完成安装：
 
 ```
 Fetch and follow instructions from http://yunqutech.gitlab.com/common/tools/yunqu-workflow/yunqudev-plugin/-/raw/main/INSTALL.md
 ```
 
-opencode 会读取 INSTALL.md，自动写入 `opencode.json` 的 plugin 配置、引导填写凭证。完成后重启 opencode 即可。
+opencode 会读取 INSTALL.md，自动写入 `opencode.json` 的 plugin 配置。完成后重启 opencode 即可。
 
 > pin 特定版本：把 URL 末尾加 `#v3.0.0`，如 `...yunqudev-plugin.git#v3.0.0`（默认拉 main 最新）。
 
@@ -27,14 +27,9 @@ opencode 会读取 INSTALL.md，自动写入 `opencode.json` 的 plugin 配置�
 }
 ```
 
-凭证写入 `~/.yq-workflow/secrets.json`（不入 git，每人本机自填）：
+## 首次登录
 
-```json
-{
-  "teambition": { "APP_ID": "", "APP_SECRET": "", "ORG_ID": "", "OPERATOR_ID": "" },
-  "gitlab": { "API_BASE": "http://10.0.0.110/api/v4", "TOKEN": "" }
-}
-```
+插件零配置——broker 地址与应用 ID 都已内置于脚本。重启 opencode 后，在会话里分别说「登录 Teambition」和「登录 GitLab」（或直接开始任务，缺凭证时会自动引导），插件会打开浏览器完成 OAuth 授权，自动写入 `~/.yq-workflow/user-token.json`。登录一次永久有效（token 自动刷新）。
 
 ## 使用
 

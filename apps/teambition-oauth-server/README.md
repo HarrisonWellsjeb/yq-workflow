@@ -1,14 +1,16 @@
 # teambition-oauth-server
 
-Teambition OAuth token 兑换服务（无状态）。持有 APP_SECRET，提供 code→token 兑换和 token 刷新两个端点。CLI 本地完成 SSO 登录后调此服务换 token。
+Teambition + GitLab OAuth token 兑换/刷新服务（无状态）。持有 APP_SECRET 等机密，plugin（yunqudev）通过本服务完成 OAuth 免登，无需接触机密。
 
 ## 端点
 
-| 方法 | 路径           | 入参             | 出参                                             |
-| ---- | -------------- | ---------------- | ------------------------------------------------ |
-| POST | /auth/exchange | `{code}`         | `{accessToken, refreshToken, userId, expiresIn}` |
-| POST | /auth/refresh  | `{refreshToken}` | `{accessToken, expiresIn}`                       |
-| GET  | /healthz       | -                | `{status:"ok"}`                                  |
+| 方法 | 路径                  | 入参                          | 出参                                     |
+| ---- | --------------------- | ----------------------------- | ---------------------------------------- |
+| POST | /auth/exchange        | `{code}`                      | `{userId}`                               |
+| GET  | /auth/appToken        | -                             | `{appToken, expire}`                     |
+| POST | /auth/gitlab/exchange | `{code, redirectUri}`         | `{accessToken, refreshToken, expiresIn}` |
+| POST | /auth/gitlab/refresh  | `{refreshToken, redirectUri}` | `{accessToken, expiresIn}`               |
+| GET  | /healthz              | -                             | `{status:"ok"}`                          |
 
 ## 部署
 
@@ -19,10 +21,16 @@ pnpm --filter @yq-workflow/teambition-oauth-server build
 # Docker
 export TB_APP_ID=xxx
 export TB_APP_SECRET=xxx
+export GITLAB_APP_ID=xxx
+export GITLAB_APP_SECRET=xxx
 docker compose up -d
 ```
 
-环境变量：`TB_APP_ID`（必填）、`TB_APP_SECRET`（必填）、`TB_API_BASE`（默认 `https://open.teambition.com/api`）、`PORT`（默认 3001）。
+环境变量：
+
+- **Teambition**：`TB_APP_ID`（必填）、`TB_APP_SECRET`（必填）、`TB_API_BASE`（默认 `https://open.teambition.com/api`）
+- **GitLab**：`GITLAB_APP_ID`、`GITLAB_APP_SECRET`（两者都要填才启用 GitLab OAuth）、`GITLAB_API_BASE`（默认 `http://10.0.0.110`）
+- **服务**：`PORT`（默认 3001）
 
 ## 开发
 

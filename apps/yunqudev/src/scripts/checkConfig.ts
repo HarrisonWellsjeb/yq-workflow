@@ -29,8 +29,7 @@ function readTokenFile(): Record<string, unknown> | null {
 /**
  * 评估凭证就绪状态。
  * teambition: user-token.json 的 teambition 段（SSO 登录写入）
- * gitlab: user-token.json 的 gitlab.accessToken（OAuth 登录写入）或 secrets.json 的 TOKEN
- * env: TB_BROKER_URL（OAuth Server 地址）
+ * gitlab: user-token.json 的 gitlab.accessToken（OAuth 登录写入）
  */
 function evaluateConfig(): { ready: boolean; missing: RequiredField[] } {
   const missing: RequiredField[] = []
@@ -49,14 +48,6 @@ function evaluateConfig(): { ready: boolean; missing: RequiredField[] } {
       section: 'gitlab',
       key: 'accessToken',
       desc: '未登录 GitLab。请调 yunqudev_login_gitlab 工具登录。',
-    })
-  }
-
-  if (!process.env.TB_BROKER_URL) {
-    missing.push({
-      section: 'env',
-      key: 'TB_BROKER_URL',
-      desc: 'OAuth Server 地址（如 http://10.0.0.119:3001），用于 token 兑换/刷新',
     })
   }
 

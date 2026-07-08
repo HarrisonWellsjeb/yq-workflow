@@ -6,7 +6,9 @@
 
 - **pnpm workspace**（`pnpm@9.7.0`），Node ≥20，全包 ESM（`"type": "module"`）
 - `packages/teambition`、`packages/gitlab` — API 客户端库，无构建步骤（被 esbuild 直接引用源码）
-- `apps/yunqudev` — opencode 插件（plugin.ts + skill + scripts），`apps/webhook` — Fastify webhook 服务
+- `apps/yunqudev` — opencode 插件（plugin.ts + skill + scripts）
+- `apps/webhook` — Fastify webhook 服务（GitLab MR 合并 → Teambition 状态联动）
+- `apps/teambition-oauth-server` — Teambition + GitLab OAuth token 兑换/刷新服务（plugin 免登前置，持有 APP_SECRET 等机密）
 
 ## 关键命令
 
@@ -35,16 +37,11 @@
 
 ## 凭证配置
 
-- **开发机**：全局 `~/.yq-workflow/secrets.json` — 所有包共享。格式：
-  ```json
-  {
-    "teambition": { "APP_ID": "", "APP_SECRET": "", "ORG_ID": "", "OPERATOR_ID": "" },
-    "gitlab": { "TOKEN": "", "API_BASE": "http://10.0.0.110/api/v4" }
-  }
-  ```
-- **生产环境**：环境变量 `YQ_WORKFLOW_CONFIG=<路径>`（也兼容旧版 `GW_CONFIG`）。
-- **加载顺序**：环境变量 → `~/.yq-workflow/secrets.json`。
-- **本地覆盖**（已 gitignore）：`**/secrets.local.json`、`**/config.local.json`。
+凭证分两条路径（不同 app 用不同机制）：
+
+- **plugin（yunqudev）— OAuth 免登**：用户无需手写任何凭证文件。broker 地址与应用 ID 已硬编码进插件脚本。首次使用时调 `yunqudev_login` / `yunqudev_login_gitlab` 工具，自动打开浏览器完成 OAuth，写入 `~/.yq-workflow/user-token.json`（token 自动刷新）。
+- **webhook / oauth-server — 手动配置**：用 `~/.yq-workflow/secrets.json`（开发机共享）或环境变量 `YQ_WORKFLOW_CONFIG=<路径>`（生产，兼容旧版 `GW_CONFIG`）。webhook 需要 `teambition.{APP_ID,APP_SECRET,ORG_ID,OPERATOR_ID}` + `gitlab.{TOKEN,API_BASE,webhookSecret}`；oauth-server 需要 `TB_APP_ID/TB_APP_SECRET/GITLAB_APP_ID/GITLAB_APP_SECRET` 等环境变量（详见各 app README）。
+- **本地覆盖**（已 gitignore）：`**/secrets.local.json`、`**/config.local.json`（仅 webhook 路径有效）。
 
 ## 代码规范
 

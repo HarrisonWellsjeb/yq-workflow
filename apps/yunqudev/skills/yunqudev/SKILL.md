@@ -26,6 +26,7 @@ description: 根据 Teambition 任务推进完整开发流程——拉任务/切
 | `yunqudev_mark`          | 标记智能步完成                         | 状态 |
 | `yunqudev_merge_members` | 取 GitLab 可评审成员                   | 查询 |
 | `yunqudev_login`         | 登录 Teambition（SSO，首次使用）       | 登录 |
+| `yunqudev_login_gitlab`  | 登录 GitLab（OAuth，首次使用）         | 登录 |
 
 auto 步骤的工具**成功后自动标记 done**，无需手动 mark。
 
@@ -39,7 +40,7 @@ auto 步骤的工具**成功后自动标记 done**，无需手动 mark。
 
 ### 1 获取任务详情（auto）
 
-调 `yunqudev_fetch`。成功后 task.md 已生成。**失败 code=10** = 缺凭证 → 对话向用户索取，写入 `~/.yq-workflow/secrets.json`（结构见末尾），重试。
+调 `yunqudev_fetch`。成功后 task.md 已生成。**失败 code=10** = 未登录 → 调 `yunqudev_login` / `yunqudev_login_gitlab` 工具完成 OAuth（自动打开浏览器，写入 user-token.json），重试。
 
 ### 2 切换分支（auto）
 
@@ -80,7 +81,7 @@ auto 步骤的工具**成功后自动标记 done**，无需手动 mark。
 
 ## 错误处理
 
-- **fetch code=10**：缺凭证 → 对话索取写入 `~/.yq-workflow/secrets.json`，重试。
+- **fetch code=10**：未登录 → 调 `yunqudev_login` / `yunqudev_login_gitlab` 工具完成 OAuth，重试。
 - **branch code=2**：缺 sprintId 映射 → 问 originBranch 重试。
 - **commit/post 失败**：通常是缺前置数据（如未 git add、未选 assigneeId），查 progress.json 定位。
 - **留痕部分失败**：`yunqudev_post` 内部幂等可重跑补做。
@@ -104,17 +105,8 @@ auto 步骤的工具**成功后自动标记 done**，无需手动 mark。
 - 自动打开浏览器到 GitLab 授权页面
 - 用户授权后自动写入本地
 
-前提：环境变量 `TB_BROKER_URL` 已设（OAuth Server 地址）。
+两个登录工具都会自动打开浏览器，用户完成授权后写入 `~/.yq-workflow/user-token.json`。登录一次永久有效（token 自动刷新）。broker 地址已内置于插件脚本，用户无需任何配置。
 
 ## 终止
 
 所有步骤 done → 流程完成，向用户汇报分支 / commit / MR 情况。
-
-## 凭证文件结构（~/.yq-workflow/secrets.json）
-
-```json
-{
-  "teambition": { "APP_ID": "", "APP_SECRET": "", "ORG_ID": "", "OPERATOR_ID": "" },
-  "gitlab": { "API_BASE": "http://10.0.0.110/api/v4", "TOKEN": "" }
-}
-```
