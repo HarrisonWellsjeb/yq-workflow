@@ -1,7 +1,7 @@
 /**
- * yunqudev opencode 插件入口：注册 custom tools 包装 devFlow CLI。
+ * yunqudev opencode 插件入口：注册 custom tools 包装 devFlow CLI，并暴露 skill。
  * tools 是跨宿主约定的接口（yunqudev_*），skill 始终调这些工具名。
- * plugin.ts 用 import.meta.url 定位同包 scripts，scripts 随插件分发。
+ * plugin.ts 用 import.meta.url 定位同包 scripts 与 skills，scripts/skills 随插件分发。
  */
 import { type Plugin, tool } from '@opencode-ai/plugin'
 import { spawn } from 'node:child_process'
@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const SCRIPTS = join(__dirname, 'scripts')
+const SKILLS_DIR = join(__dirname, 'skills')
 
 /** spawn scripts/ 下 CLI，返回 {stdout, stderr, code}。 */
 function run(
@@ -37,6 +38,16 @@ function fmt(r: { stdout: string; stderr: string; code: number }): string {
 
 export const YunqudevPlugin: Plugin = async () => {
   return {
+    // 把插件包内的 skills/ 目录注册到 opencode skill 发现路径，
+    // 让用户说「开始任务 <tb-id>」时 AI 能加载 yunqudev skill。
+    config: async (config) => {
+      const c = config as { skills?: { paths?: string[] } }
+      c.skills = c.skills ?? {}
+      c.skills.paths = c.skills.paths ?? []
+      if (!c.skills.paths.includes(SKILLS_DIR)) {
+        c.skills.paths.push(SKILLS_DIR)
+      }
+    },
     tool: {
       yunqudev_init: tool({
         description:

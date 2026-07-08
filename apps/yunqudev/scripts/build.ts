@@ -99,8 +99,8 @@ if (target === 'opencode') {
     cpSync(join(ROOT, 'assets'), join(DIST, 'opencode', 'assets'), { recursive: true })
   }
 
-  // 3d. 拷贝 skill → .agents/skills/（跨宿主 agent-compatible 路径）
-  cpSync(join(ROOT, 'skills'), join(DIST, 'opencode', '.agents', 'skills'), { recursive: true })
+  // 3d. 拷贝 skill → skills/（plugin.ts 的 config hook 注册此路径到 opencode skill 发现）
+  cpSync(join(ROOT, 'skills'), join(DIST, 'opencode', 'skills'), { recursive: true })
 
   // 3e. 生成 package.json（带 version，便于产物仓库自描述版本 + publish 打 tag）
   const srcPkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as {
