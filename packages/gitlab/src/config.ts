@@ -17,15 +17,20 @@ export interface GitlabConfig {
 
 const DEFAULT_API_BASE = 'http://10.0.0.110/api/v4'
 
-const HOME_FILE = (): string => join(homedir(), '.yq-workflow', 'secrets.json')
+const HOME_DIR = (): string => join(homedir(), '.yq-workflow')
 const ENV_FILE = (): string | undefined => process.env.YQ_WORKFLOW_CONFIG || process.env.GW_CONFIG
 
 /**
- * 读取整份 secrets(三层:YQ_WORKFLOW_CONFIG/GW_CONFIG → ~/.yq-workflow/secrets.json)。
+ * 读取凭证(三层:YQ_WORKFLOW_CONFIG/GW_CONFIG → ~/.yq-workflow/user-token.json → ~/.yq-workflow/secrets.json)。
+ * user-token.json 优先(新格式，含 teambition/gitlab 段);回退 secrets.json(旧格式)。
  * 本包独立,内联读取逻辑(与 @yq-workflow/teambition 各自一份),仅提取 gitlab 段。
  */
 function readRaw(): Record<string, unknown> | null {
-  const candidates = [ENV_FILE(), HOME_FILE()].filter(Boolean) as string[]
+  const candidates = [
+    ENV_FILE(),
+    join(HOME_DIR(), 'user-token.json'),
+    join(HOME_DIR(), 'secrets.json'),
+  ].filter(Boolean) as string[]
   for (const f of candidates) {
     if (!existsSync(f)) continue
     try {
@@ -44,12 +49,12 @@ function secrets(): Record<string, unknown> {
   return cached ?? {}
 }
 
-/** 取 gitlab 凭证段(含可选 webhookSecret)。 */
+/** 取 gitlab 凭证段(兼容大小写:TOKEN/token、API_BASE/apiBase)。 */
 export function getGitlabCredentials(): GitlabCredentials {
   const gl = (secrets().gitlab ?? {}) as Record<string, unknown>
   return {
-    TOKEN: String(gl.TOKEN ?? ''),
-    API_BASE: gl.API_BASE ? String(gl.API_BASE) : undefined,
+    TOKEN: String(gl.TOKEN ?? gl.token ?? ''),
+    API_BASE: gl.API_BASE ? String(gl.API_BASE) : gl.apiBase ? String(gl.apiBase) : undefined,
     webhookSecret: gl.webhookSecret ? String(gl.webhookSecret) : undefined,
   }
 }
