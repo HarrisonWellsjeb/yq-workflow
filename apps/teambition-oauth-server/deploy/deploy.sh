@@ -96,7 +96,7 @@ echo ">> 导入镜像..."
 docker load < "$IMAGE_FILE"
 echo "✓ 镜像导入完成"
 
-# ── .env 文件（首次创建，后续更新 VERSION） ────────────────
+# ── .env 文件（首次创建，后续保留） ─────────────────────────
 FIRST_RUN=false
 if [[ ! -f .env ]]; then
   cat > .env <<'ENV'
@@ -104,19 +104,11 @@ TB_APP_ID=填入你的_APP_ID
 TB_APP_SECRET=填入你的_APP_SECRET
 TB_API_BASE=https://open.teambition.com/api
 PORT=3001
-VERSION=0.1.0
 ENV
   FIRST_RUN=true
   echo "✓ 已创建 .env"
 else
   echo "✓ .env 已存在，保留"
-fi
-
-# 更新 VERSION（已有则覆盖，没有则追加）
-if grep -q '^VERSION=' .env; then
-  sed -i "s/^VERSION=.*/VERSION=$VERSION/" .env
-else
-  echo "VERSION=$VERSION" >> .env
 fi
 
 # ── 首次部署：提示填配置 ────────────────────────────────────
@@ -132,9 +124,9 @@ if [[ "$FIRST_RUN" == "true" ]]; then
   exit 0
 fi
 
-# ── 启动 ────────────────────────────────────────────────────
+# ── 启动服务（VERSION 由脚本注入，不进 .env） ───────────────
 echo ">> 启动服务..."
-docker compose up -d
+VERSION="$VERSION" docker compose up -d
 sleep 2
 
 # ── 健康检查 ────────────────────────────────────────────────
