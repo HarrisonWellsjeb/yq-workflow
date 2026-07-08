@@ -11,7 +11,7 @@ export const getMergeRequest = async (
   projectId: string,
   mrIid: string | number,
 ): Promise<MergeRequestInfo> => {
-  const { API_BASE, TOKEN } = getGitlabConfig()
+  const { API_BASE, TOKEN } = await getGitlabConfig()
   const res = await fetch(`${API_BASE}/projects/${projectId}/merge_requests/${mrIid}`, {
     method: 'GET',
     headers: { Authorization: `Bearer ${TOKEN}` },

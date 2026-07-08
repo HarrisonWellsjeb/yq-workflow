@@ -17,7 +17,7 @@ export const createMergeRequest = async (
   projectId: string,
   payload: CreateMergeRequestPayload,
 ): Promise<unknown> => {
-  const { API_BASE, TOKEN } = getGitlabConfig()
+  const { API_BASE, TOKEN } = await getGitlabConfig()
   const res = await fetch(`${API_BASE}/projects/${projectId}/merge_requests`, {
     method: 'POST',
     headers: {

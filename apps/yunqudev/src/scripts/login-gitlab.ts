@@ -98,11 +98,20 @@ async function main(): Promise<void> {
     const text = await res.text()
     throw new Error(`换取 GitLab access_token 失败：${res.status} ${res.statusText} - ${text}`)
   }
-  const { accessToken } = (await res.json()) as { accessToken: string }
+  const { accessToken, refreshToken, expiresIn } = (await res.json()) as {
+    accessToken: string
+    refreshToken: string
+    expiresIn: number
+  }
 
   // 3. 合并写入本地（保留 teambition 段）
   const existing = readExisting()
-  existing.gitlab = { accessToken, apiBase: GITLAB_API_BASE }
+  existing.gitlab = {
+    accessToken,
+    refreshToken,
+    apiBase: GITLAB_API_BASE,
+    expireAt: Date.now() + expiresIn * 1000,
+  }
   const f = TOKEN_FILE()
   mkdirSync(dirname(f), { recursive: true })
   writeFileSync(f, JSON.stringify(existing, null, 2) + '\n', 'utf8')

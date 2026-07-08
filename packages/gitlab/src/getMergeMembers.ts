@@ -14,7 +14,7 @@ interface GitlabMemberRaw {
  * @param projectId GitLab 项目 ID
  */
 export const getMergeMembers = async (projectId: string): Promise<MergeMember[]> => {
-  const { API_BASE, TOKEN } = getGitlabConfig()
+  const { API_BASE, TOKEN } = await getGitlabConfig()
   const res = await fetch(`${API_BASE}/projects/${projectId}/members/all`, {
     method: 'GET',
     headers: { Authorization: `Bearer ${TOKEN}` },

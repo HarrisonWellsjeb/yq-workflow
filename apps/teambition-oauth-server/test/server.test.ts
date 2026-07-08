@@ -15,7 +15,12 @@ function mockDeps(overrides?: Partial<OauthDeps>): OauthDeps {
   return {
     getAppToken: async () => ({ appToken: 'mock-app-token', expire: 7200 }),
     exchangeUserId: async () => ({ userId: 'mock-user' }),
-    exchangeGitlabToken: async () => ({ accessToken: 'gl-access-token', tokenType: 'Bearer' }),
+    exchangeGitlabToken: async () => ({
+      accessToken: 'gl-access-token',
+      refreshToken: 'gl-refresh-token',
+      expiresIn: 7200,
+    }),
+    refreshGitlabToken: async () => ({ accessToken: 'gl-new-access', expiresIn: 7200 }),
     ...overrides,
   }
 }
@@ -84,7 +89,7 @@ test('GET /auth/appToken 失败返回 502', async () => {
   assert.match(res.json().error, /secret invalid/)
 })
 
-test('POST /auth/gitlab/exchange 成功返回 accessToken', async () => {
+test('POST /auth/gitlab/exchange 成功返回 accessToken + refreshToken', async () => {
   const app = buildServer(config, mockDeps())
   const res = await app.inject({
     method: 'POST',
@@ -93,7 +98,8 @@ test('POST /auth/gitlab/exchange 成功返回 accessToken', async () => {
   })
   assert.equal(res.statusCode, 200)
   assert.equal(res.json().accessToken, 'gl-access-token')
-  assert.equal(res.json().tokenType, 'Bearer')
+  assert.equal(res.json().refreshToken, 'gl-refresh-token')
+  assert.equal(res.json().expiresIn, 7200)
 })
 
 test('POST /auth/gitlab/exchange 缺 code 返回 400', async () => {
@@ -122,4 +128,25 @@ test('POST /auth/gitlab/exchange oauth 失败返回 502', async () => {
   })
   assert.equal(res.statusCode, 502)
   assert.match(res.json().error, /invalid code/)
+})
+
+test('POST /auth/gitlab/refresh 成功返回新 accessToken', async () => {
+  const app = buildServer(config, mockDeps())
+  const res = await app.inject({
+    method: 'POST',
+    url: '/auth/gitlab/refresh',
+    payload: { refreshToken: 'gl-refresh', redirectUri: 'http://127.0.0.1:8765/callback' },
+  })
+  assert.equal(res.statusCode, 200)
+  assert.equal(res.json().accessToken, 'gl-new-access')
+})
+
+test('POST /auth/gitlab/refresh 缺 refreshToken 返回 400', async () => {
+  const app = buildServer(config, mockDeps())
+  const res = await app.inject({
+    method: 'POST',
+    url: '/auth/gitlab/refresh',
+    payload: { redirectUri: 'http://127.0.0.1:8765/callback' },
+  })
+  assert.equal(res.statusCode, 400)
 })

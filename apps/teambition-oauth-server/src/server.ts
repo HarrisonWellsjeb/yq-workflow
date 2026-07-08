@@ -9,16 +9,17 @@ export interface OauthDeps {
   getAppToken: typeof getAppToken
   exchangeUserId: typeof exchangeUserId
   exchangeGitlabToken: typeof exchangeGitlabToken
+  refreshGitlabToken: typeof refreshGitlabToken
 }
 
-/** 用 code 换 GitLab access_token（POST /oauth/token, standard OAuth2）。 */
+/** 用 code 换 GitLab access_token + refresh_token（POST /oauth/token, standard OAuth2）。 */
 export async function exchangeGitlabToken(
   appId: string,
   appSecret: string,
   code: string,
   redirectUri: string,
   apiBase: string,
-): Promise<{ accessToken: string; tokenType: string }> {
+): Promise<{ accessToken: string; refreshToken: string; expiresIn: number }> {
   const params = new URLSearchParams({
     client_id: appId,
     client_secret: appSecret,
@@ -35,12 +36,54 @@ export async function exchangeGitlabToken(
     const text = await res.text()
     throw new Error(`换取 GitLab access_token 失败：${res.status} ${res.statusText} - ${text}`)
   }
-  const data = (await res.json()) as { access_token?: string; token_type?: string }
+  const data = (await res.json()) as {
+    access_token?: string
+    refresh_token?: string
+    expires_in?: number
+  }
   if (!data.access_token) throw new Error('换取 GitLab access_token 失败：响应缺少 access_token')
-  return { accessToken: data.access_token, tokenType: data.token_type ?? 'Bearer' }
+  return {
+    accessToken: data.access_token,
+    refreshToken: data.refresh_token ?? '',
+    expiresIn: data.expires_in ?? 7200,
+  }
 }
 
-const defaultDeps: OauthDeps = { getAppToken, exchangeUserId, exchangeGitlabToken }
+/** 用 refresh_token 刷新 GitLab access_token（POST /oauth/token, grant_type=refresh_token）。 */
+export async function refreshGitlabToken(
+  appId: string,
+  appSecret: string,
+  refreshToken: string,
+  redirectUri: string,
+  apiBase: string,
+): Promise<{ accessToken: string; expiresIn: number }> {
+  const params = new URLSearchParams({
+    client_id: appId,
+    client_secret: appSecret,
+    refresh_token: refreshToken,
+    grant_type: 'refresh_token',
+    redirect_uri: redirectUri,
+  })
+  const res = await fetch(`${apiBase}/oauth/token`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: params.toString(),
+  })
+  if (!res.ok) {
+    const text = await res.text()
+    throw new Error(`刷新 GitLab access_token 失败：${res.status} ${res.statusText} - ${text}`)
+  }
+  const data = (await res.json()) as { access_token?: string; expires_in?: number }
+  if (!data.access_token) throw new Error('刷新 GitLab access_token 失败：响应缺少 access_token')
+  return { accessToken: data.access_token, expiresIn: data.expires_in ?? 7200 }
+}
+
+const defaultDeps: OauthDeps = {
+  getAppToken,
+  exchangeUserId,
+  exchangeGitlabToken,
+  refreshGitlabToken,
+}
 
 /**
  * 构建 Fastify 实例（便于测试注入依赖）。
@@ -78,7 +121,7 @@ export const buildServer = (
     }
   })
 
-  /** POST /auth/gitlab/exchange — code 换 GitLab access_token。 */
+  /** POST /auth/gitlab/exchange — code 换 GitLab access_token + refresh_token。 */
   app.post('/auth/gitlab/exchange', async (req, reply) => {
     const { code, redirectUri } = req.body as { code?: string; redirectUri?: string }
     if (!code) return reply.code(400).send({ error: '缺少 code' })
@@ -93,6 +136,33 @@ export const buildServer = (
         config.gitlab.appId,
         config.gitlab.appSecret,
         code,
+        redirectUri,
+        config.gitlab.apiBase,
+      )
+      return result
+    } catch (err) {
+      return reply.code(502).send({ error: (err as Error).message })
+    }
+  })
+
+  /** POST /auth/gitlab/refresh — refresh_token 刷新 GitLab access_token。 */
+  app.post('/auth/gitlab/refresh', async (req, reply) => {
+    const { refreshToken, redirectUri } = req.body as {
+      refreshToken?: string
+      redirectUri?: string
+    }
+    if (!refreshToken) return reply.code(400).send({ error: '缺少 refreshToken' })
+    if (!redirectUri) return reply.code(400).send({ error: '缺少 redirectUri' })
+    if (!config.gitlab.appId || !config.gitlab.appSecret) {
+      return reply
+        .code(500)
+        .send({ error: 'GitLab OAuth 未配置（GITLAB_APP_ID/GITLAB_APP_SECRET）' })
+    }
+    try {
+      const result = await deps.refreshGitlabToken(
+        config.gitlab.appId,
+        config.gitlab.appSecret,
+        refreshToken,
         redirectUri,
         config.gitlab.apiBase,
       )

@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 
@@ -59,13 +59,67 @@ export function getGitlabCredentials(): GitlabCredentials {
   }
 }
 
-/** 取 gitlab client 配置(API_BASE 可被凭证覆盖,缺省回退内网默认;TOKEN)。 */
-export function getGitlabConfig(): GitlabConfig {
-  const gl = getGitlabCredentials()
-  return {
-    API_BASE: gl.API_BASE || DEFAULT_API_BASE,
-    TOKEN: gl.TOKEN,
+const REFRESH_LEAD_MS = 60 * 1000
+
+/**
+ * 取 gitlab client 配置。
+ * user-token.json 有 refreshToken 且过期时，自动经 broker 刷新并更新本地文件。
+ * 无 refreshToken（旧 secrets.json 模式）直接返回，不刷新。
+ */
+export async function getGitlabConfig(): Promise<GitlabConfig> {
+  const raw = secrets()
+  const gl = (raw.gitlab ?? {}) as Record<string, unknown>
+  const accessToken = String(gl.TOKEN ?? gl.token ?? gl.accessToken ?? '')
+  const apiBase = gl.API_BASE
+    ? String(gl.API_BASE)
+    : gl.apiBase
+      ? String(gl.apiBase)
+      : DEFAULT_API_BASE
+
+  const refreshToken = gl.refreshToken ? String(gl.refreshToken) : ''
+  const expireAt = gl.expireAt ? Number(gl.expireAt) : 0
+  const brokerUrl = raw.brokerUrl ? String(raw.brokerUrl) : ''
+
+  // 有 refreshToken 且过期 → 经 broker 刷新
+  if (refreshToken && expireAt && Date.now() >= expireAt - REFRESH_LEAD_MS) {
+    if (!brokerUrl) {
+      return { API_BASE: apiBase, TOKEN: accessToken }
+    }
+    try {
+      const res = await fetch(`${brokerUrl}/auth/gitlab/refresh`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          refreshToken,
+          redirectUri: 'http://127.0.0.1:8765/callback',
+        }),
+      })
+      if (res.ok) {
+        const data = (await res.json()) as { accessToken?: string; expiresIn?: number }
+        if (data.accessToken) {
+          // 更新本地文件
+          const updated = {
+            ...raw,
+            gitlab: {
+              ...gl,
+              accessToken: data.accessToken,
+              expireAt: Date.now() + (data.expiresIn ?? 7200) * 1000,
+            },
+          }
+          cached = updated
+          const f = join(homedir(), '.yq-workflow', 'user-token.json')
+          if (existsSync(f)) {
+            writeFileSync(f, JSON.stringify(updated, null, 2) + '\n', 'utf8')
+          }
+          return { API_BASE: apiBase, TOKEN: data.accessToken }
+        }
+      }
+    } catch {
+      // 刷新失败，用旧 token（可能已过期，API 调用会报错）
+    }
   }
+
+  return { API_BASE: apiBase, TOKEN: accessToken }
 }
 
 /** 重置缓存(测试间隔离用)。 */
