@@ -5,8 +5,7 @@ node_modules
 *.tsbuildinfo
 
 # yunqudev 运行时态(不入库)
-apps/yunqudev/dist/workflow
-apps/yunqudev/dist/cache
+apps/yunqudev/dist
 
 # 项目级 yunqudev 运行态(各项目自生,不入库)
 .yunqudev/
@@ -26,8 +25,6 @@ apps/teambition-oauth-server/dist
 
 # webhook Docker 镜像产物(部署时导出,不入库)
 apps/webhook/*.tar.gz
-
-# 注意:apps/yunqudev/dist 是零 install 分发产物,【需要】入库,故不在此忽略
 
 # misc
 *.log

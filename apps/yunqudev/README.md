@@ -13,7 +13,7 @@ yunqu 研发 agent 插件（opencode）：集成 Teambition 任务管理与 GitL
 
 ## 安装
 
-dist 入库（零安装分发），用 git URL 模式安装。用户有两种方式：
+用户通过独立插件仓库 `dev-plugin.git` 安装（由 `pnpm publish:plugin` 发布）。两种方式：
 
 **自动安装（推荐）**——在 opencode 会话粘贴：
 
@@ -55,7 +55,7 @@ opencode 读取 INSTALL.md，自动写入 plugin 配置 + 引导配置凭证。
 
 - `pnpm build` — esbuild 打包 scripts + `--target opencode` 产物到 `dist/`。
 - `pnpm test` — 跑 `src/utils/*.test.ts`。
-- `pnpm verify` — **发版前必跑**：build + git diff 校验 dist 未过期 + typecheck + test。
+- `pnpm verify` — **发版前必跑**：build + typecheck + test。
 - `pnpm publish:plugin`（根目录）— 把 `dist/opencode/` 推到独立插件仓库 `dev-plugin.git`（用户安装源）。
 
-流程：改源码 → `pnpm build` → 一起提交源码与 `dist/` → `pnpm publish:plugin` 发布到插件仓库。
+流程：改源码 → `pnpm build` → `pnpm publish:plugin` 发布到插件仓库（源码仓库不入库 `dist/`）。
