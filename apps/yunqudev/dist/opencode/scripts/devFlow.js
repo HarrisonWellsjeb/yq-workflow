@@ -17310,14 +17310,14 @@ var require_turndown_cjs = __commonJS({
         } else if (node.nodeType === 1) {
           replacement = replacementForNode.call(self, node);
         }
-        return join8(output, replacement);
+        return join7(output, replacement);
       }, "");
     }
     function postProcess(output) {
       var self = this;
       this.rules.forEach(function(rule) {
         if (typeof rule.append === "function") {
-          output = join8(output, rule.append(self.options));
+          output = join7(output, rule.append(self.options));
         }
       });
       return output.replace(/^[\t\r\n]+/, "").replace(/[\t\r\n\s]+$/, "");
@@ -17329,7 +17329,7 @@ var require_turndown_cjs = __commonJS({
       if (whitespace2.leading || whitespace2.trailing) content = content.trim();
       return whitespace2.leading + rule.replacement(content, node, this.options) + whitespace2.trailing;
     }
-    function join8(output, replacement) {
+    function join7(output, replacement) {
       var s1 = trimTrailingNewlines(output);
       var s2 = trimLeadingNewlines(replacement);
       var nls = Math.max(output.length - s1.length, replacement.length - s2.length);
@@ -19443,8 +19443,8 @@ var require_canvas = __commonJS({
 
 // src/scripts/devFlow.ts
 import { spawnSync } from "node:child_process";
-import { existsSync as existsSync8, readFileSync as readFileSync6 } from "node:fs";
-import { dirname as dirname3, join as join7 } from "node:path";
+import { existsSync as existsSync7, readFileSync as readFileSync6 } from "node:fs";
+import { dirname as dirname4, join as join6 } from "node:path";
 import { fileURLToPath as fileURLToPath2 } from "node:url";
 
 // src/utils/projectRoot.ts
@@ -19533,23 +19533,88 @@ function findNextActive(progress) {
 
 // src/scripts/checkConfig.ts
 import { pathToFileURL } from "node:url";
-import { existsSync as existsSync6 } from "node:fs";
-import { homedir as homedir4 } from "node:os";
-import { join as join6 } from "node:path";
-
-// ../../packages/teambition/src/config.ts
 import { existsSync as existsSync3, readFileSync as readFileSync2 } from "node:fs";
 import { homedir } from "node:os";
 import { join as join3 } from "node:path";
+function readTokenFile() {
+  const f = join3(homedir(), ".yq-workflow", "user-token.json");
+  if (!existsSync3(f)) return null;
+  try {
+    return JSON.parse(readFileSync2(f, "utf8"));
+  } catch {
+    return null;
+  }
+}
+function evaluateConfig() {
+  const missing = [];
+  const token = readTokenFile();
+  if (!token?.teambition || !token.teambition.userId) {
+    missing.push({
+      section: "teambition",
+      key: "user-token",
+      desc: "\u672A\u767B\u5F55 Teambition\u3002\u8BF7\u8C03 yunqudev_login \u5DE5\u5177\u767B\u5F55\u3002"
+    });
+  }
+  if (!token?.gitlab || !token.gitlab.accessToken) {
+    missing.push({
+      section: "gitlab",
+      key: "accessToken",
+      desc: "\u672A\u767B\u5F55 GitLab\u3002\u8BF7\u8C03 yunqudev_login_gitlab \u5DE5\u5177\u767B\u5F55\u3002"
+    });
+  }
+  if (!process.env.TB_BROKER_URL) {
+    missing.push({
+      section: "env",
+      key: "TB_BROKER_URL",
+      desc: "OAuth Server \u5730\u5740\uFF08\u5982 http://10.0.0.119:3001\uFF09\uFF0C\u7528\u4E8E token \u5151\u6362/\u5237\u65B0"
+    });
+  }
+  return { ready: missing.length === 0, missing };
+}
+function buildGuidance(result) {
+  if (result.ready) return null;
+  if (result.missing.length === 0) return null;
+  const list = result.missing.map((f) => `- ${f.section}.${f.key}\uFF08${f.desc}\uFF09`).join("\n");
+  return `\u63D2\u4EF6\u672C\u5730\u51ED\u8BC1\u5C1A\u672A\u914D\u7F6E\u5B8C\u6574\uFF0C\u7F3A\u5931\u9879\uFF1A
+${list}
+
+\u8BF7\u8C03\u5BF9\u5E94\u7684\u767B\u5F55\u5DE5\u5177\u5B8C\u6210\u8BA4\u8BC1\uFF08\u4F1A\u81EA\u52A8\u6253\u5F00\u6D4F\u89C8\u5668\uFF09\u3002`;
+}
+function manualMode() {
+  const { missing } = evaluateConfig();
+  if (missing.length === 0) {
+    console.log("\u2713 \u672C\u5730\u51ED\u8BC1\u914D\u7F6E\u9F50\u5168");
+    return;
+  }
+  console.log("\u4EE5\u4E0B\u51ED\u8BC1\u5C1A\u672A\u914D\u7F6E\uFF1A");
+  for (const f of missing) {
+    console.log(`  - ${f.section}.${f.key}\uFF1A${f.desc}`);
+  }
+}
+var entry = process.argv[1];
+var isMain = typeof entry === "string" && import.meta.url === pathToFileURL(entry).href;
+if (isMain) {
+  manualMode();
+}
+
+// src/scripts/genTbTaskMd.ts
+import { readFileSync as readFileSync5, writeFileSync as writeFileSync3, existsSync as existsSync6, mkdirSync as mkdirSync3 } from "node:fs";
+import { resolve as resolve2 } from "node:path";
+import { fileURLToPath } from "node:url";
+
+// ../../packages/teambition/src/config.ts
+import { existsSync as existsSync4, readFileSync as readFileSync3 } from "node:fs";
+import { homedir as homedir2 } from "node:os";
+import { join as join4 } from "node:path";
 var API_BASE = "https://open.teambition.com/api";
-var HOME_FILE = () => join3(homedir(), ".yq-workflow", "secrets.json");
+var HOME_FILE = () => join4(homedir2(), ".yq-workflow", "secrets.json");
 var ENV_FILE = () => process.env.YQ_WORKFLOW_CONFIG || process.env.GW_CONFIG;
 function readRaw() {
   const candidates = [ENV_FILE(), HOME_FILE()].filter(Boolean);
   for (const f of candidates) {
-    if (!existsSync3(f)) continue;
+    if (!existsSync4(f)) continue;
     try {
-      const raw = JSON.parse(readFileSync2(f, "utf8"));
+      const raw = JSON.parse(readFileSync3(f, "utf8"));
       if (raw && typeof raw === "object") return raw;
     } catch {
       continue;
@@ -19599,21 +19664,22 @@ var getAppToken = async () => {
 };
 
 // ../../packages/teambition/src/userToken.ts
-import { existsSync as existsSync4, readFileSync as readFileSync3, writeFileSync as writeFileSync2, chmodSync } from "node:fs";
-import { homedir as homedir2 } from "node:os";
-import { join as join4 } from "node:path";
-var TOKEN_FILE = () => join4(homedir2(), ".yq-workflow", "user-token.json");
+import { existsSync as existsSync5, readFileSync as readFileSync4, writeFileSync as writeFileSync2, chmodSync, mkdirSync as mkdirSync2 } from "node:fs";
+import { homedir as homedir3 } from "node:os";
+import { join as join5, dirname as dirname3 } from "node:path";
+var TOKEN_FILE = () => join5(homedir3(), ".yq-workflow", "user-token.json");
 function getUserToken() {
   const f = TOKEN_FILE();
-  if (!existsSync4(f)) return null;
+  if (!existsSync5(f)) return null;
   try {
-    return JSON.parse(readFileSync3(f, "utf8"));
+    return JSON.parse(readFileSync4(f, "utf8"));
   } catch {
     return null;
   }
 }
 function saveUserToken(token) {
   const f = TOKEN_FILE();
+  mkdirSync2(dirname3(f), { recursive: true });
   writeFileSync2(f, JSON.stringify(token, null, 2) + "\n", "utf8");
   try {
     chmodSync(f, 384);
@@ -19631,26 +19697,25 @@ var getToken = async () => {
     );
   }
   const now = Date.now();
-  if (now < token.expireAt - REFRESH_LEAD_MS) {
-    return token.accessToken;
+  if (now < token.teambition.appTokenExpireAt - REFRESH_LEAD_MS) {
+    return token.teambition.appToken;
   }
-  const res = await fetch(`${token.brokerUrl}/auth/refresh`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ refreshToken: token.refreshToken })
-  });
+  const res = await fetch(`${token.brokerUrl}/auth/appToken`);
   if (!res.ok) {
     const text = await res.text();
-    throw new Error(`\u5237\u65B0 userAccessToken \u5931\u8D25\uFF1A${res.status} ${res.statusText} - ${text}`);
+    throw new Error(`\u83B7\u53D6 appToken \u5931\u8D25\uFF1A${res.status} ${res.statusText} - ${text}`);
   }
   const data = await res.json();
-  if (!data.accessToken) throw new Error("\u5237\u65B0 userAccessToken \u5931\u8D25\uFF1A\u54CD\u5E94\u7F3A\u5C11 accessToken");
+  if (!data.appToken) throw new Error("\u83B7\u53D6 appToken \u5931\u8D25\uFF1A\u54CD\u5E94\u7F3A\u5C11 appToken");
   saveUserToken({
     ...token,
-    accessToken: data.accessToken,
-    expireAt: Date.now() + (data.expiresIn ?? 86400) * 1e3
+    teambition: {
+      ...token.teambition,
+      appToken: data.appToken,
+      appTokenExpireAt: Date.now() + (data.expire ?? 7200) * 1e3
+    }
   });
-  return data.accessToken;
+  return data.appToken;
 };
 
 // ../../packages/teambition/src/request.ts
@@ -19666,9 +19731,11 @@ var request = async (path, options = {}) => {
   };
   const userToken = getUserToken();
   if (userToken) {
-    const accessToken = await getToken();
-    reqHeaders.Authorization = `Bearer ${accessToken}`;
-    const opId = operatorId || userToken.userId;
+    const appToken = await getToken();
+    reqHeaders.Authorization = `Bearer ${appToken}`;
+    reqHeaders["X-Tenant-Id"] = userToken.teambition.orgId;
+    reqHeaders["X-Tenant-Type"] = "organization";
+    const opId = operatorId || userToken.teambition.userId;
     if (opId) reqHeaders["x-operator-id"] = opId;
   } else {
     const now = Date.now();
@@ -19711,129 +19778,6 @@ var getRtfRender = async (taskId, rtfField) => {
 };
 var getDefectReason = (taskId) => getRtfRender(taskId, `cf:${DEFECT_REASON_CFID}`);
 var getTaskNote = (taskId) => getRtfRender(taskId, "note");
-
-// ../../packages/gitlab/src/config.ts
-import { existsSync as existsSync5, readFileSync as readFileSync4 } from "node:fs";
-import { homedir as homedir3 } from "node:os";
-import { join as join5 } from "node:path";
-var DEFAULT_API_BASE = "http://10.0.0.110/api/v4";
-var HOME_FILE2 = () => join5(homedir3(), ".yq-workflow", "secrets.json");
-var ENV_FILE2 = () => process.env.YQ_WORKFLOW_CONFIG || process.env.GW_CONFIG;
-function readRaw2() {
-  const candidates = [ENV_FILE2(), HOME_FILE2()].filter(Boolean);
-  for (const f of candidates) {
-    if (!existsSync5(f)) continue;
-    try {
-      const raw = JSON.parse(readFileSync4(f, "utf8"));
-      if (raw && typeof raw === "object") return raw;
-    } catch {
-      continue;
-    }
-  }
-  return null;
-}
-var cached2;
-function secrets2() {
-  if (cached2 === void 0) cached2 = readRaw2();
-  return cached2 ?? {};
-}
-function getGitlabCredentials() {
-  const gl = secrets2().gitlab ?? {};
-  return {
-    TOKEN: String(gl.TOKEN ?? ""),
-    API_BASE: gl.API_BASE ? String(gl.API_BASE) : void 0,
-    webhookSecret: gl.webhookSecret ? String(gl.webhookSecret) : void 0
-  };
-}
-function getGitlabConfig() {
-  const gl = getGitlabCredentials();
-  return {
-    API_BASE: gl.API_BASE || DEFAULT_API_BASE,
-    TOKEN: gl.TOKEN
-  };
-}
-
-// ../../packages/gitlab/src/mergeMembersCache.ts
-var DEFAULT_TTL_MS = 7 * 24 * 60 * 60 * 1e3;
-
-// src/scripts/checkConfig.ts
-var SECRETS_FILE = "~/.yq-workflow/secrets.json";
-var REQUIRED = [
-  { section: "teambition", key: "APP_ID", desc: "Teambition \u5F00\u653E\u5E73\u53F0 \u5E94\u7528 ID\uFF08appId\uFF09" },
-  {
-    section: "teambition",
-    key: "APP_SECRET",
-    desc: "Teambition \u5F00\u653E\u5E73\u53F0 \u5E94\u7528\u5BC6\u94A5\uFF08appSecret\uFF0C\u673A\u5BC6\uFF09"
-  },
-  { section: "teambition", key: "ORG_ID", desc: "Teambition \u7EC4\u7EC7 ID\uFF08orgId\uFF09" },
-  { section: "teambition", key: "OPERATOR_ID", desc: "\u9ED8\u8BA4\u64CD\u4F5C\u8005\uFF08\u5F53\u524D\u7528\u6237\uFF09\u8D26\u53F7 ID" },
-  { section: "gitlab", key: "TOKEN", desc: "GitLab \u4E2A\u4EBA\u8BBF\u95EE\u4EE4\u724C\uFF08Personal Access Token\uFF09" }
-];
-function findMissing(secrets3) {
-  return REQUIRED.filter((f) => f.section !== "env" && !(secrets3[f.section] || {})[f.key]);
-}
-function evaluateConfig() {
-  const missing = [];
-  const tokenFile = join6(homedir4(), ".yq-workflow", "user-token.json");
-  if (!existsSync6(tokenFile)) {
-    missing.push({
-      section: "teambition",
-      key: "user-token",
-      desc: "\u672A\u767B\u5F55 Teambition\uFF08~/.yq-workflow/user-token.json \u4E0D\u5B58\u5728\uFF09\u3002\u8BF7\u5728 opencode \u4E2D\u8C03 yunqudev_login \u5DE5\u5177\u767B\u5F55\u3002"
-    });
-  }
-  if (!process.env.TB_BROKER_URL) {
-    missing.push({
-      section: "env",
-      key: "TB_BROKER_URL",
-      desc: "OAuth Server \u5730\u5740\uFF08\u5982 http://10.0.0.5:3001\uFF09\uFF0C\u7528\u4E8E Teambition token \u5151\u6362/\u5237\u65B0"
-    });
-  }
-  const secrets3 = {
-    teambition: getTeambitionCredentials(),
-    gitlab: getGitlabConfig()
-  };
-  const gitlabMissing = findMissing(secrets3).filter((f) => f.section === "gitlab");
-  missing.push(...gitlabMissing);
-  return { ready: missing.length === 0, missing };
-}
-function buildGuidance(result) {
-  if (result.ready) return null;
-  if (result.missing.length === 0) return null;
-  const list = result.missing.map((f) => `- ${f.section}.${f.key}\uFF08${f.desc}\uFF09`).join("\n");
-  return `\u63D2\u4EF6\u672C\u5730\u51ED\u8BC1\u5C1A\u672A\u914D\u7F6E\u5B8C\u6574\uFF0C\u7F3A\u5931\u9879\uFF1A
-${list}
-
-\u8BF7\u7528\u5BF9\u8BDD\u65B9\u5F0F\u9010\u9879\u8BE2\u95EE\u7528\u6237\u63D0\u4F9B\u4E0A\u8FF0\u51ED\u8BC1\uFF08\u8BF4\u660E\u6BCF\u9879\u7528\u9014\uFF09\uFF0C\u6536\u96C6\u9F50\u540E\u5199\u5165\uFF1A
-${SECRETS_FILE}
-\u7ED3\u6784\u793A\u4F8B\uFF1A
-{
-  "teambition": { "APP_ID": "", "APP_SECRET": "", "ORG_ID": "", "OPERATOR_ID": "" },
-  "gitlab": { "API_BASE": "http://10.0.0.110/api/v4", "TOKEN": "" }
-}
-\uFF08\u8BE5\u6587\u4EF6\u4F4D\u4E8E\u7528\u6237\u4E3B\u76EE\u5F55\uFF0C\u4EC5\u5B58\u672C\u5730\u3002\uFF09\u586B\u5199\u5B8C\u6210\u540E\u6B64\u63D0\u793A\u4E0D\u518D\u51FA\u73B0\u3002`;
-}
-function manualMode() {
-  const { missing } = evaluateConfig();
-  if (missing.length === 0) {
-    console.log("\u2713 \u672C\u5730\u51ED\u8BC1\u914D\u7F6E\u9F50\u5168");
-    return;
-  }
-  console.log(`\u4EE5\u4E0B\u51ED\u8BC1\u5C1A\u672A\u914D\u7F6E\uFF08\u7F16\u8F91 ${SECRETS_FILE}\uFF09\uFF1A`);
-  for (const f of missing) {
-    console.log(`  - ${f.section}.${f.key}\uFF1A${f.desc}`);
-  }
-}
-var entry = process.argv[1];
-var isMain = typeof entry === "string" && import.meta.url === pathToFileURL(entry).href;
-if (isMain) {
-  manualMode();
-}
-
-// src/scripts/genTbTaskMd.ts
-import { readFileSync as readFileSync5, writeFileSync as writeFileSync3, existsSync as existsSync7, mkdirSync as mkdirSync2 } from "node:fs";
-import { resolve as resolve2 } from "node:path";
-import { fileURLToPath } from "node:url";
 
 // src/utils/rtfToMarkdown.ts
 var import_turndown = __toESM(require_turndown_cjs(), 1);
@@ -29154,7 +29098,7 @@ var parseArgs = (argv) => {
 };
 var downloadImages = async (dir, images) => {
   if (!images.length) return;
-  mkdirSync2(dir, { recursive: true });
+  mkdirSync3(dir, { recursive: true });
   await Promise.all(
     images.map(async (img) => {
       try {
@@ -29181,7 +29125,7 @@ var renderNoteMarkdown = async (task, dir) => {
 var generateMd = async (shortId) => {
   const taskDir = resolve2(workflowRoot, shortId);
   const jsonPath = resolve2(taskDir, "task.json");
-  if (!existsSync7(jsonPath)) {
+  if (!existsSync6(jsonPath)) {
     throw new Error(`\u6E90\u6570\u636E\u4E0D\u5B58\u5728\uFF1A${jsonPath}\uFF08\u8BF7\u5148\u83B7\u53D6\u4EFB\u52A1\uFF09`);
   }
   const task = JSON.parse(readFileSync5(jsonPath, "utf8"));
@@ -29263,7 +29207,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
 }
 
 // src/scripts/devFlow.ts
-var __dirname = dirname3(fileURLToPath2(import.meta.url));
+var __dirname = dirname4(fileURLToPath2(import.meta.url));
 var EXIT_OK = 0;
 var EXIT_NO_MAPPING = 2;
 var EXIT_CONFIG = 10;
@@ -29289,7 +29233,7 @@ function parseArgs2(argv, booleans = [], arrays = []) {
   return { positional, flags };
 }
 function runScript(name, extra) {
-  const res = spawnSync("node", [join7(__dirname, name), ...extra], { stdio: "inherit" });
+  const res = spawnSync("node", [join6(__dirname, name), ...extra], { stdio: "inherit" });
   return res.status ?? EXIT_ERR;
 }
 function finalize(tbId, step, code) {
@@ -29303,7 +29247,7 @@ async function initCmd(id) {
   if (!readProgress(wf, id)) {
     initProgress(wf, id);
   }
-  console.log(JSON.stringify({ ok: true, path: join7(wf, id, "progress.json") }));
+  console.log(JSON.stringify({ ok: true, path: join6(wf, id, "progress.json") }));
   return EXIT_OK;
 }
 function nextCmd(id) {
@@ -29362,7 +29306,7 @@ async function branchCmd(id, flags) {
   const wf = resolveWorkflowRoot();
   let branch = "";
   try {
-    const meta = JSON.parse(readFileSync6(join7(wf, id, "branch.json"), "utf8"));
+    const meta = JSON.parse(readFileSync6(join6(wf, id, "branch.json"), "utf8"));
     branch = meta.branch ?? "";
   } catch {
   }
@@ -29432,9 +29376,21 @@ async function main() {
       code = postCmd(id, flags);
       break;
     case "login": {
-      const loginScript = join7(__dirname, "login.js");
-      if (!existsSync8(loginScript)) {
+      const loginScript = join6(__dirname, "login.js");
+      if (!existsSync7(loginScript)) {
         process.stderr.write(`[devFlow login] login.js \u4E0D\u5B58\u5728\uFF1A${loginScript}
+`);
+        code = EXIT_ERR;
+      } else {
+        const r = spawnSync("node", [loginScript], { stdio: "inherit", env: process.env });
+        code = r.status ?? EXIT_ERR;
+      }
+      break;
+    }
+    case "login-gitlab": {
+      const loginScript = join6(__dirname, "login-gitlab.js");
+      if (!existsSync7(loginScript)) {
+        process.stderr.write(`[devFlow login-gitlab] login-gitlab.js \u4E0D\u5B58\u5728\uFF1A${loginScript}
 `);
         code = EXIT_ERR;
       } else {

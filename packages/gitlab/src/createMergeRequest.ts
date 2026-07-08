@@ -9,7 +9,8 @@ export interface CreateMergeRequestPayload {
 }
 
 /**
- * 创建指定项目的 Merge Request（squash 固定为 true，按约定不在调用方暴露）。
+ * 创建指定项目的 Merge Request（squash 与 remove_source_branch 固定为 true，按约定不在调用方暴露）。
+ * 合并后自动删除源分支，避免远程残留无用分支。
  * @param projectId GitLab 项目 ID
  * @param payload MR 参数
  */
@@ -24,7 +25,7 @@ export const createMergeRequest = async (
       Authorization: `Bearer ${TOKEN}`,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ ...payload, squash: true }),
+    body: JSON.stringify({ ...payload, squash: true, remove_source_branch: true }),
   })
 
   if (!res.ok) {

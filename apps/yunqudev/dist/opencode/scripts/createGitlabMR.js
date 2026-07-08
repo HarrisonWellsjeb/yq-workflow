@@ -4,14 +4,18 @@ import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 
 // ../../packages/gitlab/src/config.ts
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 var DEFAULT_API_BASE = "http://10.0.0.110/api/v4";
-var HOME_FILE = () => join(homedir(), ".yq-workflow", "secrets.json");
+var HOME_DIR = () => join(homedir(), ".yq-workflow");
 var ENV_FILE = () => process.env.YQ_WORKFLOW_CONFIG || process.env.GW_CONFIG;
 function readRaw() {
-  const candidates = [ENV_FILE(), HOME_FILE()].filter(Boolean);
+  const candidates = [
+    ENV_FILE(),
+    join(HOME_DIR(), "user-token.json"),
+    join(HOME_DIR(), "secrets.json")
+  ].filter(Boolean);
   for (const f of candidates) {
     if (!existsSync(f)) continue;
     try {
@@ -28,32 +32,63 @@ function secrets() {
   if (cached === void 0) cached = readRaw();
   return cached ?? {};
 }
-function getGitlabCredentials() {
-  const gl = secrets().gitlab ?? {};
-  return {
-    TOKEN: String(gl.TOKEN ?? ""),
-    API_BASE: gl.API_BASE ? String(gl.API_BASE) : void 0,
-    webhookSecret: gl.webhookSecret ? String(gl.webhookSecret) : void 0
-  };
-}
-function getGitlabConfig() {
-  const gl = getGitlabCredentials();
-  return {
-    API_BASE: gl.API_BASE || DEFAULT_API_BASE,
-    TOKEN: gl.TOKEN
-  };
+var REFRESH_LEAD_MS = 60 * 1e3;
+async function getGitlabConfig() {
+  const raw = secrets();
+  const gl = raw.gitlab ?? {};
+  const accessToken = String(gl.TOKEN ?? gl.token ?? gl.accessToken ?? "");
+  const apiBase = gl.API_BASE ? String(gl.API_BASE) : gl.apiBase ? String(gl.apiBase) : DEFAULT_API_BASE;
+  const refreshToken = gl.refreshToken ? String(gl.refreshToken) : "";
+  const expireAt = gl.expireAt ? Number(gl.expireAt) : 0;
+  const brokerUrl = raw.brokerUrl ? String(raw.brokerUrl) : "";
+  if (refreshToken && expireAt && Date.now() >= expireAt - REFRESH_LEAD_MS) {
+    if (!brokerUrl) {
+      return { API_BASE: apiBase, TOKEN: accessToken };
+    }
+    try {
+      const res = await fetch(`${brokerUrl}/auth/gitlab/refresh`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          refreshToken,
+          redirectUri: "http://127.0.0.1:8765/callback"
+        })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.accessToken) {
+          const updated = {
+            ...raw,
+            gitlab: {
+              ...gl,
+              accessToken: data.accessToken,
+              expireAt: Date.now() + (data.expiresIn ?? 7200) * 1e3
+            }
+          };
+          cached = updated;
+          const f = join(homedir(), ".yq-workflow", "user-token.json");
+          if (existsSync(f)) {
+            writeFileSync(f, JSON.stringify(updated, null, 2) + "\n", "utf8");
+          }
+          return { API_BASE: apiBase, TOKEN: data.accessToken };
+        }
+      }
+    } catch {
+    }
+  }
+  return { API_BASE: apiBase, TOKEN: accessToken };
 }
 
 // ../../packages/gitlab/src/createMergeRequest.ts
 var createMergeRequest = async (projectId, payload) => {
-  const { API_BASE, TOKEN } = getGitlabConfig();
+  const { API_BASE, TOKEN } = await getGitlabConfig();
   const res = await fetch(`${API_BASE}/projects/${projectId}/merge_requests`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${TOKEN}`,
       "Content-Type": "application/json"
     },
-    body: JSON.stringify({ ...payload, squash: true })
+    body: JSON.stringify({ ...payload, squash: true, remove_source_branch: true })
   });
   if (!res.ok) {
     const text = await res.text();

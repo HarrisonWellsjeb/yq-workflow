@@ -19441,7 +19441,7 @@ var require_canvas = __commonJS({
 });
 
 // src/scripts/genTbTaskMd.ts
-import { readFileSync as readFileSync3, writeFileSync as writeFileSync2, existsSync as existsSync4, mkdirSync } from "node:fs";
+import { readFileSync as readFileSync3, writeFileSync as writeFileSync2, existsSync as existsSync4, mkdirSync as mkdirSync2 } from "node:fs";
 import { resolve as resolve2 } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -19507,9 +19507,9 @@ var getAppToken = async () => {
 };
 
 // ../../packages/teambition/src/userToken.ts
-import { existsSync as existsSync2, readFileSync as readFileSync2, writeFileSync, chmodSync } from "node:fs";
+import { existsSync as existsSync2, readFileSync as readFileSync2, writeFileSync, chmodSync, mkdirSync } from "node:fs";
 import { homedir as homedir2 } from "node:os";
-import { join as join2 } from "node:path";
+import { join as join2, dirname } from "node:path";
 var TOKEN_FILE = () => join2(homedir2(), ".yq-workflow", "user-token.json");
 function getUserToken() {
   const f = TOKEN_FILE();
@@ -19522,6 +19522,7 @@ function getUserToken() {
 }
 function saveUserToken(token) {
   const f = TOKEN_FILE();
+  mkdirSync(dirname(f), { recursive: true });
   writeFileSync(f, JSON.stringify(token, null, 2) + "\n", "utf8");
   try {
     chmodSync(f, 384);
@@ -19539,26 +19540,25 @@ var getToken = async () => {
     );
   }
   const now = Date.now();
-  if (now < token.expireAt - REFRESH_LEAD_MS) {
-    return token.accessToken;
+  if (now < token.teambition.appTokenExpireAt - REFRESH_LEAD_MS) {
+    return token.teambition.appToken;
   }
-  const res = await fetch(`${token.brokerUrl}/auth/refresh`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ refreshToken: token.refreshToken })
-  });
+  const res = await fetch(`${token.brokerUrl}/auth/appToken`);
   if (!res.ok) {
     const text = await res.text();
-    throw new Error(`\u5237\u65B0 userAccessToken \u5931\u8D25\uFF1A${res.status} ${res.statusText} - ${text}`);
+    throw new Error(`\u83B7\u53D6 appToken \u5931\u8D25\uFF1A${res.status} ${res.statusText} - ${text}`);
   }
   const data = await res.json();
-  if (!data.accessToken) throw new Error("\u5237\u65B0 userAccessToken \u5931\u8D25\uFF1A\u54CD\u5E94\u7F3A\u5C11 accessToken");
+  if (!data.appToken) throw new Error("\u83B7\u53D6 appToken \u5931\u8D25\uFF1A\u54CD\u5E94\u7F3A\u5C11 appToken");
   saveUserToken({
     ...token,
-    accessToken: data.accessToken,
-    expireAt: Date.now() + (data.expiresIn ?? 86400) * 1e3
+    teambition: {
+      ...token.teambition,
+      appToken: data.appToken,
+      appTokenExpireAt: Date.now() + (data.expire ?? 7200) * 1e3
+    }
   });
-  return data.accessToken;
+  return data.appToken;
 };
 
 // ../../packages/teambition/src/request.ts
@@ -19574,9 +19574,11 @@ var request = async (path, options = {}) => {
   };
   const userToken = getUserToken();
   if (userToken) {
-    const accessToken = await getToken();
-    reqHeaders.Authorization = `Bearer ${accessToken}`;
-    const opId = operatorId || userToken.userId;
+    const appToken = await getToken();
+    reqHeaders.Authorization = `Bearer ${appToken}`;
+    reqHeaders["X-Tenant-Id"] = userToken.teambition.orgId;
+    reqHeaders["X-Tenant-Type"] = "organization";
+    const opId = operatorId || userToken.teambition.userId;
     if (opId) reqHeaders["x-operator-id"] = opId;
   } else {
     const now = Date.now();
@@ -28927,12 +28929,12 @@ var articleHtmlToMarkdown = (articleHtml, attachments = {}) => {
 
 // src/utils/projectRoot.ts
 import { existsSync as existsSync3 } from "node:fs";
-import { dirname, resolve, join as join3 } from "node:path";
+import { dirname as dirname2, resolve, join as join3 } from "node:path";
 function resolveProjectRoot(start = process.cwd()) {
   let dir = resolve(start);
   for (; ; ) {
     if (existsSync3(join3(dir, ".git"))) return dir;
-    const parent = dirname(dir);
+    const parent = dirname2(dir);
     if (parent === dir) return resolve(start);
     dir = parent;
   }
@@ -28955,7 +28957,7 @@ var parseArgs = (argv) => {
 };
 var downloadImages = async (dir, images) => {
   if (!images.length) return;
-  mkdirSync(dir, { recursive: true });
+  mkdirSync2(dir, { recursive: true });
   await Promise.all(
     images.map(async (img) => {
       try {

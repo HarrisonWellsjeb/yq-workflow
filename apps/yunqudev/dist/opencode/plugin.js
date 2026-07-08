@@ -110,6 +110,13 @@ var YunqudevPlugin = async () => {
         async execute() {
           return fmt(await run("devFlow.js", ["login"]));
         }
+      }),
+      yunqudev_login_gitlab: tool({
+        description: "\u767B\u5F55 GitLab\uFF08OAuth\uFF09\u3002\u68C0\u6D4B\u5230\u7F3A gitlab token \u65F6\u8C03\u7528\u3002\u4F1A\u81EA\u52A8\u6253\u5F00\u6D4F\u89C8\u5668\uFF0C\u7528\u6237\u5B8C\u6210\u6388\u6743\u540E\u5199\u5165 user-token.json\u3002\u9700 TB_BROKER_URL \u73AF\u5883\u53D8\u91CF\u3002",
+        args: {},
+        async execute() {
+          return fmt(await run("devFlow.js", ["login-gitlab"]));
+        }
       })
     }
   };

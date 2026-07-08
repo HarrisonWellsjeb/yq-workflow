@@ -186,7 +186,8 @@ if (dryRun) {
 
 // 5. push（默认），把本地提交推到远程 source-branch
 if (!noPush) {
-  const r = spawnSync('git', ['push', 'origin', sourceBranch], { stdio: 'inherit' })
+  // -u 关联本地 sourceBranch 与远程分支，避免失手 git push 误推到主分支
+  const r = spawnSync('git', ['push', '-u', 'origin', sourceBranch], { stdio: 'inherit' })
   if (r.status !== 0) {
     console.error(`git push 失败（git exit ${r.status}）`)
     process.exit(1)

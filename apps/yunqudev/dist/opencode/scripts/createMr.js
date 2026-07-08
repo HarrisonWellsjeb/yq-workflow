@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 // src/scripts/createMr.ts
-import { writeFileSync } from "node:fs";
+import { writeFileSync as writeFileSync2 } from "node:fs";
 import { dirname as dirname2, resolve as resolve2, join as join3 } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
@@ -18,14 +18,18 @@ var resolveGitlabProjectId = () => {
 };
 
 // ../../packages/gitlab/src/config.ts
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 var DEFAULT_API_BASE = "http://10.0.0.110/api/v4";
-var HOME_FILE = () => join(homedir(), ".yq-workflow", "secrets.json");
+var HOME_DIR = () => join(homedir(), ".yq-workflow");
 var ENV_FILE = () => process.env.YQ_WORKFLOW_CONFIG || process.env.GW_CONFIG;
 function readRaw() {
-  const candidates = [ENV_FILE(), HOME_FILE()].filter(Boolean);
+  const candidates = [
+    ENV_FILE(),
+    join(HOME_DIR(), "user-token.json"),
+    join(HOME_DIR(), "secrets.json")
+  ].filter(Boolean);
   for (const f of candidates) {
     if (!existsSync(f)) continue;
     try {
@@ -42,32 +46,63 @@ function secrets() {
   if (cached === void 0) cached = readRaw();
   return cached ?? {};
 }
-function getGitlabCredentials() {
-  const gl = secrets().gitlab ?? {};
-  return {
-    TOKEN: String(gl.TOKEN ?? ""),
-    API_BASE: gl.API_BASE ? String(gl.API_BASE) : void 0,
-    webhookSecret: gl.webhookSecret ? String(gl.webhookSecret) : void 0
-  };
-}
-function getGitlabConfig() {
-  const gl = getGitlabCredentials();
-  return {
-    API_BASE: gl.API_BASE || DEFAULT_API_BASE,
-    TOKEN: gl.TOKEN
-  };
+var REFRESH_LEAD_MS = 60 * 1e3;
+async function getGitlabConfig() {
+  const raw = secrets();
+  const gl = raw.gitlab ?? {};
+  const accessToken = String(gl.TOKEN ?? gl.token ?? gl.accessToken ?? "");
+  const apiBase = gl.API_BASE ? String(gl.API_BASE) : gl.apiBase ? String(gl.apiBase) : DEFAULT_API_BASE;
+  const refreshToken = gl.refreshToken ? String(gl.refreshToken) : "";
+  const expireAt = gl.expireAt ? Number(gl.expireAt) : 0;
+  const brokerUrl = raw.brokerUrl ? String(raw.brokerUrl) : "";
+  if (refreshToken && expireAt && Date.now() >= expireAt - REFRESH_LEAD_MS) {
+    if (!brokerUrl) {
+      return { API_BASE: apiBase, TOKEN: accessToken };
+    }
+    try {
+      const res = await fetch(`${brokerUrl}/auth/gitlab/refresh`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          refreshToken,
+          redirectUri: "http://127.0.0.1:8765/callback"
+        })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.accessToken) {
+          const updated = {
+            ...raw,
+            gitlab: {
+              ...gl,
+              accessToken: data.accessToken,
+              expireAt: Date.now() + (data.expiresIn ?? 7200) * 1e3
+            }
+          };
+          cached = updated;
+          const f = join(homedir(), ".yq-workflow", "user-token.json");
+          if (existsSync(f)) {
+            writeFileSync(f, JSON.stringify(updated, null, 2) + "\n", "utf8");
+          }
+          return { API_BASE: apiBase, TOKEN: data.accessToken };
+        }
+      }
+    } catch {
+    }
+  }
+  return { API_BASE: apiBase, TOKEN: accessToken };
 }
 
 // ../../packages/gitlab/src/createMergeRequest.ts
 var createMergeRequest = async (projectId2, payload2) => {
-  const { API_BASE, TOKEN } = getGitlabConfig();
+  const { API_BASE, TOKEN } = await getGitlabConfig();
   const res = await fetch(`${API_BASE}/projects/${projectId2}/merge_requests`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${TOKEN}`,
       "Content-Type": "application/json"
     },
-    body: JSON.stringify({ ...payload2, squash: true })
+    body: JSON.stringify({ ...payload2, squash: true, remove_source_branch: true })
   });
   if (!res.ok) {
     const text = await res.text();
@@ -140,7 +175,7 @@ var saveMrMeta = (mr2, ticket) => {
     assignee: mr2.assignee ? pick({ id: mr2.assignee.id, name: mr2.assignee.name, username: mr2.assignee.username }) : void 0
   });
   const metaPath = resolve2(workflowRoot, ticket, "mr.json");
-  writeFileSync(metaPath, JSON.stringify(meta2, null, 2) + "\n", "utf8");
+  writeFileSync2(metaPath, JSON.stringify(meta2, null, 2) + "\n", "utf8");
   console.error(`\u5DF2\u5199\u5165 MR \u5143\u4FE1\u606F\uFF1A${metaPath}`);
   return meta2;
 };
@@ -185,7 +220,7 @@ if (dryRun) {
   process.exit(0);
 }
 if (!noPush) {
-  const r = spawnSync("git", ["push", "origin", sourceBranch], { stdio: "inherit" });
+  const r = spawnSync("git", ["push", "-u", "origin", sourceBranch], { stdio: "inherit" });
   if (r.status !== 0) {
     console.error(`git push \u5931\u8D25\uFF08git exit ${r.status}\uFF09`);
     process.exit(1);
