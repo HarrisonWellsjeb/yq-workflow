@@ -1,0 +1,24 @@
+export interface ServerConfig {
+  appId: string
+  appSecret: string
+  apiBase: string
+  port: number
+}
+
+/**
+ * 从环境变量读取服务配置。
+ * 必填：TB_APP_ID、TB_APP_SECRET；可选：TB_API_BASE（默认 open.teambition.com）、PORT（默认 3001）。
+ */
+export function loadConfig(): ServerConfig {
+  const appId = process.env.TB_APP_ID
+  const appSecret = process.env.TB_APP_SECRET
+  if (!appId || !appSecret) {
+    throw new Error('缺少必填环境变量：TB_APP_ID 和 TB_APP_SECRET')
+  }
+  return {
+    appId,
+    appSecret,
+    apiBase: process.env.TB_API_BASE || 'https://open.teambition.com/api',
+    port: Number(process.env.PORT) || 3001,
+  }
+}
