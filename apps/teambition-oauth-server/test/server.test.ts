@@ -9,17 +9,11 @@ const config = {
   port: 0,
 }
 
-/** 构建 mock oauth deps，记录调用参数，返回固定结果。 */
+/** 构建 mock oauth deps，返回固定结果。 */
 function mockDeps(overrides?: Partial<OauthDeps>): OauthDeps {
   return {
     getAppToken: async () => ({ appToken: 'mock-app-token', expire: 7200 }),
-    exchangeUserToken: async () => ({
-      accessToken: 'mock-access',
-      refreshToken: 'mock-refresh',
-      userId: 'mock-user',
-      expiresIn: 86400,
-    }),
-    refreshUserToken: async () => ({ accessToken: 'mock-new-access', expiresIn: 86400 }),
+    exchangeUserId: async () => ({ userId: 'mock-user' }),
     ...overrides,
   }
 }
@@ -31,7 +25,7 @@ test('GET /healthz 返回 ok', async () => {
   assert.deepEqual(res.json(), { status: 'ok' })
 })
 
-test('POST /auth/exchange 成功返回 token', async () => {
+test('POST /auth/exchange 成功返回 userId', async () => {
   const app = buildServer(config, mockDeps())
   const res = await app.inject({
     method: 'POST',
@@ -39,10 +33,7 @@ test('POST /auth/exchange 成功返回 token', async () => {
     payload: { code: 'test-code' },
   })
   assert.equal(res.statusCode, 200)
-  const body = res.json()
-  assert.equal(body.accessToken, 'mock-access')
-  assert.equal(body.refreshToken, 'mock-refresh')
-  assert.equal(body.userId, 'mock-user')
+  assert.equal(res.json().userId, 'mock-user')
 })
 
 test('POST /auth/exchange 缺 code 返回 400', async () => {
@@ -55,7 +46,7 @@ test('POST /auth/exchange oauth 失败返回 502', async () => {
   const app = buildServer(
     config,
     mockDeps({
-      exchangeUserToken: async () => {
+      exchangeUserId: async () => {
         throw new Error('invalid code')
       },
     }),
@@ -69,19 +60,24 @@ test('POST /auth/exchange oauth 失败返回 502', async () => {
   assert.match(res.json().error, /invalid code/)
 })
 
-test('POST /auth/refresh 成功返回新 accessToken', async () => {
+test('GET /auth/appToken 成功返回 appToken', async () => {
   const app = buildServer(config, mockDeps())
-  const res = await app.inject({
-    method: 'POST',
-    url: '/auth/refresh',
-    payload: { refreshToken: 'test-refresh' },
-  })
+  const res = await app.inject({ method: 'GET', url: '/auth/appToken' })
   assert.equal(res.statusCode, 200)
-  assert.equal(res.json().accessToken, 'mock-new-access')
+  assert.equal(res.json().appToken, 'mock-app-token')
+  assert.equal(res.json().expire, 7200)
 })
 
-test('POST /auth/refresh 缺 refreshToken 返回 400', async () => {
-  const app = buildServer(config, mockDeps())
-  const res = await app.inject({ method: 'POST', url: '/auth/refresh', payload: {} })
-  assert.equal(res.statusCode, 400)
+test('GET /auth/appToken 失败返回 502', async () => {
+  const app = buildServer(
+    config,
+    mockDeps({
+      getAppToken: async () => {
+        throw new Error('secret invalid')
+      },
+    }),
+  )
+  const res = await app.inject({ method: 'GET', url: '/auth/appToken' })
+  assert.equal(res.statusCode, 502)
+  assert.match(res.json().error, /secret invalid/)
 })

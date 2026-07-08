@@ -18,8 +18,8 @@ let appTokenExpireAt = 0
 
 /**
  * 统一请求封装：运行时自动检测鉴权方式。
- * 有 user-token.json → 用 userAccessToken（CLI 路径，过期自动经 broker 刷新）。
- * 否则 → 用 appToken（webhook 路径，用 APP_SECRET 换取）。
+ * 有 user-token.json → 用 broker 下发的 appToken + userId（CLI 路径）。
+ * 否则 → 用本地 APP_SECRET 换的 appToken（webhook 路径，旧）。
  */
 export const request = async <T = unknown>(
   path: string,
@@ -34,13 +34,15 @@ export const request = async <T = unknown>(
 
   const userToken = getUserToken()
   if (userToken) {
-    // CLI 路径：userAccessToken
-    const accessToken = await getToken()
-    reqHeaders.Authorization = `Bearer ${accessToken}`
-    const opId = operatorId || userToken.userId
+    // CLI 路径：broker 下发的 appToken
+    const appToken = await getToken()
+    reqHeaders.Authorization = `Bearer ${appToken}`
+    reqHeaders['X-Tenant-Id'] = userToken.teambition.orgId
+    reqHeaders['X-Tenant-Type'] = 'organization'
+    const opId = operatorId || userToken.teambition.userId
     if (opId) reqHeaders['x-operator-id'] = opId
   } else {
-    // webhook 路径：appToken（旧）
+    // webhook 路径：appToken（旧，用 APP_SECRET 换取）
     const now = Date.now()
     if (!cachedAppToken || now >= appTokenExpireAt - REFRESH_LEAD_MS) {
       const { appToken, expire } = await getAppToken()

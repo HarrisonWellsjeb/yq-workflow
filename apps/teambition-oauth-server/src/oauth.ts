@@ -1,5 +1,3 @@
-const DEFAULT_EXPIRES = 86400
-
 /**
  * 拼接 Teambition SSO 授权 URL（GET /oauth/sso）。
  * @returns 完整的 SSO URL，浏览器打开后用户登录，TB 302 重定向到 redirect_uri?code=X&state=Y
@@ -26,6 +24,7 @@ interface AppTokenResult {
 
 /**
  * 用 appId + appSecret 换取应用级 appToken（POST /appToken）。
+ * 每次调用返回独立的 token（不同 jti），不复用缓存。
  * @returns { appToken, expire }
  */
 export async function getAppToken(
@@ -47,23 +46,21 @@ export async function getAppToken(
   return { appToken: data.appToken, expire: data.expire ?? 0 }
 }
 
-/** exchangeUserToken 的返回。 */
-interface UserTokenResult {
-  accessToken: string
-  refreshToken: string
+/** exchangeUserId 的返回。 */
+interface ExchangeResult {
   userId: string
-  expiresIn: number
 }
 
 /**
- * 用 appToken + authorization code 换取用户 userAccessToken（POST /oauth/userAccessToken, grantType=authorization_code）。
- * @returns { accessToken, refreshToken, userId, expiresIn }
+ * 用 appToken + authorization code 换取登录用户 userId（POST /oauth/userAccessToken, grantType=authorization_code）。
+ * 只取 userId，其余字段（accessToken/refreshToken）不使用（/v3/ API 只认 appToken）。
+ * @returns { userId }
  */
-export async function exchangeUserToken(
+export async function exchangeUserId(
   appToken: string,
   code: string,
   apiBase: string,
-): Promise<UserTokenResult> {
+): Promise<ExchangeResult> {
   const res = await fetch(`${apiBase}/oauth/userAccessToken`, {
     method: 'POST',
     headers: {
@@ -74,55 +71,12 @@ export async function exchangeUserToken(
   })
   if (!res.ok) {
     const text = await res.text()
-    throw new Error(`换取 userAccessToken 失败：${res.status} ${res.statusText} - ${text}`)
+    throw new Error(`换取 userId 失败：${res.status} ${res.statusText} - ${text}`)
   }
   const data = (await res.json()) as {
-    result?: { accessToken?: string; refreshToken?: string; userId?: string; expires?: number }
+    result?: { userId?: string }
   }
   const r = data.result
-  if (!r?.accessToken) throw new Error('换取 userAccessToken 失败：响应缺少 accessToken')
-  return {
-    accessToken: r.accessToken,
-    refreshToken: r.refreshToken ?? '',
-    userId: r.userId ?? '',
-    expiresIn: r.expires ?? DEFAULT_EXPIRES,
-  }
-}
-
-/** refreshUserToken 的返回。 */
-interface RefreshResult {
-  accessToken: string
-  expiresIn: number
-}
-
-/**
- * 用 appToken + refreshToken 刷新 userAccessToken（POST /oauth/userAccessToken, grantType=refresh_token）。
- * @returns { accessToken, expiresIn }
- */
-export async function refreshUserToken(
-  appToken: string,
-  refreshToken: string,
-  apiBase: string,
-): Promise<RefreshResult> {
-  const res = await fetch(`${apiBase}/oauth/userAccessToken`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${appToken}`,
-    },
-    body: JSON.stringify({ refreshToken, grantType: 'refresh_token' }),
-  })
-  if (!res.ok) {
-    const text = await res.text()
-    throw new Error(`刷新 userAccessToken 失败：${res.status} ${res.statusText} - ${text}`)
-  }
-  const data = (await res.json()) as {
-    result?: { accessToken?: string; expires?: number }
-  }
-  const r = data.result
-  if (!r?.accessToken) throw new Error('刷新 userAccessToken 失败：响应缺少 accessToken')
-  return {
-    accessToken: r.accessToken,
-    expiresIn: r.expires ?? DEFAULT_EXPIRES,
-  }
+  if (!r?.userId) throw new Error('换取 userId 失败：响应缺少 userId')
+  return { userId: r.userId }
 }

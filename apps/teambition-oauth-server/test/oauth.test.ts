@@ -1,12 +1,11 @@
 import { test, mock } from 'node:test'
 import assert from 'node:assert/strict'
-import { getAppToken, exchangeUserToken, refreshUserToken, buildSsoUrl } from '../src/oauth'
+import { getAppToken, exchangeUserId, buildSsoUrl } from '../src/oauth'
 
 const API_BASE = 'https://open.teambition.com/api'
 
 /** mock fetch，返回给定 JSON 响应。 */
 function mockFetch(respBody: unknown, ok = true, statusText = 'OK') {
-  // 形参带类型注解，使 mock.calls[N].arguments 推断为 [string, RequestInit | undefined]
   const mocked = mock.fn(async (_url: string, _init?: RequestInit) => ({
     ok,
     status: ok ? 200 : 400,
@@ -19,10 +18,10 @@ function mockFetch(respBody: unknown, ok = true, statusText = 'OK') {
 }
 
 test('buildSsoUrl 拼接 SSO 授权 URL', () => {
-  const url = buildSsoUrl('app-123', 'http://127.0.0.1:54321/callback', 'state-abc', API_BASE)
+  const url = buildSsoUrl('app-123', 'http://127.0.0.1:17380/callback', 'state-abc', API_BASE)
   assert.equal(
     url,
-    'https://open.teambition.com/api/oauth/sso?app_id=app-123&redirect_uri=http%3A%2F%2F127.0.0.1%3A54321%2Fcallback&state=state-abc',
+    'https://open.teambition.com/api/oauth/sso?app_id=app-123&redirect_uri=http%3A%2F%2F127.0.0.1%3A17380%2Fcallback&state=state-abc',
   )
 })
 
@@ -42,7 +41,7 @@ test('getAppToken 失败时抛错（含响应体）', async () => {
   await assert.rejects(getAppToken('a', 'b', API_BASE), /invalid secret/)
 })
 
-test('exchangeUserToken 正确发送 code + appToken 头', async () => {
+test('exchangeUserId 正确发送 code + appToken 头，只取 userId', async () => {
   const mocked = mockFetch({
     result: {
       accessToken: 'user-access-token',
@@ -52,11 +51,8 @@ test('exchangeUserToken 正确发送 code + appToken 头', async () => {
       userId: 'user-789',
     },
   })
-  const result = await exchangeUserToken('app-token-1', 'code-abc', API_BASE)
-  assert.equal(result.accessToken, 'user-access-token')
-  assert.equal(result.refreshToken, 'user-refresh-token')
+  const result = await exchangeUserId('app-token-1', 'code-abc', API_BASE)
   assert.equal(result.userId, 'user-789')
-  assert.equal(result.expiresIn, 86400)
   const call = mocked.mock.calls[0]
   assert.equal(call.arguments[0], 'https://open.teambition.com/api/oauth/userAccessToken')
   const opts = call.arguments[1] as RequestInit
@@ -64,20 +60,5 @@ test('exchangeUserToken 正确发送 code + appToken 头', async () => {
   assert.deepEqual(JSON.parse(opts.body as string), {
     code: 'code-abc',
     grantType: 'authorization_code',
-  })
-})
-
-test('refreshUserToken 正确发送 refreshToken + grantType', async () => {
-  const mocked = mockFetch({
-    result: { accessToken: 'new-access', expires: 86400, tokenType: 'Bearer' },
-  })
-  const result = await refreshUserToken('app-token-1', 'refresh-xyz', API_BASE)
-  assert.equal(result.accessToken, 'new-access')
-  assert.equal(result.expiresIn, 86400)
-  const call = mocked.mock.calls[0]
-  const opts = call.arguments[1] as RequestInit
-  assert.deepEqual(JSON.parse(opts.body as string), {
-    refreshToken: 'refresh-xyz',
-    grantType: 'refresh_token',
   })
 })

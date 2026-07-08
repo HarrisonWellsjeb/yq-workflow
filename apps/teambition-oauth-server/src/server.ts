@@ -2,16 +2,15 @@ import Fastify, { type FastifyInstance } from 'fastify'
 import { realpathSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { type ServerConfig, loadConfig } from './config'
-import { getAppToken, exchangeUserToken, refreshUserToken } from './oauth'
+import { getAppToken, exchangeUserId } from './oauth'
 
 /** oauth 依赖接口（便于测试注入 mock）。 */
 export interface OauthDeps {
   getAppToken: typeof getAppToken
-  exchangeUserToken: typeof exchangeUserToken
-  refreshUserToken: typeof refreshUserToken
+  exchangeUserId: typeof exchangeUserId
 }
 
-const defaultDeps: OauthDeps = { getAppToken, exchangeUserToken, refreshUserToken }
+const defaultDeps: OauthDeps = { getAppToken, exchangeUserId }
 
 /**
  * 构建 Fastify 实例（便于测试注入依赖）。
@@ -26,24 +25,23 @@ export const buildServer = (
 
   app.get('/healthz', async () => ({ status: 'ok' }))
 
+  /** POST /auth/exchange — SSO code 换 userId（登录时用一次）。 */
   app.post('/auth/exchange', async (req, reply) => {
     const { code } = req.body as { code?: string }
     if (!code) return reply.code(400).send({ error: '缺少 code' })
     try {
       const appToken = await deps.getAppToken(config.appId, config.appSecret, config.apiBase)
-      const result = await deps.exchangeUserToken(appToken.appToken, code, config.apiBase)
+      const result = await deps.exchangeUserId(appToken.appToken, code, config.apiBase)
       return result
     } catch (err) {
       return reply.code(502).send({ error: (err as Error).message })
     }
   })
 
-  app.post('/auth/refresh', async (req, reply) => {
-    const { refreshToken } = req.body as { refreshToken?: string }
-    if (!refreshToken) return reply.code(400).send({ error: '缺少 refreshToken' })
+  /** GET /auth/appToken — 换 appToken 返回给 CLI（每次独立，不复用）。 */
+  app.get('/auth/appToken', async (_req, reply) => {
     try {
-      const appToken = await deps.getAppToken(config.appId, config.appSecret, config.apiBase)
-      const result = await deps.refreshUserToken(appToken.appToken, refreshToken, config.apiBase)
+      const result = await deps.getAppToken(config.appId, config.appSecret, config.apiBase)
       return result
     } catch (err) {
       return reply.code(502).send({ error: (err as Error).message })
