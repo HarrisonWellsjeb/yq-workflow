@@ -102,13 +102,22 @@ if (target === 'opencode') {
   // 3d. 拷贝 skill → skills/（plugin.ts 的 config hook 注册此路径到 opencode skill 发现）
   cpSync(join(ROOT, 'skills'), join(DIST, 'opencode', 'skills'), { recursive: true })
 
-  // 3e. 生成 package.json（带 version，便于产物仓库自描述版本 + publish 打 tag）
+  // 3e. 生成 package.json（带 version + main 入口，便于产物仓库自描述版本 + publish 打 tag）
   const srcPkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as {
     version?: string
   }
   writeFileSync(
     join(DIST, 'opencode', 'package.json'),
-    JSON.stringify({ type: 'module', version: srcPkg.version ?? '0.0.0' }, null, 2) + '\n',
+    JSON.stringify(
+      {
+        name: 'yunqudev-plugin',
+        type: 'module',
+        main: 'plugin.js',
+        version: srcPkg.version ?? '0.0.0',
+      },
+      null,
+      2,
+    ) + '\n',
   )
 
   // 3f. 拷贝插件仓库 README + INSTALL.md（面向终端用户/AI，随 dist 发布到 yunqudev-plugin.git）
