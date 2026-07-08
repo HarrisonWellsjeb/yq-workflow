@@ -1,0 +1,15 @@
+services:
+  teambition-oauth-server:
+    image: teambition-oauth-server:${VERSION}
+    container_name: teambition-oauth-server
+    restart: unless-stopped
+    ports:
+      - '3001:3001'
+    environment:
+      - TB_APP_ID=${TB_APP_ID}
+      - TB_APP_SECRET=${TB_APP_SECRET}
+      - TB_API_BASE=https://open.teambition.com/api
+      - GITLAB_APP_ID=${GITLAB_APP_ID}
+      - GITLAB_APP_SECRET=${GITLAB_APP_SECRET}
+      - GITLAB_API_BASE=${GITLAB_API_BASE}
+      - PORT=3001

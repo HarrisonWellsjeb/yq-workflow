@@ -25,6 +25,7 @@ description: 根据 Teambition 任务推进完整开发流程——拉任务/切
 | `yunqudev_post`          | push + 建 MR + 回写 Teambition         | auto |
 | `yunqudev_mark`          | 标记智能步完成                         | 状态 |
 | `yunqudev_merge_members` | 取 GitLab 可评审成员                   | 查询 |
+| `yunqudev_login`         | 登录 Teambition（SSO，首次使用）       | 登录 |
 
 auto 步骤的工具**成功后自动标记 done**，无需手动 mark。
 
@@ -83,6 +84,17 @@ auto 步骤的工具**成功后自动标记 done**，无需手动 mark。
 - **branch code=2**：缺 sprintId 映射 → 问 originBranch 重试。
 - **commit/post 失败**：通常是缺前置数据（如未 git add、未选 assigneeId），查 progress.json 定位。
 - **留痕部分失败**：`yunqudev_post` 内部幂等可重跑补做。
+
+## 登录（首次使用）
+
+首次使用或缺 `~/.yq-workflow/user-token.json` 时，调 `yunqudev_login` 工具登录：
+
+- 工具自动打开浏览器到 Teambition SSO 页面
+- 用户在浏览器登录 + 同意
+- 工具自动拿到 token 写入本地
+- 登录一次后永久有效（refreshToken 自动刷新 accessToken）
+
+前提：环境变量 `TB_BROKER_URL` 已设（OAuth Server 地址）。
 
 ## 终止
 

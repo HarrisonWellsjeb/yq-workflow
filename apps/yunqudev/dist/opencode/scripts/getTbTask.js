@@ -1,5 +1,5 @@
 // src/scripts/getTbTask.ts
-import { writeFileSync, mkdirSync } from "node:fs";
+import { writeFileSync as writeFileSync2, mkdirSync } from "node:fs";
 import { resolve as resolve2 } from "node:path";
 
 // ../../packages/teambition/src/config.ts
@@ -63,47 +63,91 @@ var getAppToken = async () => {
   return { appToken, expire };
 };
 
+// ../../packages/teambition/src/userToken.ts
+import { existsSync as existsSync2, readFileSync as readFileSync2, writeFileSync, chmodSync } from "node:fs";
+import { homedir as homedir2 } from "node:os";
+import { join as join2 } from "node:path";
+var TOKEN_FILE = () => join2(homedir2(), ".yq-workflow", "user-token.json");
+function getUserToken() {
+  const f = TOKEN_FILE();
+  if (!existsSync2(f)) return null;
+  try {
+    return JSON.parse(readFileSync2(f, "utf8"));
+  } catch {
+    return null;
+  }
+}
+function saveUserToken(token) {
+  const f = TOKEN_FILE();
+  writeFileSync(f, JSON.stringify(token, null, 2) + "\n", "utf8");
+  try {
+    chmodSync(f, 384);
+  } catch {
+  }
+}
+
 // ../../packages/teambition/src/token.ts
-var cachedToken = null;
-var expireAt = 0;
-var inflight = null;
 var REFRESH_LEAD_MS = 60 * 1e3;
 var getToken = async () => {
+  const token = getUserToken();
+  if (!token) {
+    throw new Error(
+      "\u672A\u767B\u5F55 Teambition\u3002\u8BF7\u5728 opencode \u4E2D\u8C03 yunqudev_login \u5DE5\u5177\uFF0C\u6216\u8FD0\u884C devFlow login\u3002"
+    );
+  }
   const now = Date.now();
-  if (cachedToken && now < expireAt - REFRESH_LEAD_MS) {
-    return cachedToken;
+  if (now < token.expireAt - REFRESH_LEAD_MS) {
+    return token.accessToken;
   }
-  if (inflight) {
-    return inflight;
+  const res = await fetch(`${token.brokerUrl}/auth/refresh`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ refreshToken: token.refreshToken })
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`\u5237\u65B0 userAccessToken \u5931\u8D25\uFF1A${res.status} ${res.statusText} - ${text}`);
   }
-  inflight = (async () => {
-    try {
-      const { appToken, expire } = await getAppToken();
-      cachedToken = appToken;
-      expireAt = Date.now() + expire * 1e3;
-      return cachedToken;
-    } finally {
-      inflight = null;
-    }
-  })();
-  return inflight;
+  const data = await res.json();
+  if (!data.accessToken) throw new Error("\u5237\u65B0 userAccessToken \u5931\u8D25\uFF1A\u54CD\u5E94\u7F3A\u5C11 accessToken");
+  saveUserToken({
+    ...token,
+    accessToken: data.accessToken,
+    expireAt: Date.now() + (data.expiresIn ?? 86400) * 1e3
+  });
+  return data.accessToken;
 };
 
 // ../../packages/teambition/src/request.ts
+var REFRESH_LEAD_MS2 = 60 * 1e3;
+var cachedAppToken = null;
+var appTokenExpireAt = 0;
 var request = async (path, options = {}) => {
-  const token = await getToken();
-  const { ORG_ID } = getTeambitionCredentials();
   const { body, headers, operatorId } = options;
   const method = options.method || "GET";
   const reqHeaders = {
-    Authorization: `Bearer ${token}`,
-    "X-Tenant-Id": ORG_ID,
-    "X-Tenant-Type": "organization",
     ...body !== void 0 ? { "Content-Type": "application/json" } : {},
     ...headers
   };
-  if (operatorId) {
-    reqHeaders["x-operator-id"] = operatorId;
+  const userToken = getUserToken();
+  if (userToken) {
+    const accessToken = await getToken();
+    reqHeaders.Authorization = `Bearer ${accessToken}`;
+    const opId = operatorId || userToken.userId;
+    if (opId) reqHeaders["x-operator-id"] = opId;
+  } else {
+    const now = Date.now();
+    if (!cachedAppToken || now >= appTokenExpireAt - REFRESH_LEAD_MS2) {
+      const { appToken, expire } = await getAppToken();
+      cachedAppToken = appToken;
+      appTokenExpireAt = Date.now() + expire * 1e3;
+    }
+    const { ORG_ID, OPERATOR_ID } = getTeambitionCredentials();
+    reqHeaders.Authorization = `Bearer ${cachedAppToken}`;
+    reqHeaders["X-Tenant-Id"] = ORG_ID;
+    reqHeaders["X-Tenant-Type"] = "organization";
+    const opId = operatorId || OPERATOR_ID;
+    if (opId) reqHeaders["x-operator-id"] = opId;
   }
   const res = await fetch(`${API_BASE}${path}`, {
     method,
@@ -145,19 +189,19 @@ var buildTaskUrl = (projectId, sprintId, taskId) => {
 };
 
 // src/utils/projectRoot.ts
-import { existsSync as existsSync2 } from "node:fs";
-import { dirname, resolve, join as join2 } from "node:path";
+import { existsSync as existsSync3 } from "node:fs";
+import { dirname, resolve, join as join3 } from "node:path";
 function resolveProjectRoot(start = process.cwd()) {
   let dir = resolve(start);
   for (; ; ) {
-    if (existsSync2(join2(dir, ".git"))) return dir;
+    if (existsSync3(join3(dir, ".git"))) return dir;
     const parent = dirname(dir);
     if (parent === dir) return resolve(start);
     dir = parent;
   }
 }
 function resolveWorkflowRoot(start = process.cwd()) {
-  return join2(resolveProjectRoot(start), ".yunqudev", "workflow");
+  return join3(resolveProjectRoot(start), ".yunqudev", "workflow");
 }
 
 // src/scripts/getTbTask.ts
@@ -240,7 +284,7 @@ try {
       const taskDir = resolve2(outDir, shortId);
       mkdirSync(taskDir, { recursive: true });
       const file = resolve2(taskDir, "task.json");
-      writeFileSync(file, JSON.stringify(item, null, 2) + "\n", "utf8");
+      writeFileSync2(file, JSON.stringify(item, null, 2) + "\n", "utf8");
       console.error(`\u5DF2\u5199\u5165\uFF1A${file}`);
     }
   } else {

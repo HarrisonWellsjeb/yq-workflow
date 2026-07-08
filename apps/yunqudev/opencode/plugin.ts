@@ -124,6 +124,22 @@ export const YunqudevPlugin: Plugin = async () => {
           return fmt(await run('gitlabMergeMembers.js', []))
         },
       }),
+      yunqudev_login: tool({
+        description:
+          '登录 Teambition（SSO）。检测到未登录（缺 user-token.json）时调用。会自动打开浏览器，用户完成登录后返回 userId。需 TB_BROKER_URL 环境变量。',
+        args: {},
+        async execute() {
+          return fmt(await run('devFlow.js', ['login']))
+        },
+      }),
+      yunqudev_login_gitlab: tool({
+        description:
+          '登录 GitLab（OAuth）。检测到缺 gitlab token 时调用。会自动打开浏览器，用户完成授权后写入 user-token.json。需 TB_BROKER_URL 环境变量。',
+        args: {},
+        async execute() {
+          return fmt(await run('devFlow.js', ['login-gitlab']))
+        },
+      }),
     },
   }
 }

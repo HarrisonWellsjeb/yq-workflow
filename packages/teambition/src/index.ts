@@ -22,4 +22,5 @@ export {
 export { updateTaskCustomfield, type CustomFieldValue } from './updateTaskCustomfield'
 export { getRtfRender, getDefectReason, getTaskNote, DEFECT_REASON_CFID } from './getRtfRender'
 export { createRtfToken } from './createRtfToken'
+export { getUserToken, saveUserToken, type UserTokenFile } from './userToken'
 export type { TbTaskTfsNode, TbTaskTfsListItem, TbRtfRenderEntry } from './types'

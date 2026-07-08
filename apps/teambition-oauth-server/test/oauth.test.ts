@@ -1,0 +1,64 @@
+import { test, mock } from 'node:test'
+import assert from 'node:assert/strict'
+import { getAppToken, exchangeUserId, buildSsoUrl } from '../src/oauth'
+
+const API_BASE = 'https://open.teambition.com/api'
+
+/** mock fetch，返回给定 JSON 响应。 */
+function mockFetch(respBody: unknown, ok = true, statusText = 'OK') {
+  const mocked = mock.fn(async (_url: string, _init?: RequestInit) => ({
+    ok,
+    status: ok ? 200 : 400,
+    statusText,
+    json: async () => respBody,
+    text: async () => JSON.stringify(respBody),
+  }))
+  globalThis.fetch = mocked as unknown as typeof globalThis.fetch
+  return mocked
+}
+
+test('buildSsoUrl 拼接 SSO 授权 URL', () => {
+  const url = buildSsoUrl('app-123', 'http://127.0.0.1:17380/callback', 'state-abc', API_BASE)
+  assert.equal(
+    url,
+    'https://open.teambition.com/api/oauth/sso?app_id=app-123&redirect_uri=http%3A%2F%2F127.0.0.1%3A17380%2Fcallback&state=state-abc',
+  )
+})
+
+test('getAppToken 正确发送 appId/appSecret 并解析响应', async () => {
+  const mocked = mockFetch({ appToken: 'token-xyz', expire: 7200 })
+  const result = await getAppToken('app-123', 'secret-456', API_BASE)
+  assert.equal(result.appToken, 'token-xyz')
+  assert.equal(result.expire, 7200)
+  const call = mocked.mock.calls[0]
+  assert.equal(call.arguments[0], 'https://open.teambition.com/api/appToken')
+  const opts = call.arguments[1] as RequestInit
+  assert.deepEqual(JSON.parse(opts.body as string), { appId: 'app-123', appSecret: 'secret-456' })
+})
+
+test('getAppToken 失败时抛错（含响应体）', async () => {
+  mockFetch({ message: 'invalid secret' }, false, 'Bad Request')
+  await assert.rejects(getAppToken('a', 'b', API_BASE), /invalid secret/)
+})
+
+test('exchangeUserId 正确发送 code + appToken 头，只取 userId', async () => {
+  const mocked = mockFetch({
+    result: {
+      accessToken: 'user-access-token',
+      refreshToken: 'user-refresh-token',
+      expires: 86400,
+      tokenType: 'Bearer',
+      userId: 'user-789',
+    },
+  })
+  const result = await exchangeUserId('app-token-1', 'code-abc', API_BASE)
+  assert.equal(result.userId, 'user-789')
+  const call = mocked.mock.calls[0]
+  assert.equal(call.arguments[0], 'https://open.teambition.com/api/oauth/userAccessToken')
+  const opts = call.arguments[1] as RequestInit
+  assert.equal((opts.headers as Record<string, string>).Authorization, 'Bearer app-token-1')
+  assert.deepEqual(JSON.parse(opts.body as string), {
+    code: 'code-abc',
+    grantType: 'authorization_code',
+  })
+})
