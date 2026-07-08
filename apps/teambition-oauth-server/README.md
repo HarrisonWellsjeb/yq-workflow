@@ -4,11 +4,11 @@ Teambition OAuth token 兑换服务（无状态）。持有 APP_SECRET，提供 
 
 ## 端点
 
-| 方法 | 路径 | 入参 | 出参 |
-|------|------|------|------|
-| POST | /auth/exchange | `{code}` | `{accessToken, refreshToken, userId, expiresIn}` |
-| POST | /auth/refresh | `{refreshToken}` | `{accessToken, expiresIn}` |
-| GET | /healthz | - | `{status:"ok"}` |
+| 方法 | 路径           | 入参             | 出参                                             |
+| ---- | -------------- | ---------------- | ------------------------------------------------ |
+| POST | /auth/exchange | `{code}`         | `{accessToken, refreshToken, userId, expiresIn}` |
+| POST | /auth/refresh  | `{refreshToken}` | `{accessToken, expiresIn}`                       |
+| GET  | /healthz       | -                | `{status:"ok"}`                                  |
 
 ## 部署
 

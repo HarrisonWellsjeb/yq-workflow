@@ -14,7 +14,7 @@
  * 退出码：0 成功；2 branch 无 sprintId 映射；10 fetch 配置未就绪；1 其它错误。
  */
 import { spawnSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { resolveWorkflowRoot } from '../utils/projectRoot'
@@ -206,16 +206,17 @@ async function main(): Promise<void> {
   const sub = argv[0]
   const { positional, flags } = parseArgs(argv.slice(1), ['dry-run'], ['footer'])
   const id = positional[0]
-  if (!sub || !id) {
+  if (!sub || (sub !== 'login' && !id)) {
     process.stderr.write(
-      '用法: devFlow <init|next|mark|fetch|branch|commit|post> <id> [...]\n' +
+      '用法: devFlow <init|next|mark|fetch|branch|commit|post|login> <id> [...]\n' +
         '  init   <id>\n' +
         '  next   <id>\n' +
         '  mark   <id> <step> <pending|doing|done|failed>\n' +
         '  fetch  <id>\n' +
         '  branch <id> [--origin-branch <release-x.y.z>]\n' +
         '  commit <id> --subject <s> [--body <s>] [--footer <s>]...\n' +
-        '  post   <id> --assignee-id <n>\n',
+        '  post   <id> --assignee-id <n>\n' +
+        '  login\n',
     )
     process.exit(EXIT_ERR)
   }
@@ -242,6 +243,17 @@ async function main(): Promise<void> {
     case 'post':
       code = postCmd(id, flags)
       break
+    case 'login': {
+      const loginScript = join(__dirname, 'login.js')
+      if (!existsSync(loginScript)) {
+        process.stderr.write(`[devFlow login] login.js 不存在：${loginScript}\n`)
+        code = EXIT_ERR
+      } else {
+        const r = spawnSync('node', [loginScript], { stdio: 'inherit', env: process.env })
+        code = r.status ?? EXIT_ERR
+      }
+      break
+    }
     default:
       process.stderr.write(`未知子命令：${sub}\n`)
       code = EXIT_ERR

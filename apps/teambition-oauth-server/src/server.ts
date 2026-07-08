@@ -18,7 +18,10 @@ const defaultDeps: OauthDeps = { getAppToken, exchangeUserToken, refreshUserToke
  * @param config 服务配置（appId/appSecret/apiBase/port）
  * @param deps oauth 依赖注入（测试用 mock）
  */
-export const buildServer = (config: ServerConfig, deps: OauthDeps = defaultDeps): FastifyInstance => {
+export const buildServer = (
+  config: ServerConfig,
+  deps: OauthDeps = defaultDeps,
+): FastifyInstance => {
   const app = Fastify({ logger: false })
 
   app.get('/healthz', async () => ({ status: 'ok' }))

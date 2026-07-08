@@ -13,15 +13,18 @@
  * 外部依赖（turndown/linkedom）已 esbuild 打包进 utils/rtfToMarkdown.js，无需 node_modules。
  */
 import { pathToFileURL } from 'node:url'
+import { existsSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
 import { getTeambitionCredentials } from '@yq-workflow/teambition'
 import { getGitlabConfig } from '@yq-workflow/gitlab'
 
 // 引导用户写入的全局凭证文件（与 openapi 包 loadSecrets 的 home 兜底一致）
 const SECRETS_FILE = '~/.yq-workflow/secrets.json'
 
-// 必填凭证（缺失即视为未配置）；section 对应 secrets 的顶层段
+// 必填凭证（缺失即视为未配置）；section 对应 secrets 的顶层段或环境变量
 interface RequiredField {
-  section: 'teambition' | 'gitlab'
+  section: 'teambition' | 'gitlab' | 'env'
   key: string
   desc: string
 }
@@ -42,19 +45,41 @@ function findMissing(secrets: {
   teambition?: Record<string, string>
   gitlab?: Record<string, string>
 }): RequiredField[] {
-  return REQUIRED.filter((f) => !(secrets[f.section] || {})[f.key])
+  return REQUIRED.filter((f) => f.section !== 'env' && !(secrets[f.section] || {})[f.key])
 }
 
 /**
  * 评估插件本地凭证就绪状态（外部依赖已打包，无依赖检查）。
+ *
+ * 登录态门禁：检测 ~/.yq-workflow/user-token.json 是否存在（过期不算缺失，会自动刷新）；
+ * 环境变量门禁：TB_BROKER_URL（OAuth Server，用于 token 兑换/刷新）；
+ * gitlab 段仍从 secrets.json 读。
  * @returns 就绪状态与缺失项列表
  */
 function evaluateConfig(): { ready: boolean; missing: RequiredField[] } {
+  const missing: RequiredField[] = []
+  const tokenFile = join(homedir(), '.yq-workflow', 'user-token.json')
+  if (!existsSync(tokenFile)) {
+    missing.push({
+      section: 'teambition',
+      key: 'user-token',
+      desc: '未登录 Teambition（~/.yq-workflow/user-token.json 不存在）。请在 opencode 中调 yunqudev_login 工具登录。',
+    })
+  }
+  if (!process.env.TB_BROKER_URL) {
+    missing.push({
+      section: 'env',
+      key: 'TB_BROKER_URL',
+      desc: 'OAuth Server 地址（如 http://10.0.0.5:3001），用于 Teambition token 兑换/刷新',
+    })
+  }
+  // gitlab 段仍从 secrets.json 读
   const secrets = {
     teambition: getTeambitionCredentials() as unknown as Record<string, string>,
     gitlab: getGitlabConfig() as unknown as Record<string, string>,
   }
-  const missing = findMissing(secrets)
+  const gitlabMissing = findMissing(secrets).filter((f) => f.section === 'gitlab')
+  missing.push(...gitlabMissing)
   return { ready: missing.length === 0, missing }
 }
 

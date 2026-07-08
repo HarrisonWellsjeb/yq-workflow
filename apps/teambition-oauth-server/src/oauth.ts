@@ -1,18 +1,15 @@
 const DEFAULT_EXPIRES = 86400
 
-/** buildSsoUrl 的参数。 */
-interface SsoUrlParams {
-  appId: string
-  redirectUri: string
-  state: string
-  apiBase: string
-}
-
 /**
  * 拼接 Teambition SSO 授权 URL（GET /oauth/sso）。
  * @returns 完整的 SSO URL，浏览器打开后用户登录，TB 302 重定向到 redirect_uri?code=X&state=Y
  */
-export function buildSsoUrl(appId: string, redirectUri: string, state: string, apiBase: string): string {
+export function buildSsoUrl(
+  appId: string,
+  redirectUri: string,
+  state: string,
+  apiBase: string,
+): string {
   const params = new URLSearchParams({
     app_id: appId,
     redirect_uri: redirectUri,

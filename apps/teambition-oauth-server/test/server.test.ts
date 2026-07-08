@@ -52,9 +52,14 @@ test('POST /auth/exchange 缺 code 返回 400', async () => {
 })
 
 test('POST /auth/exchange oauth 失败返回 502', async () => {
-  const app = buildServer(config, mockDeps({
-    exchangeUserToken: async () => { throw new Error('invalid code') },
-  }))
+  const app = buildServer(
+    config,
+    mockDeps({
+      exchangeUserToken: async () => {
+        throw new Error('invalid code')
+      },
+    }),
+  )
   const res = await app.inject({
     method: 'POST',
     url: '/auth/exchange',

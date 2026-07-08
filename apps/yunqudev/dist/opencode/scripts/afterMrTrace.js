@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 
 // src/scripts/afterMrTrace.ts
-import { existsSync as existsSync6, readFileSync as readFileSync5, writeFileSync, appendFileSync } from "node:fs";
-import { resolve as resolve5, join as join3 } from "node:path";
+import { existsSync as existsSync7, readFileSync as readFileSync6, writeFileSync as writeFileSync2, appendFileSync } from "node:fs";
+import { resolve as resolve5, join as join4 } from "node:path";
 
 // src/scripts/addTaskComment.ts
-import { existsSync as existsSync3, readFileSync as readFileSync2 } from "node:fs";
+import { existsSync as existsSync4, readFileSync as readFileSync3 } from "node:fs";
 import { resolve as resolve2 } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -70,47 +70,91 @@ var getAppToken = async () => {
   return { appToken, expire };
 };
 
+// ../../packages/teambition/src/userToken.ts
+import { existsSync as existsSync2, readFileSync as readFileSync2, writeFileSync, chmodSync } from "node:fs";
+import { homedir as homedir2 } from "node:os";
+import { join as join2 } from "node:path";
+var TOKEN_FILE = () => join2(homedir2(), ".yq-workflow", "user-token.json");
+function getUserToken() {
+  const f = TOKEN_FILE();
+  if (!existsSync2(f)) return null;
+  try {
+    return JSON.parse(readFileSync2(f, "utf8"));
+  } catch {
+    return null;
+  }
+}
+function saveUserToken(token) {
+  const f = TOKEN_FILE();
+  writeFileSync(f, JSON.stringify(token, null, 2) + "\n", "utf8");
+  try {
+    chmodSync(f, 384);
+  } catch {
+  }
+}
+
 // ../../packages/teambition/src/token.ts
-var cachedToken = null;
-var expireAt = 0;
-var inflight = null;
 var REFRESH_LEAD_MS = 60 * 1e3;
 var getToken = async () => {
+  const token = getUserToken();
+  if (!token) {
+    throw new Error(
+      "\u672A\u767B\u5F55 Teambition\u3002\u8BF7\u5728 opencode \u4E2D\u8C03 yunqudev_login \u5DE5\u5177\uFF0C\u6216\u8FD0\u884C devFlow login\u3002"
+    );
+  }
   const now2 = Date.now();
-  if (cachedToken && now2 < expireAt - REFRESH_LEAD_MS) {
-    return cachedToken;
+  if (now2 < token.expireAt - REFRESH_LEAD_MS) {
+    return token.accessToken;
   }
-  if (inflight) {
-    return inflight;
+  const res = await fetch(`${token.brokerUrl}/auth/refresh`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ refreshToken: token.refreshToken })
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`\u5237\u65B0 userAccessToken \u5931\u8D25\uFF1A${res.status} ${res.statusText} - ${text}`);
   }
-  inflight = (async () => {
-    try {
-      const { appToken, expire } = await getAppToken();
-      cachedToken = appToken;
-      expireAt = Date.now() + expire * 1e3;
-      return cachedToken;
-    } finally {
-      inflight = null;
-    }
-  })();
-  return inflight;
+  const data = await res.json();
+  if (!data.accessToken) throw new Error("\u5237\u65B0 userAccessToken \u5931\u8D25\uFF1A\u54CD\u5E94\u7F3A\u5C11 accessToken");
+  saveUserToken({
+    ...token,
+    accessToken: data.accessToken,
+    expireAt: Date.now() + (data.expiresIn ?? 86400) * 1e3
+  });
+  return data.accessToken;
 };
 
 // ../../packages/teambition/src/request.ts
+var REFRESH_LEAD_MS2 = 60 * 1e3;
+var cachedAppToken = null;
+var appTokenExpireAt = 0;
 var request = async (path, options = {}) => {
-  const token = await getToken();
-  const { ORG_ID } = getTeambitionCredentials();
   const { body, headers, operatorId } = options;
   const method = options.method || "GET";
   const reqHeaders = {
-    Authorization: `Bearer ${token}`,
-    "X-Tenant-Id": ORG_ID,
-    "X-Tenant-Type": "organization",
     ...body !== void 0 ? { "Content-Type": "application/json" } : {},
     ...headers
   };
-  if (operatorId) {
-    reqHeaders["x-operator-id"] = operatorId;
+  const userToken = getUserToken();
+  if (userToken) {
+    const accessToken = await getToken();
+    reqHeaders.Authorization = `Bearer ${accessToken}`;
+    const opId = operatorId || userToken.userId;
+    if (opId) reqHeaders["x-operator-id"] = opId;
+  } else {
+    const now2 = Date.now();
+    if (!cachedAppToken || now2 >= appTokenExpireAt - REFRESH_LEAD_MS2) {
+      const { appToken, expire } = await getAppToken();
+      cachedAppToken = appToken;
+      appTokenExpireAt = Date.now() + expire * 1e3;
+    }
+    const { ORG_ID, OPERATOR_ID } = getTeambitionCredentials();
+    reqHeaders.Authorization = `Bearer ${cachedAppToken}`;
+    reqHeaders["X-Tenant-Id"] = ORG_ID;
+    reqHeaders["X-Tenant-Type"] = "organization";
+    const opId = operatorId || OPERATOR_ID;
+    if (opId) reqHeaders["x-operator-id"] = opId;
   }
   const res = await fetch(`${API_BASE}${path}`, {
     method,
@@ -238,19 +282,19 @@ var createRtfToken = async (scope, markdown) => {
 };
 
 // src/utils/projectRoot.ts
-import { existsSync as existsSync2 } from "node:fs";
-import { dirname, resolve, join as join2 } from "node:path";
+import { existsSync as existsSync3 } from "node:fs";
+import { dirname, resolve, join as join3 } from "node:path";
 function resolveProjectRoot(start = process.cwd()) {
   let dir = resolve(start);
   for (; ; ) {
-    if (existsSync2(join2(dir, ".git"))) return dir;
+    if (existsSync3(join3(dir, ".git"))) return dir;
     const parent = dirname(dir);
     if (parent === dir) return resolve(start);
     dir = parent;
   }
 }
 function resolveWorkflowRoot(start = process.cwd()) {
-  return join2(resolveProjectRoot(start), ".yunqudev", "workflow");
+  return join3(resolveProjectRoot(start), ".yunqudev", "workflow");
 }
 
 // src/scripts/addTaskComment.ts
@@ -274,10 +318,10 @@ var parseArgs = (argv, booleans = []) => {
 var toArray = (v) => v === void 0 ? void 0 : String(v).split(",").map((s) => s.trim()).filter(Boolean);
 var readWorkflowJson = (tbId, name) => {
   const file = resolve2(resolveWorkflowRoot(), tbId, name);
-  if (!existsSync3(file)) {
+  if (!existsSync4(file)) {
     throw new Error(`\u672A\u627E\u5230 ${file}\uFF0C\u8BF7\u786E\u8BA4 ${tbId} \u5DF2\u901A\u8FC7\u5BF9\u5E94\u6B65\u9AA4\u843D\u76D8`);
   }
-  return JSON.parse(readFileSync2(file, "utf8"));
+  return JSON.parse(readFileSync3(file, "utf8"));
 };
 var buildMrContent = (tbId) => {
   const mr = readWorkflowJson(tbId, "mr.json");
@@ -347,7 +391,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
 }
 
 // src/scripts/updateDefectReason.ts
-import { existsSync as existsSync4, readFileSync as readFileSync3 } from "node:fs";
+import { existsSync as existsSync5, readFileSync as readFileSync4 } from "node:fs";
 import { resolve as resolve3 } from "node:path";
 import { fileURLToPath as fileURLToPath2 } from "node:url";
 var DEFECT_SFC_NAME = "\u7F3A\u9677";
@@ -370,19 +414,19 @@ var parseArgs2 = (argv, booleans = []) => {
 };
 var readWorkflowJson2 = (tbId, name) => {
   const file = resolve3(resolveWorkflowRoot(), tbId, name);
-  if (!existsSync4(file)) {
+  if (!existsSync5(file)) {
     throw new Error(`\u672A\u627E\u5230 ${file}\uFF0C\u8BF7\u786E\u8BA4 ${tbId} \u5DF2\u901A\u8FC7\u5BF9\u5E94\u6B65\u9AA4\u843D\u76D8`);
   }
-  return JSON.parse(readFileSync3(file, "utf8"));
+  return JSON.parse(readFileSync4(file, "utf8"));
 };
 var readDefectMarkdown = (tbId) => {
   const defectFile = resolve3(resolveWorkflowRoot(), tbId, "defect.md");
-  if (!existsSync4(defectFile)) {
+  if (!existsSync5(defectFile)) {
     throw new Error(
       `\u672A\u627E\u5230 ${defectFile}\uFF0C\u8BF7\u5728 start\u300C\u5206\u6790\u4EE3\u7801\u300D\u9636\u6BB5\u5199\u5165\u7F3A\u9677\u539F\u56E0/\u4FEE\u590D\u65B9\u6848\uFF08markdown\uFF09`
     );
   }
-  const markdown = readFileSync3(defectFile, "utf8").trim();
+  const markdown = readFileSync4(defectFile, "utf8").trim();
   if (!markdown) throw new Error(`${defectFile} \u5185\u5BB9\u4E3A\u7A7A`);
   return markdown;
 };
@@ -424,7 +468,7 @@ if (process.argv[1] === fileURLToPath2(import.meta.url)) {
 }
 
 // src/scripts/updateTaskTfs.ts
-import { existsSync as existsSync5, readFileSync as readFileSync4 } from "node:fs";
+import { existsSync as existsSync6, readFileSync as readFileSync5 } from "node:fs";
 import { resolve as resolve4 } from "node:path";
 import { fileURLToPath as fileURLToPath3 } from "node:url";
 var USAGE3 = "\u7528\u6CD5: node updateTaskTfs.js --status <\u72B6\u6001\u540D> --tb-id <\u77ED\u7F16\u53F7> [--note <\u6D41\u8F6C\u8BF4\u660E>]\n      node updateTaskTfs.js --status <\u72B6\u6001\u540D> --task-id <\u957Fid>\n      node updateTaskTfs.js --tb-id <\u77ED\u7F16\u53F7> --list   # \u5217\u51FA\u53EF\u7528\u6D41\u7A0B\u8282\u70B9\n\u793A\u4F8B: node updateTaskTfs.js --status \u963B\u585E --tb-id LTNQ-19995";
@@ -445,10 +489,10 @@ var parseArgs3 = (argv, booleans = []) => {
 };
 var readWorkflowJson3 = (tbId, name) => {
   const file = resolve4(resolveWorkflowRoot(), tbId, name);
-  if (!existsSync5(file)) {
+  if (!existsSync6(file)) {
     throw new Error(`\u672A\u627E\u5230 ${file}\uFF0C\u8BF7\u786E\u8BA4 ${tbId} \u5DF2\u901A\u8FC7\u5BF9\u5E94\u6B65\u9AA4\u843D\u76D8`);
   }
-  return JSON.parse(readFileSync4(file, "utf8"));
+  return JSON.parse(readFileSync5(file, "utf8"));
 };
 var resolveTaskId = async (taskIdArg, tbId) => {
   if (taskIdArg) return taskIdArg;
@@ -533,16 +577,16 @@ if (!ticket) {
 }
 var taskDir = resolve5(workflowRoot, ticket);
 log(`\u6309 --tb-id \u7559\u75D5 ${ticket}`);
-if (!existsSync6(join3(taskDir, "mr.json"))) {
+if (!existsSync7(join4(taskDir, "mr.json"))) {
   log(`${ticket}/mr.json \u4E0D\u5B58\u5728\uFF0C\u8BF7\u5148 createMr \u540E\u518D\u7559\u75D5`);
   process.exit(1);
 }
-var tracedFile = join3(taskDir, "traced.json");
-var traceLogFile = join3(taskDir, "trace.log");
+var tracedFile = join4(taskDir, "traced.json");
+var traceLogFile = join4(taskDir, "trace.log");
 var traced = { actions: {} };
-if (existsSync6(tracedFile)) {
+if (existsSync7(tracedFile)) {
   try {
-    traced = JSON.parse(readFileSync5(tracedFile, "utf8"));
+    traced = JSON.parse(readFileSync6(tracedFile, "utf8"));
   } catch {
     traced = { actions: {} };
   }
@@ -590,7 +634,7 @@ pending.forEach((a, i) => {
   };
   lines.push(`  ${a.name} (${a.key}): ${verdict}`);
 });
-writeFileSync(
+writeFileSync2(
   tracedFile,
   JSON.stringify({ ticket, actions: traced.actions }, null, 2) + "\n",
   "utf8"

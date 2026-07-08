@@ -2,6 +2,9 @@
 
 // src/scripts/checkConfig.ts
 import { pathToFileURL } from "node:url";
+import { existsSync as existsSync3 } from "node:fs";
+import { homedir as homedir3 } from "node:os";
+import { join as join3 } from "node:path";
 
 // ../../packages/teambition/src/config.ts
 import { existsSync, readFileSync } from "node:fs";
@@ -39,6 +42,9 @@ function getTeambitionCredentials() {
 
 // ../../packages/teambition/src/token.ts
 var REFRESH_LEAD_MS = 60 * 1e3;
+
+// ../../packages/teambition/src/request.ts
+var REFRESH_LEAD_MS2 = 60 * 1e3;
 
 // ../../packages/gitlab/src/config.ts
 import { existsSync as existsSync2, readFileSync as readFileSync2 } from "node:fs";
@@ -98,14 +104,31 @@ var REQUIRED = [
   { section: "gitlab", key: "TOKEN", desc: "GitLab \u4E2A\u4EBA\u8BBF\u95EE\u4EE4\u724C\uFF08Personal Access Token\uFF09" }
 ];
 function findMissing(secrets3) {
-  return REQUIRED.filter((f) => !(secrets3[f.section] || {})[f.key]);
+  return REQUIRED.filter((f) => f.section !== "env" && !(secrets3[f.section] || {})[f.key]);
 }
 function evaluateConfig() {
+  const missing = [];
+  const tokenFile = join3(homedir3(), ".yq-workflow", "user-token.json");
+  if (!existsSync3(tokenFile)) {
+    missing.push({
+      section: "teambition",
+      key: "user-token",
+      desc: "\u672A\u767B\u5F55 Teambition\uFF08~/.yq-workflow/user-token.json \u4E0D\u5B58\u5728\uFF09\u3002\u8BF7\u5728 opencode \u4E2D\u8C03 yunqudev_login \u5DE5\u5177\u767B\u5F55\u3002"
+    });
+  }
+  if (!process.env.TB_BROKER_URL) {
+    missing.push({
+      section: "env",
+      key: "TB_BROKER_URL",
+      desc: "OAuth Server \u5730\u5740\uFF08\u5982 http://10.0.0.5:3001\uFF09\uFF0C\u7528\u4E8E Teambition token \u5151\u6362/\u5237\u65B0"
+    });
+  }
   const secrets3 = {
     teambition: getTeambitionCredentials(),
     gitlab: getGitlabConfig()
   };
-  const missing = findMissing(secrets3);
+  const gitlabMissing = findMissing(secrets3).filter((f) => f.section === "gitlab");
+  missing.push(...gitlabMissing);
   return { ready: missing.length === 0, missing };
 }
 function buildGuidance(result) {

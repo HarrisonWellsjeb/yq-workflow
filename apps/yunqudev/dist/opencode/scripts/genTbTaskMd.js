@@ -17309,14 +17309,14 @@ var require_turndown_cjs = __commonJS({
         } else if (node.nodeType === 1) {
           replacement = replacementForNode.call(self, node);
         }
-        return join3(output, replacement);
+        return join4(output, replacement);
       }, "");
     }
     function postProcess(output) {
       var self = this;
       this.rules.forEach(function(rule) {
         if (typeof rule.append === "function") {
-          output = join3(output, rule.append(self.options));
+          output = join4(output, rule.append(self.options));
         }
       });
       return output.replace(/^[\t\r\n]+/, "").replace(/[\t\r\n\s]+$/, "");
@@ -17328,7 +17328,7 @@ var require_turndown_cjs = __commonJS({
       if (whitespace2.leading || whitespace2.trailing) content = content.trim();
       return whitespace2.leading + rule.replacement(content, node, this.options) + whitespace2.trailing;
     }
-    function join3(output, replacement) {
+    function join4(output, replacement) {
       var s1 = trimTrailingNewlines(output);
       var s2 = trimLeadingNewlines(replacement);
       var nls = Math.max(output.length - s1.length, replacement.length - s2.length);
@@ -19441,7 +19441,7 @@ var require_canvas = __commonJS({
 });
 
 // src/scripts/genTbTaskMd.ts
-import { readFileSync as readFileSync2, writeFileSync, existsSync as existsSync3, mkdirSync } from "node:fs";
+import { readFileSync as readFileSync3, writeFileSync as writeFileSync2, existsSync as existsSync4, mkdirSync } from "node:fs";
 import { resolve as resolve2 } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -19506,47 +19506,91 @@ var getAppToken = async () => {
   return { appToken, expire };
 };
 
+// ../../packages/teambition/src/userToken.ts
+import { existsSync as existsSync2, readFileSync as readFileSync2, writeFileSync, chmodSync } from "node:fs";
+import { homedir as homedir2 } from "node:os";
+import { join as join2 } from "node:path";
+var TOKEN_FILE = () => join2(homedir2(), ".yq-workflow", "user-token.json");
+function getUserToken() {
+  const f = TOKEN_FILE();
+  if (!existsSync2(f)) return null;
+  try {
+    return JSON.parse(readFileSync2(f, "utf8"));
+  } catch {
+    return null;
+  }
+}
+function saveUserToken(token) {
+  const f = TOKEN_FILE();
+  writeFileSync(f, JSON.stringify(token, null, 2) + "\n", "utf8");
+  try {
+    chmodSync(f, 384);
+  } catch {
+  }
+}
+
 // ../../packages/teambition/src/token.ts
-var cachedToken = null;
-var expireAt = 0;
-var inflight = null;
 var REFRESH_LEAD_MS = 60 * 1e3;
 var getToken = async () => {
+  const token = getUserToken();
+  if (!token) {
+    throw new Error(
+      "\u672A\u767B\u5F55 Teambition\u3002\u8BF7\u5728 opencode \u4E2D\u8C03 yunqudev_login \u5DE5\u5177\uFF0C\u6216\u8FD0\u884C devFlow login\u3002"
+    );
+  }
   const now = Date.now();
-  if (cachedToken && now < expireAt - REFRESH_LEAD_MS) {
-    return cachedToken;
+  if (now < token.expireAt - REFRESH_LEAD_MS) {
+    return token.accessToken;
   }
-  if (inflight) {
-    return inflight;
+  const res = await fetch(`${token.brokerUrl}/auth/refresh`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ refreshToken: token.refreshToken })
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`\u5237\u65B0 userAccessToken \u5931\u8D25\uFF1A${res.status} ${res.statusText} - ${text}`);
   }
-  inflight = (async () => {
-    try {
-      const { appToken, expire } = await getAppToken();
-      cachedToken = appToken;
-      expireAt = Date.now() + expire * 1e3;
-      return cachedToken;
-    } finally {
-      inflight = null;
-    }
-  })();
-  return inflight;
+  const data = await res.json();
+  if (!data.accessToken) throw new Error("\u5237\u65B0 userAccessToken \u5931\u8D25\uFF1A\u54CD\u5E94\u7F3A\u5C11 accessToken");
+  saveUserToken({
+    ...token,
+    accessToken: data.accessToken,
+    expireAt: Date.now() + (data.expiresIn ?? 86400) * 1e3
+  });
+  return data.accessToken;
 };
 
 // ../../packages/teambition/src/request.ts
+var REFRESH_LEAD_MS2 = 60 * 1e3;
+var cachedAppToken = null;
+var appTokenExpireAt = 0;
 var request = async (path, options = {}) => {
-  const token = await getToken();
-  const { ORG_ID } = getTeambitionCredentials();
   const { body, headers, operatorId } = options;
   const method = options.method || "GET";
   const reqHeaders = {
-    Authorization: `Bearer ${token}`,
-    "X-Tenant-Id": ORG_ID,
-    "X-Tenant-Type": "organization",
     ...body !== void 0 ? { "Content-Type": "application/json" } : {},
     ...headers
   };
-  if (operatorId) {
-    reqHeaders["x-operator-id"] = operatorId;
+  const userToken = getUserToken();
+  if (userToken) {
+    const accessToken = await getToken();
+    reqHeaders.Authorization = `Bearer ${accessToken}`;
+    const opId = operatorId || userToken.userId;
+    if (opId) reqHeaders["x-operator-id"] = opId;
+  } else {
+    const now = Date.now();
+    if (!cachedAppToken || now >= appTokenExpireAt - REFRESH_LEAD_MS2) {
+      const { appToken, expire } = await getAppToken();
+      cachedAppToken = appToken;
+      appTokenExpireAt = Date.now() + expire * 1e3;
+    }
+    const { ORG_ID, OPERATOR_ID } = getTeambitionCredentials();
+    reqHeaders.Authorization = `Bearer ${cachedAppToken}`;
+    reqHeaders["X-Tenant-Id"] = ORG_ID;
+    reqHeaders["X-Tenant-Type"] = "organization";
+    const opId = operatorId || OPERATOR_ID;
+    if (opId) reqHeaders["x-operator-id"] = opId;
   }
   const res = await fetch(`${API_BASE}${path}`, {
     method,
@@ -28882,19 +28926,19 @@ var articleHtmlToMarkdown = (articleHtml, attachments = {}) => {
 };
 
 // src/utils/projectRoot.ts
-import { existsSync as existsSync2 } from "node:fs";
-import { dirname, resolve, join as join2 } from "node:path";
+import { existsSync as existsSync3 } from "node:fs";
+import { dirname, resolve, join as join3 } from "node:path";
 function resolveProjectRoot(start = process.cwd()) {
   let dir = resolve(start);
   for (; ; ) {
-    if (existsSync2(join2(dir, ".git"))) return dir;
+    if (existsSync3(join3(dir, ".git"))) return dir;
     const parent = dirname(dir);
     if (parent === dir) return resolve(start);
     dir = parent;
   }
 }
 function resolveWorkflowRoot(start = process.cwd()) {
-  return join2(resolveProjectRoot(start), ".yunqudev", "workflow");
+  return join3(resolveProjectRoot(start), ".yunqudev", "workflow");
 }
 
 // src/scripts/genTbTaskMd.ts
@@ -28918,7 +28962,7 @@ var downloadImages = async (dir, images) => {
         const url = img.downloadUrl.replace("-internal.aliyuncs.com", ".aliyuncs.com");
         const res = await fetch(url);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        writeFileSync(resolve2(dir, img.localName), Buffer.from(await res.arrayBuffer()));
+        writeFileSync2(resolve2(dir, img.localName), Buffer.from(await res.arrayBuffer()));
       } catch (err) {
         console.error(`\u4E0B\u8F7D\u56FE\u7247\u5931\u8D25 ${img.localName}\uFF1A${err.message}`);
       }
@@ -28938,10 +28982,10 @@ var renderNoteMarkdown = async (task, dir) => {
 var generateMd = async (shortId) => {
   const taskDir = resolve2(workflowRoot, shortId);
   const jsonPath = resolve2(taskDir, "task.json");
-  if (!existsSync3(jsonPath)) {
+  if (!existsSync4(jsonPath)) {
     throw new Error(`\u6E90\u6570\u636E\u4E0D\u5B58\u5728\uFF1A${jsonPath}\uFF08\u8BF7\u5148\u83B7\u53D6\u4EFB\u52A1\uFF09`);
   }
-  const task = JSON.parse(readFileSync2(jsonPath, "utf8"));
+  const task = JSON.parse(readFileSync3(jsonPath, "utf8"));
   const lines = [];
   lines.push(`# ${task.content ?? ""}`);
   lines.push(`> \u7C7B\u578B\uFF1A${task.sfcName ?? "\u672A\u77E5"}`);
@@ -28989,7 +29033,7 @@ var generateMd = async (shortId) => {
           attachments
         );
         if (images.length) await downloadImages(taskDir, images);
-        writeFileSync(resolve2(taskDir, "defect.md"), markdown, "utf8");
+        writeFileSync2(resolve2(taskDir, "defect.md"), markdown, "utf8");
         lines.push("## \u7F3A\u9677\u539F\u56E0\u548C\u4FEE\u590D\u65B9\u6848");
         lines.push(`\u8BE6\u89C1 [defect.md](./defect.md)`);
         lines.push("");
@@ -29000,7 +29044,7 @@ var generateMd = async (shortId) => {
       console.error(`\u83B7\u53D6\u7F3A\u9677\u539F\u56E0\u5931\u8D25\uFF0Cmd \u5C06\u4E0D\u542B\u8BE5\u7AE0\u8282\uFF1A${err.message}`);
     }
   }
-  writeFileSync(resolve2(taskDir, "task.md"), lines.join("\n"), "utf8");
+  writeFileSync2(resolve2(taskDir, "task.md"), lines.join("\n"), "utf8");
   console.error(`\u5DF2\u751F\u6210\uFF1A${resolve2(taskDir, "task.md")}`);
 };
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
