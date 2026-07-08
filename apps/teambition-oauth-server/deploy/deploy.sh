@@ -9,6 +9,14 @@
 # 服务器上首次部署会创建 .env（需手动填 TB_APP_ID/TB_APP_SECRET），后续部署保留。
 set -euo pipefail
 
+# 过滤掉 pnpm 传入的 -- 分隔符
+ARGS=()
+for arg in "$@"; do
+  [[ "$arg" == "--" ]] && continue
+  ARGS+=("$arg")
+done
+set -- "${ARGS[@]}"
+
 SERVER="${1:?用法: bash deploy.sh <server> [--build]}"
 shift || true
 FORCE_BUILD=false
