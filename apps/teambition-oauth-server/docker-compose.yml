@@ -1,6 +1,6 @@
 services:
   teambition-oauth-server:
-    build: .
+    image: teambition-oauth-server:${VERSION}
     container_name: teambition-oauth-server
     restart: unless-stopped
     ports:

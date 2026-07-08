@@ -96,7 +96,7 @@ echo ">> 导入镜像..."
 docker load < "$IMAGE_FILE"
 echo "✓ 镜像导入完成"
 
-# ── .env 文件（首次创建，后续保留） ─────────────────────────
+# ── .env 文件（首次创建，后续更新 VERSION） ────────────────
 FIRST_RUN=false
 if [[ ! -f .env ]]; then
   cat > .env <<'ENV'
@@ -104,12 +104,16 @@ TB_APP_ID=填入你的_APP_ID
 TB_APP_SECRET=填入你的_APP_SECRET
 TB_API_BASE=https://open.teambition.com/api
 PORT=3001
+VERSION=0.1.0
 ENV
   FIRST_RUN=true
   echo "✓ 已创建 .env"
 else
   echo "✓ .env 已存在，保留"
 fi
+
+# 更新 VERSION（每次部署覆盖为当前版本）
+sed -i "s/^VERSION=.*/VERSION=$VERSION/" .env
 
 # ── 首次部署：提示填配置 ────────────────────────────────────
 if [[ "$FIRST_RUN" == "true" ]]; then
