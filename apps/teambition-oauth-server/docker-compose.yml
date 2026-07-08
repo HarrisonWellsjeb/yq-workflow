@@ -1,0 +1,12 @@
+services:
+  teambition-oauth-server:
+    build: .
+    container_name: teambition-oauth-server
+    restart: unless-stopped
+    ports:
+      - '3001:3001'
+    environment:
+      - TB_APP_ID=${TB_APP_ID}
+      - TB_APP_SECRET=${TB_APP_SECRET}
+      - TB_API_BASE=https://open.teambition.com/api
+      - PORT=3001
