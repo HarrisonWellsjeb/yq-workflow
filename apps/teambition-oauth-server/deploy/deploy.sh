@@ -112,8 +112,12 @@ else
   echo "✓ .env 已存在，保留"
 fi
 
-# 更新 VERSION（每次部署覆盖为当前版本）
-sed -i "s/^VERSION=.*/VERSION=$VERSION/" .env
+# 更新 VERSION（已有则覆盖，没有则追加）
+if grep -q '^VERSION=' .env; then
+  sed -i "s/^VERSION=.*/VERSION=$VERSION/" .env
+else
+  echo "VERSION=$VERSION" >> .env
+fi
 
 # ── 首次部署：提示填配置 ────────────────────────────────────
 if [[ "$FIRST_RUN" == "true" ]]; then
