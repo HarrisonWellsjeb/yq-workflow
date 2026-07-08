@@ -18,6 +18,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { saveUserToken } from '@yq-workflow/teambition'
 
 const API_BASE = 'https://open.teambition.com/api'
+const FIXED_PORT = 17380
 
 /** 读 APP_ID（从 secrets.json teambition 段，非机密）。 */
 function getAppId(): string {
@@ -90,9 +91,8 @@ async function main(): Promise<void> {
       resolve(authCode)
     })
     server.on('error', reject)
-    server.listen(0, '127.0.0.1', () => {
-      const port = getPort(server)
-      const redirectUri = `http://127.0.0.1:${port}/callback`
+    server.listen(FIXED_PORT, '127.0.0.1', () => {
+      const redirectUri = `http://127.0.0.1:${FIXED_PORT}/callback`
       const state = Math.random().toString(36).slice(2)
       const ssoUrl = `${API_BASE}/oauth/sso?app_id=${encodeURIComponent(appId)}&redirect_uri=${encodeURIComponent(redirectUri)}&state=${state}`
       console.error(`SSO URL: ${ssoUrl}`)

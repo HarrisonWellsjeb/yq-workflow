@@ -1,6 +1,6 @@
-import { existsSync, readFileSync, writeFileSync, chmodSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync, chmodSync, mkdirSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { join } from 'node:path'
+import { join, dirname } from 'node:path'
 
 /** 用户 token 文件结构（~/.yq-workflow/user-token.json）。 */
 export interface UserTokenFile {
@@ -36,6 +36,7 @@ export function getUserToken(): UserTokenFile | null {
  */
 export function saveUserToken(token: UserTokenFile): void {
   const f = TOKEN_FILE()
+  mkdirSync(dirname(f), { recursive: true })
   writeFileSync(f, JSON.stringify(token, null, 2) + '\n', 'utf8')
   try {
     chmodSync(f, 0o600)
