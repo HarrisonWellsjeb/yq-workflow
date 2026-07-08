@@ -87,12 +87,22 @@ auto 步骤的工具**成功后自动标记 done**，无需手动 mark。
 
 ## 登录（首次使用）
 
-首次使用或缺 `~/.yq-workflow/user-token.json` 时，调 `yunqudev_login` 工具登录：
+首次使用需分别登录 Teambition 和 GitLab：
 
-- 工具自动打开浏览器到 Teambition SSO 页面
-- 用户在浏览器登录 + 同意
-- 工具自动拿到 token 写入本地
-- 登录一次后永久有效（refreshToken 自动刷新 accessToken）
+### Teambition 登录
+
+调 `yunqudev_login` 工具：
+
+- 自动打开浏览器到 Teambition SSO 页面
+- 用户登录 + 同意后自动写入本地
+- 登录一次永久有效
+
+### GitLab 登录
+
+调 `yunqudev_login_gitlab` 工具：
+
+- 自动打开浏览器到 GitLab 授权页面
+- 用户授权后自动写入本地
 
 前提：环境变量 `TB_BROKER_URL` 已设（OAuth Server 地址）。
 

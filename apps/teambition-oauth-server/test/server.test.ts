@@ -7,6 +7,7 @@ const config = {
   appSecret: 'test-secret',
   apiBase: 'https://open.teambition.com/api',
   port: 0,
+  gitlab: { appId: 'gl-app', appSecret: 'gl-secret', apiBase: 'http://10.0.0.110' },
 }
 
 /** 构建 mock oauth deps，返回固定结果。 */
@@ -14,6 +15,7 @@ function mockDeps(overrides?: Partial<OauthDeps>): OauthDeps {
   return {
     getAppToken: async () => ({ appToken: 'mock-app-token', expire: 7200 }),
     exchangeUserId: async () => ({ userId: 'mock-user' }),
+    exchangeGitlabToken: async () => ({ accessToken: 'gl-access-token', tokenType: 'Bearer' }),
     ...overrides,
   }
 }
@@ -80,4 +82,44 @@ test('GET /auth/appToken 失败返回 502', async () => {
   const res = await app.inject({ method: 'GET', url: '/auth/appToken' })
   assert.equal(res.statusCode, 502)
   assert.match(res.json().error, /secret invalid/)
+})
+
+test('POST /auth/gitlab/exchange 成功返回 accessToken', async () => {
+  const app = buildServer(config, mockDeps())
+  const res = await app.inject({
+    method: 'POST',
+    url: '/auth/gitlab/exchange',
+    payload: { code: 'gl-code', redirectUri: 'http://127.0.0.1:8765/callback' },
+  })
+  assert.equal(res.statusCode, 200)
+  assert.equal(res.json().accessToken, 'gl-access-token')
+  assert.equal(res.json().tokenType, 'Bearer')
+})
+
+test('POST /auth/gitlab/exchange 缺 code 返回 400', async () => {
+  const app = buildServer(config, mockDeps())
+  const res = await app.inject({
+    method: 'POST',
+    url: '/auth/gitlab/exchange',
+    payload: { redirectUri: 'http://127.0.0.1:8765/callback' },
+  })
+  assert.equal(res.statusCode, 400)
+})
+
+test('POST /auth/gitlab/exchange oauth 失败返回 502', async () => {
+  const app = buildServer(
+    config,
+    mockDeps({
+      exchangeGitlabToken: async () => {
+        throw new Error('invalid code')
+      },
+    }),
+  )
+  const res = await app.inject({
+    method: 'POST',
+    url: '/auth/gitlab/exchange',
+    payload: { code: 'bad', redirectUri: 'http://127.0.0.1:8765/callback' },
+  })
+  assert.equal(res.statusCode, 502)
+  assert.match(res.json().error, /invalid code/)
 })

@@ -49,11 +49,11 @@ function secrets(): Record<string, unknown> {
   return cached ?? {}
 }
 
-/** 取 gitlab 凭证段(兼容大小写:TOKEN/token、API_BASE/apiBase)。 */
+/** 取 gitlab 凭证段(兼容：user-token.json 的 accessToken/secrets.json 的 TOKEN)。 */
 export function getGitlabCredentials(): GitlabCredentials {
   const gl = (secrets().gitlab ?? {}) as Record<string, unknown>
   return {
-    TOKEN: String(gl.TOKEN ?? gl.token ?? ''),
+    TOKEN: String(gl.TOKEN ?? gl.token ?? gl.accessToken ?? ''),
     API_BASE: gl.API_BASE ? String(gl.API_BASE) : gl.apiBase ? String(gl.apiBase) : undefined,
     webhookSecret: gl.webhookSecret ? String(gl.webhookSecret) : undefined,
   }

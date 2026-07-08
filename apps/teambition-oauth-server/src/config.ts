@@ -3,11 +3,17 @@ export interface ServerConfig {
   appSecret: string
   apiBase: string
   port: number
+  gitlab: {
+    appId: string
+    appSecret: string
+    apiBase: string
+  }
 }
 
 /**
  * 从环境变量读取服务配置。
  * 必填：TB_APP_ID、TB_APP_SECRET；可选：TB_API_BASE（默认 open.teambition.com）、PORT（默认 3001）。
+ * 可选：GITLAB_APP_ID、GITLAB_APP_SECRET、GITLAB_API_BASE（默认 http://10.0.0.110）。
  */
 export function loadConfig(): ServerConfig {
   const appId = process.env.TB_APP_ID
@@ -20,5 +26,10 @@ export function loadConfig(): ServerConfig {
     appSecret,
     apiBase: process.env.TB_API_BASE || 'https://open.teambition.com/api',
     port: Number(process.env.PORT) || 3001,
+    gitlab: {
+      appId: process.env.GITLAB_APP_ID || '',
+      appSecret: process.env.GITLAB_APP_SECRET || '',
+      apiBase: process.env.GITLAB_API_BASE || 'http://10.0.0.110',
+    },
   }
 }

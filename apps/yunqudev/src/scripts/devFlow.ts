@@ -254,6 +254,17 @@ async function main(): Promise<void> {
       }
       break
     }
+    case 'login-gitlab': {
+      const loginScript = join(__dirname, 'login-gitlab.js')
+      if (!existsSync(loginScript)) {
+        process.stderr.write(`[devFlow login-gitlab] login-gitlab.js 不存在：${loginScript}\n`)
+        code = EXIT_ERR
+      } else {
+        const r = spawnSync('node', [loginScript], { stdio: 'inherit', env: process.env })
+        code = r.status ?? EXIT_ERR
+      }
+      break
+    }
     default:
       process.stderr.write(`未知子命令：${sub}\n`)
       code = EXIT_ERR
