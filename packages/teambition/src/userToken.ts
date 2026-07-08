@@ -1,0 +1,45 @@
+import { existsSync, readFileSync, writeFileSync, chmodSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
+
+/** 用户 token 文件结构（~/.yq-workflow/user-token.json）。 */
+export interface UserTokenFile {
+  /** OAuth Server 地址 */
+  brokerUrl: string
+  /** Teambition userAccessToken */
+  accessToken: string
+  /** Teambition refreshToken（永久有效） */
+  refreshToken: string
+  /** 登录用户 ID */
+  userId: string
+  /** accessToken 过期时间（ms timestamp） */
+  expireAt: number
+}
+
+const TOKEN_FILE = (): string => join(homedir(), '.yq-workflow', 'user-token.json')
+
+/**
+ * 读取用户 token 文件；不存在返回 null。
+ */
+export function getUserToken(): UserTokenFile | null {
+  const f = TOKEN_FILE()
+  if (!existsSync(f)) return null
+  try {
+    return JSON.parse(readFileSync(f, 'utf8')) as UserTokenFile
+  } catch {
+    return null
+  }
+}
+
+/**
+ * 写入用户 token 文件（权限 600）。
+ */
+export function saveUserToken(token: UserTokenFile): void {
+  const f = TOKEN_FILE()
+  writeFileSync(f, JSON.stringify(token, null, 2) + '\n', 'utf8')
+  try {
+    chmodSync(f, 0o600)
+  } catch {
+    // chmod 失败不阻断（Windows 不支持）
+  }
+}
