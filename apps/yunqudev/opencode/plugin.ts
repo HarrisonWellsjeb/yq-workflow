@@ -47,6 +47,10 @@ export const YunqudevPlugin: Plugin = async () => {
       if (!c.skills.paths.includes(SKILLS_DIR)) {
         c.skills.paths.push(SKILLS_DIR)
       }
+      console.error(`[yunqudev] config hook called, SKILLS_DIR=${SKILLS_DIR}, paths=${JSON.stringify(c.skills.paths)}`)
+    },
+    'experimental.chat.messages.transform': async (_input, output) => {
+      console.error(`[yunqudev] transform hook called, messages=${output.messages.length}`)
     },
     tool: {
       yunqudev_init: tool({
