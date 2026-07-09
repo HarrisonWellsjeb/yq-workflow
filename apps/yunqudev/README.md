@@ -6,7 +6,7 @@ yunqu 研发 agent 插件（opencode）：集成 Teambition 任务管理与 GitL
 
 四层分工，一份源码按 `--target` 编译多宿主产物：
 
-- **plugin.ts**（opencode 宿主层）：注册 10 个 `yunqudev_*` custom tools（含 2 个 OAuth 登录工具），spawn scripts。
+- **plugin.ts**（opencode 宿主层）：注册 11 个 `yunqudev_*` custom tools（含 2 个 OAuth 登录工具），spawn scripts。
 - **skill**（`skills/yunqudev/SKILL.md`）：跨宿主统一的流程指引（8 步、关卡、错误处理）。
 - **scripts**（`src/scripts/`）：宿主无关的确定性 CLI（devFlow 编排器 + 原子操作）。
 - **utils**（`src/utils/`）：progress 状态机、projectRoot 定位、rtfToMarkdown。
@@ -42,7 +42,10 @@ opencode 读取 INSTALL.md，自动写入 plugin 配置。
 
 ## 使用
 
-在 opencode 中说「开始任务 <tb-id>」，AI 自动加载 yunqudev skill 并按流程推进。
+1. 在目标项目的 opencode 会话里，说「开始任务 <tb-id>」（tb-id 是 Teambition 任务短编号，形如 `LTNQ-19995`）。
+2. 首次使用会引导 OAuth 登录 Teambition 和 GitLab（各一次，自动打开浏览器）。
+3. 登录后插件自动推进 8 步流程：拉任务 → 切分支 → 分析编码 → 提交 → 提 MR → 回写 Teambition。进度实时同步到 opencode 的 Todos 面板。
+4. 流程中有两处关卡会询问你：编码完成后问是否提交、提交后问是否提 MR。
 
 ## 开发（维护者）
 
