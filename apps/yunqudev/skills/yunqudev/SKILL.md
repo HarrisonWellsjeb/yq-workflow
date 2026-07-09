@@ -74,7 +74,7 @@ auto 步骤的工具**成功后自动标记 done**，无需手动 mark。
 
 ### 2 切换分支（auto）
 
-调 `yunqudev_branch`。**失败 code=2** = 缺 sprintId 映射 → 询问用户 `originBranch`（形如 `release-5.9.1`），带 `originBranch` 参数重试 `yunqudev_branch`。**成功后用 `todowrite` 把第 2 条 todo（切换分支）同步为 `completed`。**
+调 `yunqudev_branch`。**失败 code=2** = 缺 sprintId 映射 → **绝对不能自己决定 originBranch,必须询问用户**。工具 stderr 里已含迭代名称 + 推荐 originBranch(基于迭代名与远程 release 分支的智能匹配)+ 候选清单,把推荐作为默认选项呈现给用户确认。用户选定后带 `originBranch` 参数重试 `yunqudev_branch`。**成功后用 `todowrite` 把第 2 条 todo（切换分支）同步为 `completed`。**
 
 ### 3 分析代码（智能）
 
@@ -122,7 +122,7 @@ auto 步骤的工具**成功后自动标记 done**，无需手动 mark。
 ## 错误处理
 
 - **fetch code=10**：未登录 → 调 `yunqudev_login` / `yunqudev_login_gitlab` 工具完成 OAuth，重试。
-- **branch code=2**：缺 sprintId 映射 → 问 originBranch 重试。
+- **branch code=2**：缺 sprintId 映射 → **必须询问用户** originBranch(stderr 含推荐候选,不能自己决定),用户确认后带 originBranch 重试。
 - **yunqudev_lint 失败（code≠0）**：make lint 未通过 → 回「编码」步修复 lint 错误，修完重进「准备提交」（lint 会重跑）。
 - **commit/post 失败**：通常是缺前置数据（如未 git add、未选 assigneeId），查 progress.json 定位。
 - **留痕部分失败**：`yunqudev_post` 内部幂等可重跑补做。
