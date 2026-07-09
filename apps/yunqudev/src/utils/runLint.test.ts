@@ -22,14 +22,18 @@ test('无 Makefile → ran:false, reason:no-makefile', () => {
   rmSync(root, { recursive: true })
 })
 
-test('有 Makefile 无 lint target → ran:false, reason:no-lint-target', { skip: !makeAvailable }, () => {
-  const root = tmpRoot()
-  writeFileSync(join(root, 'Makefile'), 'all:\n\techo hi\n')
-  const r = runLint(root)
-  assert.equal(r.ran, false)
-  assert.equal(r.reason, 'no-lint-target')
-  rmSync(root, { recursive: true })
-})
+test(
+  '有 Makefile 无 lint target → ran:false, reason:no-lint-target',
+  { skip: !makeAvailable },
+  () => {
+    const root = tmpRoot()
+    writeFileSync(join(root, 'Makefile'), 'all:\n\techo hi\n')
+    const r = runLint(root)
+    assert.equal(r.ran, false)
+    assert.equal(r.reason, 'no-lint-target')
+    rmSync(root, { recursive: true })
+  },
+)
 
 test('有 Makefile 有 lint target 且通过 → ran:true, passed:true', { skip: !makeAvailable }, () => {
   const root = tmpRoot()
@@ -41,14 +45,18 @@ test('有 Makefile 有 lint target 且通过 → ran:true, passed:true', { skip:
   rmSync(root, { recursive: true })
 })
 
-test('有 Makefile 有 lint target 且失败 → ran:true, passed:false, code 非 0', { skip: !makeAvailable }, () => {
-  const root = tmpRoot()
-  // lint target 用 false(退出 1)
-  writeFileSync(join(root, 'Makefile'), 'lint:\n\tfalse\n')
-  const r = runLint(root)
-  assert.equal(r.ran, true)
-  assert.equal(r.passed, false)
-  assert.notEqual(r.code, 0)
-  assert.ok(r.code !== undefined)
-  rmSync(root, { recursive: true })
-})
+test(
+  '有 Makefile 有 lint target 且失败 → ran:true, passed:false, code 非 0',
+  { skip: !makeAvailable },
+  () => {
+    const root = tmpRoot()
+    // lint target 用 false(退出 1)
+    writeFileSync(join(root, 'Makefile'), 'lint:\n\tfalse\n')
+    const r = runLint(root)
+    assert.equal(r.ran, true)
+    assert.equal(r.passed, false)
+    assert.notEqual(r.code, 0)
+    assert.ok(r.code !== undefined)
+    rmSync(root, { recursive: true })
+  },
+)
