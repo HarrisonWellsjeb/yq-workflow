@@ -12,6 +12,7 @@ export { getTaskDetail } from './getTaskDetail'
 export { getTaskTfs, listTaskTfs } from './getTaskTfs'
 export { updateTaskTfs, updateTaskTfsByName, type UpdateTaskTfsPayload } from './updateTaskTfs'
 export { searchScenarioFieldConfig } from './searchScenarioFieldConfig'
+export { searchSprint, type SearchSprintOptions } from './searchSprint'
 export { addTaskComment, type AddTaskCommentPayload } from './addTaskComment'
 export {
   addTaskTrace,
