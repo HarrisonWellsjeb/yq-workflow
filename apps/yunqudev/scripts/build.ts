@@ -81,14 +81,17 @@ if (target === 'scripts') process.exit(0)
 
 // 3. target 专属产物
 if (target === 'opencode') {
-  // 3a. 打包 plugin.ts（@opencode-ai/plugin external）
+  // 3a. 打包 plugin.ts（@opencode-ai/plugin external）→ .opencode/plugins/plugin.js
+  // （opencode 运行时从 .opencode/plugins/ 加载插件入口，仿 superpowers 结构）
+  const PLUGINS_DIR = join(DIST, 'opencode', '.opencode', 'plugins')
+  mkdirSync(PLUGINS_DIR, { recursive: true })
   const pluginOptions: BuildOptions = {
     entryPoints: [join(ROOT, 'opencode', 'plugin.ts')],
     bundle: true,
     format: 'esm',
     platform: 'node',
     target: 'node18',
-    outfile: join(DIST, 'opencode', 'plugin.js'),
+    outfile: join(PLUGINS_DIR, 'plugin.js'),
     external: ['@opencode-ai/plugin'],
     logLevel: 'info',
   }
@@ -112,7 +115,7 @@ if (target === 'opencode') {
       {
         name: 'yunqudev-plugin',
         type: 'module',
-        main: 'plugin.js',
+        main: '.opencode/plugins/plugin.js',
         version: srcPkg.version ?? '0.0.0',
       },
       null,

@@ -9,8 +9,9 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
-const SCRIPTS = join(__dirname, 'scripts')
-const SKILLS_DIR = join(__dirname, 'skills')
+const PKG_ROOT = join(__dirname, '..', '..')
+const SCRIPTS = join(PKG_ROOT, 'scripts')
+const SKILLS_DIR = join(PKG_ROOT, 'skills')
 
 console.error(`[yunqudev] plugin module loaded, __dirname=${__dirname}`)
 
@@ -50,7 +51,9 @@ export const YunqudevPlugin: Plugin = async () => {
       if (!c.skills.paths.includes(SKILLS_DIR)) {
         c.skills.paths.push(SKILLS_DIR)
       }
-      console.error(`[yunqudev] config hook called, SKILLS_DIR=${SKILLS_DIR}, paths=${JSON.stringify(c.skills.paths)}`)
+      console.error(
+        `[yunqudev] config hook called, SKILLS_DIR=${SKILLS_DIR}, paths=${JSON.stringify(c.skills.paths)}`,
+      )
     },
     'experimental.chat.messages.transform': async (_input, output) => {
       console.error(`[yunqudev] transform hook called, messages=${output.messages.length}`)
