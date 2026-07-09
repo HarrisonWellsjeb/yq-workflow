@@ -22,11 +22,14 @@ export function readWorkflowJson(tbId: string, name: string): Record<string, unk
 function buildMrContent(tbId: string): string {
   const mr = readWorkflowJson(tbId, 'mr.json') as {
     web_url: string
+    iid?: number
     assignee?: { name?: string; username?: string }
   }
   const branch = readWorkflowJson(tbId, 'branch.json') as { branch: string }
   const merger = mr.assignee?.name ?? mr.assignee?.username ?? ''
-  return `**MR**: ${mr.web_url}\n**分支**： ${branch.branch}\n**合并人**： ${merger}`
+  const iid = mr.iid ?? ''
+  const mrLink = mr.web_url ? ` [MR!${iid}](${mr.web_url})` : ` ${mr.web_url ?? ''}`
+  return `**MR**:${mrLink}\n**分支**： ${branch.branch}\n**合并人**： ${merger}`
 }
 
 export interface SendTaskCommentOpts {
