@@ -12,6 +12,8 @@ const __dirname = dirname(fileURLToPath(import.meta.url))
 const SCRIPTS = join(__dirname, 'scripts')
 const SKILLS_DIR = join(__dirname, 'skills')
 
+console.error(`[yunqudev] plugin module loaded, __dirname=${__dirname}`)
+
 /** spawn scripts/ 下 CLI，返回 {stdout, stderr, code}。 */
 function run(
   script: string,
@@ -37,6 +39,7 @@ function fmt(r: { stdout: string; stderr: string; code: number }): string {
 }
 
 export const YunqudevPlugin: Plugin = async () => {
+  console.error(`[yunqudev] plugin function invoked`)
   return {
     // 把插件包内的 skills/ 目录注册到 opencode skill 发现路径，
     // 让用户说「开始任务 <tb-id>」时 AI 能加载 yunqudev skill。
