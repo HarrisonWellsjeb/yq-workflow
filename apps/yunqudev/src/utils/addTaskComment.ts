@@ -28,8 +28,8 @@ function buildMrContent(tbId: string): string {
   const branch = readWorkflowJson(tbId, 'branch.json') as { branch: string }
   const merger = mr.assignee?.name ?? mr.assignee?.username ?? ''
   const iid = mr.iid ?? ''
-  const mrLink = mr.web_url ? ` [MR!${iid}](${mr.web_url})` : ` ${mr.web_url ?? ''}`
-  return `**MR**:${mrLink}\n**分支**： ${branch.branch}\n**合并人**： ${merger}`
+  const mrLink = mr.web_url ? `[!${iid}](${mr.web_url})` : (mr.web_url ?? '')
+  return `**MR**: ${mrLink}\n**分支**： ${branch.branch}\n**合并人**： ${merger}`
 }
 
 export interface SendTaskCommentOpts {
