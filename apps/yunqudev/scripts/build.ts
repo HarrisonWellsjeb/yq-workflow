@@ -81,8 +81,10 @@ if (target === 'scripts') process.exit(0)
 
 // 3. target 专属产物
 if (target === 'opencode') {
-  // 3a. 打包 plugin.ts（@opencode-ai/plugin external）→ .opencode/plugins/plugin.js
+  // 3a. 打包 plugin.ts → .opencode/plugins/yunqudev-plugin.js
   // （opencode 运行时从 .opencode/plugins/ 加载插件入口，仿 superpowers 结构）
+  // 不标记 external：@opencode-ai/plugin 的 tool helper 极小，连带 zod 一起内联，
+  // 这样插件运行时不依赖 bun install 装 @opencode-ai/plugin（git URL 插件包没有依赖安装）
   const PLUGINS_DIR = join(DIST, 'opencode', '.opencode', 'plugins')
   mkdirSync(PLUGINS_DIR, { recursive: true })
   const pluginOptions: BuildOptions = {
@@ -92,7 +94,6 @@ if (target === 'opencode') {
     platform: 'node',
     target: 'node18',
     outfile: join(PLUGINS_DIR, 'yunqudev-plugin.js'),
-    external: ['@opencode-ai/plugin'],
     logLevel: 'info',
   }
   await build(pluginOptions)
