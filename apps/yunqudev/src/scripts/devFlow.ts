@@ -206,9 +206,10 @@ async function main(): Promise<void> {
   const sub = argv[0]
   const { positional, flags } = parseArgs(argv.slice(1), ['dry-run'], ['footer'])
   const id = positional[0]
-  if (!sub || (sub !== 'login' && !id)) {
+  const NO_ID_SUBS = new Set(['login', 'login-gitlab'])
+  if (!sub || (!NO_ID_SUBS.has(sub) && !id)) {
     process.stderr.write(
-      '用法: devFlow <init|next|mark|fetch|branch|commit|post|login> <id> [...]\n' +
+      '用法: devFlow <init|next|mark|fetch|branch|commit|post|login|login-gitlab> <id> [...]\n' +
         '  init   <id>\n' +
         '  next   <id>\n' +
         '  mark   <id> <step> <pending|doing|done|failed>\n' +
@@ -216,7 +217,8 @@ async function main(): Promise<void> {
         '  branch <id> [--origin-branch <release-x.y.z>]\n' +
         '  commit <id> --subject <s> [--body <s>] [--footer <s>]...\n' +
         '  post   <id> --assignee-id <n>\n' +
-        '  login\n',
+        '  login\n' +
+        '  login-gitlab\n',
     )
     process.exit(EXIT_ERR)
   }
