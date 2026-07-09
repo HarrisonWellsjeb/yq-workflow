@@ -91,7 +91,7 @@ if (target === 'opencode') {
     format: 'esm',
     platform: 'node',
     target: 'node18',
-    outfile: join(PLUGINS_DIR, 'plugin.js'),
+    outfile: join(PLUGINS_DIR, 'yunqudev-plugin.js'),
     external: ['@opencode-ai/plugin'],
     logLevel: 'info',
   }
@@ -115,7 +115,7 @@ if (target === 'opencode') {
       {
         name: 'yunqudev-plugin',
         type: 'module',
-        main: '.opencode/plugins/plugin.js',
+        main: '.opencode/plugins/yunqudev-plugin.js',
         version: srcPkg.version ?? '0.0.0',
       },
       null,
