@@ -59,13 +59,21 @@ export async function traceAfterMr(ticket: string): Promise<void> {
   }
   traced.actions = traced.actions || {}
 
+  // 从 mr.json 取 MR 信息构造流转说明（与 webhook 行为一致）
+  const mr = JSON.parse(readFileSync(join(taskDir, 'mr.json'), 'utf8')) as {
+    web_url?: string
+    iid?: number
+  }
+  const mrIid = mr.iid ?? ''
+  const tfsNote = mrIid ? `[MR#${mrIid}]已提交，任务自动流转` : 'MR 已提交，任务自动流转'
+
   const actions: TraceAction[] = [
     { key: 'comment', name: '评论 mr', run: () => sendTaskComment({ tbId: ticket, mr: true }) },
     { key: 'defectReason', name: '更新缺陷原因', run: () => writeDefectReason(ticket) },
     {
       key: 'status',
       name: '改状态为阻塞',
-      run: () => changeTaskStatus({ tbId: ticket, status: '阻塞' }),
+      run: () => changeTaskStatus({ tbId: ticket, status: '阻塞', note: tfsNote }),
     },
   ]
 
