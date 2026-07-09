@@ -52,9 +52,14 @@ function secrets(): Record<string, unknown> {
 /** 取 gitlab 凭证段(兼容：user-token.json 的 accessToken/secrets.json 的 TOKEN)。 */
 export function getGitlabCredentials(): GitlabCredentials {
   const gl = (secrets().gitlab ?? {}) as Record<string, unknown>
+  const rawApiBase = gl.API_BASE ? String(gl.API_BASE) : gl.apiBase ? String(gl.apiBase) : undefined
   return {
     TOKEN: String(gl.TOKEN ?? gl.token ?? gl.accessToken ?? ''),
-    API_BASE: gl.API_BASE ? String(gl.API_BASE) : gl.apiBase ? String(gl.apiBase) : undefined,
+    API_BASE: rawApiBase?.endsWith('/api/v4')
+      ? rawApiBase
+      : rawApiBase
+        ? `${rawApiBase}/api/v4`
+        : undefined,
     webhookSecret: gl.webhookSecret ? String(gl.webhookSecret) : undefined,
   }
 }
@@ -70,11 +75,13 @@ export async function getGitlabConfig(): Promise<GitlabConfig> {
   const raw = secrets()
   const gl = (raw.gitlab ?? {}) as Record<string, unknown>
   const accessToken = String(gl.TOKEN ?? gl.token ?? gl.accessToken ?? '')
-  const apiBase = gl.API_BASE
+  const rawApiBase = gl.API_BASE
     ? String(gl.API_BASE)
     : gl.apiBase
       ? String(gl.apiBase)
       : DEFAULT_API_BASE
+  // apiBase 可能只含 host（如 http://10.0.0.110），自动补 /api/v4 后缀
+  const apiBase = rawApiBase.endsWith('/api/v4') ? rawApiBase : `${rawApiBase}/api/v4`
 
   const refreshToken = gl.refreshToken ? String(gl.refreshToken) : ''
   const expireAt = gl.expireAt ? Number(gl.expireAt) : 0
