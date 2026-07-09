@@ -217,6 +217,6 @@ test('流转说明包含 MR 编号', async () => {
     headers: { 'x-gitlab-token': 'sec' },
     body: mergeEvent('fix: LTNQ-1 修复'),
   })
-  assert.equal(observedNote, '[MR#1]已合并，任务自动流转')
+  assert.equal(observedNote, '[MR!1]已合并，任务自动流转')
   await s.close()
 })

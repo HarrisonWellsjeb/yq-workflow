@@ -9,8 +9,8 @@ import {
 } from '../src/webhook/handleMerge'
 
 const names = { defect: '已修复未打包', task: '开发完成' }
-const note = 'MR 已合并，自动流转 [MR#1](http://gitlab/mr/1)'
-const mrLink = '[MR#1](http://gitlab/mr/1)'
+const note = 'MR 已合并，自动流转 [MR!1](http://gitlab/mr/1)'
+const mrLink = '[MR!1](http://gitlab/mr/1)'
 const noopLog = { info() {}, warn() {}, error() {} }
 
 /** 构造 mock teambition 接口；icon 通过 searchScenarioFieldConfig 返回的配置体现。 */
@@ -116,7 +116,7 @@ test('单 ticket 缺陷任务流转到 已修复未打包', async () => {
   assert.equal(calls.comment.length, 1)
   assert.match(
     (calls.comment[0].payload as { content: string }).content,
-    /\[MR#1\]\(.*\).*已合并，任务已自动流转/,
+    /\[MR!1\]\(.*\).*已合并，任务已自动流转/,
   )
 })
 
@@ -216,7 +216,7 @@ test('多 ticket 不流转，对每个任务留评论', async () => {
   assert.equal(r.success, 2)
   assert.equal(calls.update.length, 0)
   assert.equal(calls.comment.length, 2)
-  assert.match((calls.comment[0].payload as { content: string }).content, /MR#1.*已合并.*多个任务/)
+  assert.match((calls.comment[0].payload as { content: string }).content, /MR!1.*已合并.*多个任务/)
 })
 
 test('多 ticket 中任务已在目标状态时跳过评论', async () => {

@@ -65,7 +65,7 @@ export async function traceAfterMr(ticket: string): Promise<void> {
     iid?: number
   }
   const mrIid = mr.iid ?? ''
-  const tfsNote = mrIid ? `[MR#${mrIid}]已提交，任务自动流转` : 'MR 已提交，任务自动流转'
+  const tfsNote = mrIid ? `[MR!${mrIid}]已提交，任务自动流转` : 'MR 已提交，任务自动流转'
 
   const actions: TraceAction[] = [
     { key: 'comment', name: '评论 mr', run: () => sendTaskComment({ tbId: ticket, mr: true }) },
