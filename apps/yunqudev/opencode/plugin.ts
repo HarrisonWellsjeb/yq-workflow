@@ -128,6 +128,14 @@ export const YunqudevPlugin: Plugin = async () => {
           return fmt(await run('devFlow.js', ['mark', args.tbId, args.step, args.status]))
         },
       }),
+      yunqudev_lint: tool({
+        description:
+          '提交前检查：若项目根 Makefile 含 lint target，跑 make lint；失败（code≠0）则阻断 commit。无 Makefile 或无 lint target 时静默跳过。',
+        args: {},
+        async execute() {
+          return fmt(await run('runLint.js', []))
+        },
+      }),
       yunqudev_merge_members: tool({
         description:
           '获取当前 GitLab 项目有合并权限的成员列表（含 id/name/username），用于选择 MR 评审人。',

@@ -51,6 +51,7 @@ description: 根据 Teambition 任务推进完整开发流程——拉任务/切
 | `yunqudev_branch`        | 切换开发分支                           | auto |
 | `yunqudev_commit`        | 组装规范 commit 并提交（需先 git add） | auto |
 | `yunqudev_post`          | push + 建 MR + 回写 Teambition         | auto |
+| `yunqudev_lint`          | 提交前跑 make lint（无则跳过）         | 检查 |
 | `yunqudev_mark`          | 标记智能步完成                         | 状态 |
 | `yunqudev_merge_members` | 取 GitLab 可评审成员                   | 查询 |
 | `yunqudev_login`         | 登录 Teambition（SSO，首次使用）       | 登录 |
@@ -91,7 +92,9 @@ auto 步骤的工具**成功后自动标记 done**，无需手动 mark。
 
 **开始前** `yunqudev_mark(tbId, "准备提交", "doing")` 并用 `todowrite` 把第 5 条 todo（准备提交）同步为 `in_progress`。
 
-`git diff` 理解改动 → 生成 commit message（**subject 只写改动描述，如「产品授权页面优化」——不带 emoji/type/ticket 前缀，`✨ feature: LTNQ-xxx` 由工具自动补**；body 分点描述）→ `git add` 暂存本次相关文件 → code review（派子代理做 code review，非交互只出结论，P0/P1 暂停等确认）→ `yunqudev_mark(tbId, "准备提交", "done")`，再用 `todowrite` 把第 5 条 todo 同步为 `completed`。
+**第一步先调 `yunqudev_lint`**：项目根有 Makefile 且含 lint target 时会跑 `make lint`，无 Makefile / 无 lint target 则静默跳过。**lint 失败（code≠0）** → 回到「编码」步修复 lint 错误，修完重新进入「准备提交」（lint 会重跑），不要继续后续 git add / code review。
+
+通过 lint 后：`git diff` 理解改动 → 生成 commit message（**subject 只写改动描述，如「产品授权页面优化」——不带 emoji/type/ticket 前缀，`✨ feature: LTNQ-xxx` 由工具自动补**；body 分点描述）→ `git add` 暂存本次相关文件 → code review（派子代理做 code review，非交互只出结论，P0/P1 暂停等确认）→ `yunqudev_mark(tbId, "准备提交", "done")`，再用 `todowrite` 把第 5 条 todo 同步为 `completed`。
 
 ### 6 提交代码（auto）
 
@@ -120,6 +123,7 @@ auto 步骤的工具**成功后自动标记 done**，无需手动 mark。
 
 - **fetch code=10**：未登录 → 调 `yunqudev_login` / `yunqudev_login_gitlab` 工具完成 OAuth，重试。
 - **branch code=2**：缺 sprintId 映射 → 问 originBranch 重试。
+- **yunqudev_lint 失败（code≠0）**：make lint 未通过 → 回「编码」步修复 lint 错误，修完重进「准备提交」（lint 会重跑）。
 - **commit/post 失败**：通常是缺前置数据（如未 git add、未选 assigneeId），查 progress.json 定位。
 - **留痕部分失败**：`yunqudev_post` 内部幂等可重跑补做。
 
