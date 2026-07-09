@@ -56,7 +56,8 @@ export function matchOriginBranch(sprintName: string, remoteBranches: string[]):
   }
 
   // candidates 去重,best 在首位
-  const candidates = best && sorted[0] !== best ? [best, ...sorted.filter((b) => b !== best)] : sorted
+  const candidates =
+    best && sorted[0] !== best ? [best, ...sorted.filter((b) => b !== best)] : sorted
 
   return { best, candidates }
 }
