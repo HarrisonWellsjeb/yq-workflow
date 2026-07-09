@@ -13,8 +13,6 @@ const PKG_ROOT = join(__dirname, '..', '..')
 const SCRIPTS = join(PKG_ROOT, 'scripts')
 const SKILLS_DIR = join(PKG_ROOT, 'skills')
 
-console.error(`[yunqudev] plugin module loaded, __dirname=${__dirname}`)
-
 /** spawn scripts/ 下 CLI，返回 {stdout, stderr, code}。 */
 function run(
   script: string,
@@ -40,7 +38,6 @@ function fmt(r: { stdout: string; stderr: string; code: number }): string {
 }
 
 export const YunqudevPlugin: Plugin = async () => {
-  console.error(`[yunqudev] plugin function invoked`)
   return {
     // 把插件包内的 skills/ 目录注册到 opencode skill 发现路径，
     // 让用户说「开始任务 <tb-id>」时 AI 能加载 yunqudev skill。
@@ -51,12 +48,6 @@ export const YunqudevPlugin: Plugin = async () => {
       if (!c.skills.paths.includes(SKILLS_DIR)) {
         c.skills.paths.push(SKILLS_DIR)
       }
-      console.error(
-        `[yunqudev] config hook called, SKILLS_DIR=${SKILLS_DIR}, paths=${JSON.stringify(c.skills.paths)}`,
-      )
-    },
-    'experimental.chat.messages.transform': async (_input, output) => {
-      console.error(`[yunqudev] transform hook called, messages=${output.messages.length}`)
     },
     tool: {
       yunqudev_init: tool({
