@@ -14,7 +14,7 @@ const FIXED_PORT = 17380
 
 // 写死的应用与 broker 配置（非机密，所有用户共享；地址变动时改此处重新发布）
 const APP_ID = '69dc91520ff1806b7bb1bfbe'
-const ORG_ID = '642089e0f9c3c52439c1a8c3'
+const ORG_ID = '5e7fd08fbfa44eb218fa364d'
 const BROKER_URL = 'http://10.0.0.119:3001'
 
 /** 平台无关打开浏览器。 */
