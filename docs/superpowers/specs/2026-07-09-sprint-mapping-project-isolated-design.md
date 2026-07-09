@@ -36,18 +36,9 @@ export const searchSprint = async (
 
 ### 改动 3:缺映射时智能推荐 originBranch
 
-新建纯函数 `matchOriginBranch(sprintName, remoteBranches): MatchResult`:
+新建纯函数 `matchOriginBranch(sprintName, remoteBranches): MatchResult`。
 
-**LTS 精确匹配规则:**
-- 迭代名形如 `QueryX_v5.9.1_LTS`
-- 去掉第一组 `xxx_v` 前缀(正则 `/^[^_]+_v/`):剩 `5.9.1_LTS`
-- 按 `_` 分割取第一段 = 版本号 `5.9.1`
-- 带 `_LTS` 后缀 → 精确匹配 `release-5.9.1`
-
-**版本号子串匹配规则(非 LTS):**
-- 从迭代名提取版本号(同上去前缀取首段,如 `5.9.1`)
-- 远程分支名含该版本号子串 → 相关度高(如 `release-5.9.1`、`release-5.9.1-hzyh.7` 都含 `5.9.1`)
-- 多个候选时:精确等于 `release-<版本号>` 的优先级最高;否则取分支名与版本号最长公共子串者
+算法:**所有迭代名统一处理**——去掉 `xxx_v` 前缀(正则 `/^[^_]+_v/`)、用 `_` 切分、首段 = 版本号。然后匹配远程 `release-*` 分支:LTS(段含 `LTS`)且候选含 `release-<版本号>` → 精确 best;否则版本号子串匹配排序。完整算法见下方"matchOriginBranch 算法"章节。
 
 **返回结构:**
 ```ts
@@ -100,10 +91,33 @@ AI 据 stderr 向用户提问时,把推荐作为默认选项呈现。
 
 输入:`sprintName`(如 `QueryX_v5.9.1_LTS`)、`remoteBranches`(如 `['origin/release-5.9.1', 'origin/release-5.9.1-hzyh.7', 'origin/main']`)。
 
-1. **提取版本号**:`sprintName.replace(/^[^_]+_v/, '').split('_')[0]`(去 `xxx_v` 前缀,取 `_` 首段)。提取失败(无 `_v` 前缀)→ 跳过精确匹配,只做子串。
-2. **LTS 精确匹配**:若 sprintName 含 `_LTS`,且候选含 `release-<版本号>` → best = `release-<版本号>`。
-3. **版本号子串匹配**:候选(去 `origin/` 前缀)含版本号子串 → 入候选集;`release-<版本号>` 精确匹配优先级最高;其余按版本号在分支名中的位置(开头 > 中间)排序。
-4. **无候选**:返回 `{ candidates: [] }`,AI 让用户自由输入。
+**统一前置:解析迭代名(所有迭代名都走这步,不分 LTS/非 LTS)**
+
+1. **去掉 `xxx_v` 前缀**:正则 `/^[^_]+_v/` 匹配"第一组非下划线字符 + `_v`"并删除。
+   - `QueryX_v5.9.1_LTS` → `5.9.1_LTS`
+   - `Foo_v5.9.1_hzyh.7` → `5.9.1_hzyh.7`
+   - `Bar_v5.10.0` → `5.10.0`
+2. **用 `_` 切分**:得到段数组。
+   - `5.9.1_LTS` → `['5.9.1', 'LTS']`
+   - `5.9.1_hzyh.7` → `['5.9.1', 'hzyh.7']`
+   - `5.10.0` → `['5.10.0']`
+3. **版本号 = 首段**(`segments[0]`)。若去前缀后为空或切分失败 → 版本号为 undefined,跳过匹配(返回空候选,让用户自由输入)。
+
+**匹配远程分支(远程分支去 `origin/` 前缀,只考虑 `release-*` 开头的)**
+
+4. **LTS 精确匹配**:若段数组含 `'LTS'`(即 `segments.includes('LTS')`),且候选含 `release-<版本号>` → best = `release-<版本号>`,该候选排首位。
+5. **版本号子串匹配(所有情况,含 LTS 兜底)**:候选分支名含版本号子串(如 `release-5.9.1`、`release-5.9.1-hzyh.7` 都含 `5.9.1`)→ 入候选集。排序规则:
+   - `release-<版本号>` 精确等于 → 最高优
+   - 否则按版本号在分支名中出现的位置(紧跟 `release-` 后 > 中间 > 末尾)排序
+6. **无候选**:返回 `{ candidates: [] }`,AI 让用户自由输入。
+
+**返回结构:**
+```ts
+interface MatchResult {
+  best?: string              // 最佳推荐(无候选时 undefined)
+  candidates: string[]       // 全部候选(按相关度降序,best 在首位)
+}
+```
 
 ### createBranch code=2 输出
 
@@ -124,8 +138,9 @@ AI 据 stderr 向用户提问时,把推荐作为默认选项呈现。
 
 1. `apps/yunqudev/assets/sprintId2branch.md` 不存在,build 不拷贝 assets
 2. 新项目首次切分支:项目级映射表不存在 → code=2 + stderr 含迭代名/推荐/候选
-3. LTS 迭代名 `QueryX_v5.9.1_LTS` → best = `release-5.9.1`
-4. 非 LTS `QueryX_v5.9.1_hzyh` → 候选含 `5.9.1` 的分支,best 取精确匹配或最长子串
+3. LTS 迭代名 `QueryX_v5.9.1_LTS`(切分 `['5.9.1','LTS']`)→ best = `release-5.9.1`
+4. 非 LTS `Foo_v5.9.1_hzyh.7`(切分 `['5.9.1','hzyh.7']`)→ 候选含 `5.9.1` 的分支,best 取精确 `release-5.9.1`(若无则取版本号位置最靠前的)
+5. 无 `xxx_v` 前缀的迭代名(如纯 `5.9.1`)→ 版本号提取失败,返回空候选让用户自由输入
 5. 用户回答后 append 到 `.yunqudev/cache/sprintId2branch.md`(项目级),同项目同迭代第二次不再问
 6. 不同项目映射表独立,不串
 7. SKILL.md 明确"必须询问用户,不能自己决定"
