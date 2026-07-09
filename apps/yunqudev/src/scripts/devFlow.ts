@@ -26,8 +26,8 @@ import {
   findNextActive,
   STATUS,
 } from '../utils/progress'
-import { evaluateConfig, buildGuidance } from './checkConfig'
-import { generateMd } from './genTbTaskMd'
+import { evaluateConfig, buildGuidance } from '../utils/checkConfig'
+import { generateMd } from '../utils/genTbTaskMd'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 
