@@ -76,6 +76,12 @@ importers:
         specifier: ^7.2.4
         version: 7.2.4
 
+  packages/figma:
+    dependencies:
+      '@figma/rest-api-spec':
+        specifier: ^0.41.0
+        version: 0.41.0
+
   packages/gitlab: {}
 
   packages/teambition: {}
@@ -298,6 +304,9 @@ packages:
 
   '@fastify/proxy-addr@5.1.0':
     resolution: {integrity: sha512-INS+6gh91cLUjB+PVHfu1UqcB76Sqtpyp7bnL+FYojhjygvOPA9ctiD/JDKsyD9Xgu4hUhCSJBPig/w7duNajw==}
+
+  '@figma/rest-api-spec@0.41.0':
+    resolution: {integrity: sha512-v43HkJE+ZRB0G1MXwN85LKhOE65WG1205kSCjGihdzNN2U9DyOz4Hnb7swjv+9dWyhJ+aYSQt76lFKIFqrLGNQ==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -1132,6 +1141,8 @@ snapshots:
     dependencies:
       '@fastify/forwarded': 3.0.1
       ipaddr.js: 2.4.0
+
+  '@figma/rest-api-spec@0.41.0': {}
 
   '@humanfs/core@0.19.2':
     dependencies:
