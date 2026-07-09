@@ -57,7 +57,7 @@ yunqudev_lint: tool({
 
 ### SKILL.md 改动
 
-"准备提交(智能)"步骤,在 code review 之后、mark done 之前,插入 lint 检查:
+"准备提交(智能)"步骤,**最开头**先跑 lint,过了才继续 git add/code review:
 
 现有(第 94 行附近):
 ```
@@ -66,11 +66,14 @@ yunqudev_lint: tool({
 
 改为:
 ```
-`git diff` 理解改动 → 生成 commit message → `git add` 暂存 → code review → 调 `yunqudev_lint`(项目无 Makefile/lint target 会自动跳过;有则跑 make lint,失败阻断,回到「编码」修复)→ mark done
+调 `yunqudev_lint`(项目无 Makefile/lint target 会自动跳过;有则跑 make lint,失败阻断,回到「编码」修复)→ `git diff` 理解改动 → 生成 commit message → `git add` 暂存 → code review → mark done
 ```
 
+**lint 放最前的原因:** lint 不通过就不浪费精力做 git add / code review;失败直接回「编码」修,
+修完重新进入「准备提交」时 lint 会重跑。
+
 并在"错误处理"章节加一条:
-- **yunqudev_lint 失败(code≠0)**:make lint 未通过 → 回到「编码」步修复 lint 错误,重新 git add 后重试。
+- **yunqudev_lint 失败(code≠0)**:make lint 未通过 → 回到「编码」步修复 lint 错误,修完重新进入「准备提交」(lint 会重跑)。
 
 ### 纯函数 util 接口
 
@@ -91,10 +94,11 @@ export function runLint(projectRoot: string): LintResult
 
 ### 与现有流程的集成
 
-调用时机在"准备提交"(智能步,AI 驱动),不在 createCommit 脚本内部。原因:
+调用时机在"准备提交"(智能步,AI 驱动)的**最开头**,在 git add / code review 之前。原因:
+- lint 放最前,不通过就不浪费 git add / code review 的精力
+- 放智能步(而非 createCommit 脚本内),AI 能根据 lint 输出引导用户修复(失败时 AI 回到编码步)
+- lint 失败时 git add / createCommit 都不会执行,天然阻断
 - createCommit 是 auto 步骤(确定性),把 lint 放那里会耦合两个职责
-- 放智能步,AI 能根据 lint 输出引导用户修复(失败时 AI 回到编码步)
-- lint 失败时 createCommit 根本不会被调用(yunqudev_commit 工具不调),天然阻断
 
 ## 不做的事(YAGNI)
 
