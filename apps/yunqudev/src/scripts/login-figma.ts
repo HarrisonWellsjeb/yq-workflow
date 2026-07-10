@@ -99,6 +99,10 @@ async function main(): Promise<void> {
 
   // 3. 合并写入本地（保留 teambition/gitlab 段）
   const existing = readExisting()
+  // 确保顶层有 brokerUrl（刷新 token 时 config.ts 依赖它）
+  if (!existing.brokerUrl) {
+    existing.brokerUrl = BROKER_URL
+  }
   existing.figma = {
     accessToken,
     refreshToken,
