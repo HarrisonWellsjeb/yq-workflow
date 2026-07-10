@@ -38,8 +38,19 @@ interface PickedTask {
   tfsId?: string
 }
 const pickFields = (task: Record<string, unknown>): PickedTask => {
-  const { ancestorIds, content, customfields, note, projectId, sfcId, sprintId, taskId, tfsId } = task
-  return { ancestorIds, content, customfields, note, projectId, sfcId, sprintId, taskId, tfsId } as PickedTask
+  const { ancestorIds, content, customfields, note, projectId, sfcId, sprintId, taskId, tfsId } =
+    task
+  return {
+    ancestorIds,
+    content,
+    customfields,
+    note,
+    projectId,
+    sfcId,
+    sprintId,
+    taskId,
+    tfsId,
+  } as PickedTask
 }
 
 try {

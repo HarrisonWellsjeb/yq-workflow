@@ -33,14 +33,14 @@ const document = data.nodes[nodeId].document // 节点树根
 
 实际设计稿中常见的 6 种：
 
-| type | 说明 | 典型特征 |
-|---|---|---|
-| **CANVAS** | 画布/页面（文件里的一页） | `children`, `backgroundColor` |
-| **FRAME** | 容器/画板（最常用，≈ HTML div） | `children`, `layoutMode`, `fills`, auto-layout 全家桶 |
-| **INSTANCE** | 组件实例（= 引用的组件） | 同 FRAME + `componentId`, `componentProperties`, `overrides` |
-| **TEXT** | 文本图层 | `characters`, `style`(字体样式), `styleOverrideTable` |
-| **VECTOR** | 矢量路径（图标等） | `fillGeometry`, `strokeGeometry` |
-| **GROUP** | 分组（无样式，仅组织层级） | `children` |
+| type         | 说明                            | 典型特征                                                     |
+| ------------ | ------------------------------- | ------------------------------------------------------------ |
+| **CANVAS**   | 画布/页面（文件里的一页）       | `children`, `backgroundColor`                                |
+| **FRAME**    | 容器/画板（最常用，≈ HTML div） | `children`, `layoutMode`, `fills`, auto-layout 全家桶        |
+| **INSTANCE** | 组件实例（= 引用的组件）        | 同 FRAME + `componentId`, `componentProperties`, `overrides` |
+| **TEXT**     | 文本图层                        | `characters`, `style`(字体样式), `styleOverrideTable`        |
+| **VECTOR**   | 矢量路径（图标等）              | `fillGeometry`, `strokeGeometry`                             |
+| **GROUP**    | 分组（无样式，仅组织层级）      | `children`                                                   |
 
 其他：COMPONENT / COMPONENT_SET / RECTANGLE / LINE / ELLIPSE / STAR / REGULAR_POLYGON / BOOLEAN_OPERATION / SECTION / SLICE / STICKY / TABLE / CONNECTOR / EMBED / LINK_UNFURL / WIDGET / TEXT_PATH / TRANSFORM_GROUP / WASHI_TAPE / SHAPE_WITH_TEXT / TABLE_CELL
 
@@ -48,33 +48,33 @@ const document = data.nodes[nodeId].document // 节点树根
 
 ## 通用字段（`IsLayerTrait` — 所有节点都有）
 
-| 字段 | 类型 | 含义 |
-|---|---|---|
-| `id` | string | 节点在文档内的唯一 ID |
-| `name` | string | 用户在 Figma 里给图层起的名字 |
-| `type` | string | 节点类型（见上表） |
-| `visible` | boolean? | 是否在画布上可见 |
-| `locked` | boolean? | 是否锁定（不可编辑） |
-| `scrollBehavior` | `SCROLLS` / `FIXED` / `STICKY_SCROLLS` | 滚动行为 |
-| `rotation` | number? | 旋转角度（非 0 时出现） |
-| `blendMode` | BlendMode | 混合模式（NORMAL / MULTIPLY / SCREEN…） |
-| `boundVariables` | object? | 绑定的 Figma 变量（设计 token） |
+| 字段             | 类型                                   | 含义                                    |
+| ---------------- | -------------------------------------- | --------------------------------------- |
+| `id`             | string                                 | 节点在文档内的唯一 ID                   |
+| `name`           | string                                 | 用户在 Figma 里给图层起的名字           |
+| `type`           | string                                 | 节点类型（见上表）                      |
+| `visible`        | boolean?                               | 是否在画布上可见                        |
+| `locked`         | boolean?                               | 是否锁定（不可编辑）                    |
+| `scrollBehavior` | `SCROLLS` / `FIXED` / `STICKY_SCROLLS` | 滚动行为                                |
+| `rotation`       | number?                                | 旋转角度（非 0 时出现）                 |
+| `blendMode`      | BlendMode                              | 混合模式（NORMAL / MULTIPLY / SCREEN…） |
+| `boundVariables` | object?                                | 绑定的 Figma 变量（设计 token）         |
 
 ---
 
 ## 布局字段（`HasLayoutTrait`）
 
-| 字段 | 类型 | 含义 |
-|---|---|---|
-| `absoluteBoundingBox` | `{x, y, width, height}` | 绝对坐标边界框（最常用——知道元素在哪/多大） |
-| `absoluteRenderBounds` | Rectangle? | 含阴影/粗描边的实际渲染边界 |
-| `constraints` | `{vertical, horizontal}` | 相对父容器的布局约束（TOP / BOTTOM / CENTER / LEFT / RIGHT / SCALE…） |
-| `relativeTransform` | number[][] | 2D 变换矩阵（仅 `geometry=paths` 时返回） |
-| `size` | `{x, y}` | 宽高（仅 geometry=paths） |
-| `layoutAlign` | `INHERIT`/`STRETCH`/`MIN`/`CENTER`/`MAX` | auto-layout 子元素对齐 |
-| `layoutGrow` | 0 / 1 | 0=固定尺寸 / 1=拉伸 |
-| `layoutSizingHorizontal` | `FIXED` / `HUG` / `FILL` | 水平尺寸策略 |
-| `layoutSizingVertical` | `FIXED` / `HUG` / `FILL` | 垂直尺寸策略 |
+| 字段                     | 类型                                     | 含义                                                                  |
+| ------------------------ | ---------------------------------------- | --------------------------------------------------------------------- |
+| `absoluteBoundingBox`    | `{x, y, width, height}`                  | 绝对坐标边界框（最常用——知道元素在哪/多大）                           |
+| `absoluteRenderBounds`   | Rectangle?                               | 含阴影/粗描边的实际渲染边界                                           |
+| `constraints`            | `{vertical, horizontal}`                 | 相对父容器的布局约束（TOP / BOTTOM / CENTER / LEFT / RIGHT / SCALE…） |
+| `relativeTransform`      | number[][]                               | 2D 变换矩阵（仅 `geometry=paths` 时返回）                             |
+| `size`                   | `{x, y}`                                 | 宽高（仅 geometry=paths）                                             |
+| `layoutAlign`            | `INHERIT`/`STRETCH`/`MIN`/`CENTER`/`MAX` | auto-layout 子元素对齐                                                |
+| `layoutGrow`             | 0 / 1                                    | 0=固定尺寸 / 1=拉伸                                                   |
+| `layoutSizingHorizontal` | `FIXED` / `HUG` / `FILL`                 | 水平尺寸策略                                                          |
+| `layoutSizingVertical`   | `FIXED` / `HUG` / `FILL`                 | 垂直尺寸策略                                                          |
 
 ---
 
@@ -83,18 +83,18 @@ const document = data.nodes[nodeId].document // 节点树根
 > **关键**：这些字段是 Figma auto-layout 的直接映射，和 CSS flexbox 几乎一一对应。
 > 开发还原设计稿时这是核心。
 
-| 字段 | 含义 | CSS 对应 |
-|---|---|---|
-| `layoutMode` | `NONE` / `HORIZONTAL` / `VERTICAL` / `GRID` | `display: flex; flex-direction` |
-| `primaryAxisAlignItems` | `MIN` / `CENTER` / `MAX` / `SPACE_BETWEEN` | `justify-content` |
-| `counterAxisAlignItems` | `MIN` / `CENTER` / `MAX` / `BASELINE` | `align-items` |
-| `paddingTop/Right/Bottom/Left` | 内边距 | `padding-*` |
-| `itemSpacing` | 子元素间距 | `gap` |
-| `layoutWrap` | `NO_WRAP` / `WRAP` | `flex-wrap` |
-| `clipsContent` | 是否裁剪超出边界的内容 | `overflow: hidden` |
-| `overflowDirection` | `HORIZONTAL_SCROLLING` / `VERTICAL_SCROLLING` / `NONE` | `overflow` |
-| `primaryAxisSizingMode` | `FIXED` / `AUTO` | 主轴尺寸 |
-| `counterAxisSizingMode` | `FIXED` / `AUTO` | 交叉轴尺寸 |
+| 字段                           | 含义                                                   | CSS 对应                        |
+| ------------------------------ | ------------------------------------------------------ | ------------------------------- |
+| `layoutMode`                   | `NONE` / `HORIZONTAL` / `VERTICAL` / `GRID`            | `display: flex; flex-direction` |
+| `primaryAxisAlignItems`        | `MIN` / `CENTER` / `MAX` / `SPACE_BETWEEN`             | `justify-content`               |
+| `counterAxisAlignItems`        | `MIN` / `CENTER` / `MAX` / `BASELINE`                  | `align-items`                   |
+| `paddingTop/Right/Bottom/Left` | 内边距                                                 | `padding-*`                     |
+| `itemSpacing`                  | 子元素间距                                             | `gap`                           |
+| `layoutWrap`                   | `NO_WRAP` / `WRAP`                                     | `flex-wrap`                     |
+| `clipsContent`                 | 是否裁剪超出边界的内容                                 | `overflow: hidden`              |
+| `overflowDirection`            | `HORIZONTAL_SCROLLING` / `VERTICAL_SCROLLING` / `NONE` | `overflow`                      |
+| `primaryAxisSizingMode`        | `FIXED` / `AUTO`                                       | 主轴尺寸                        |
+| `counterAxisSizingMode`        | `FIXED` / `AUTO`                                       | 交叉轴尺寸                      |
 
 ---
 
@@ -102,16 +102,16 @@ const document = data.nodes[nodeId].document // 节点树根
 
 ### 填充 / 描边（`HasGeometryTrait` + `MinimalStrokesTrait`）
 
-| 字段 | 类型 | 含义 |
-|---|---|---|
-| `fills` | Paint[] | 填充数组 |
-| `strokes` | Paint[] | 描边（同 fills 结构） |
-| `strokeWeight` | number | 描边粗细 |
-| `strokeAlign` | `INSIDE` / `OUTSIDE` / `CENTER` | 描边位置 |
-| `strokeJoin` | `MITER` / `BEVEL` / `ROUND` | 描边拐角 |
-| `cornerRadius` | number? | 圆角半径 |
-| `rectangleCornerRadii` | number[4]? | 四角独立圆角（左上 / 右上 / 右下 / 左下） |
-| `effects` | Effect[] | 效果数组 |
+| 字段                   | 类型                            | 含义                                      |
+| ---------------------- | ------------------------------- | ----------------------------------------- |
+| `fills`                | Paint[]                         | 填充数组                                  |
+| `strokes`              | Paint[]                         | 描边（同 fills 结构）                     |
+| `strokeWeight`         | number                          | 描边粗细                                  |
+| `strokeAlign`          | `INSIDE` / `OUTSIDE` / `CENTER` | 描边位置                                  |
+| `strokeJoin`           | `MITER` / `BEVEL` / `ROUND`     | 描边拐角                                  |
+| `cornerRadius`         | number?                         | 圆角半径                                  |
+| `rectangleCornerRadii` | number[4]?                      | 四角独立圆角（左上 / 右上 / 右下 / 左下） |
+| `effects`              | Effect[]                        | 效果数组                                  |
 
 **Paint 结构**（fills / strokes 元素）：
 
@@ -134,42 +134,42 @@ const document = data.nodes[nodeId].document // 节点树根
 
 **Effect 结构**：
 
-| type | 含义 |
-|---|---|
-| `DROP_SHADOW` | 外阴影（含 `offset`, `radius`, `spread`, `color`） |
-| `INNER_SHADOW` | 内阴影 |
-| `LAYER_BLUR` | 图层模糊 |
-| `BACKGROUND_BLUR` | 背景模糊 |
+| type              | 含义                                               |
+| ----------------- | -------------------------------------------------- |
+| `DROP_SHADOW`     | 外阴影（含 `offset`, `radius`, `spread`, `color`） |
+| `INNER_SHADOW`    | 内阴影                                             |
+| `LAYER_BLUR`      | 图层模糊                                           |
+| `BACKGROUND_BLUR` | 背景模糊                                           |
 
 ### 文本样式（`TypeStyle` — TEXT 节点的 `style` 字段）
 
-| 字段 | 示例值 | 含义 |
-|---|---|---|
-| `fontFamily` | `"PingFang SC"` | 字体族 |
-| `fontPostScriptName` | `"PingFangSC-Regular"` | PostScript 名 |
-| `fontStyle` | `"Regular"` | 字体样式名 |
-| `fontWeight` | `400` | 字重 |
-| `fontSize` | `24` | 字号 (px) |
-| `textAlignHorizontal` | `LEFT` / `CENTER` / `RIGHT` / `JUSTIFIED` | 水平对齐 |
-| `textAlignVertical` | `TOP` / `CENTER` / `BOTTOM` | 垂直对齐 |
-| `lineHeightPx` | `33.6` | 行高 (px) |
-| `lineHeightPercent` | `100` | 行高百分比 |
-| `lineHeightUnit` | `INTRINSIC_%` / `PIXELS` / `PERCENT` | 行高单位 |
-| `letterSpacing` | `0` | 字间距 (px) |
-| `textAutoResize` | `NONE` / `WIDTH_AND_HEIGHT` / `HEIGHT` / `TRUNCATE` | 文本自适应 |
-| `textCase` | `ORIGINAL` / `UPPER` / `LOWER` / `TITLE` | 大小写 |
-| `textDecoration` | `NONE` / `STRIKETHROUGH` / `UNDERLINE` | 装饰线 |
+| 字段                  | 示例值                                              | 含义          |
+| --------------------- | --------------------------------------------------- | ------------- |
+| `fontFamily`          | `"PingFang SC"`                                     | 字体族        |
+| `fontPostScriptName`  | `"PingFangSC-Regular"`                              | PostScript 名 |
+| `fontStyle`           | `"Regular"`                                         | 字体样式名    |
+| `fontWeight`          | `400`                                               | 字重          |
+| `fontSize`            | `24`                                                | 字号 (px)     |
+| `textAlignHorizontal` | `LEFT` / `CENTER` / `RIGHT` / `JUSTIFIED`           | 水平对齐      |
+| `textAlignVertical`   | `TOP` / `CENTER` / `BOTTOM`                         | 垂直对齐      |
+| `lineHeightPx`        | `33.6`                                              | 行高 (px)     |
+| `lineHeightPercent`   | `100`                                               | 行高百分比    |
+| `lineHeightUnit`      | `INTRINSIC_%` / `PIXELS` / `PERCENT`                | 行高单位      |
+| `letterSpacing`       | `0`                                                 | 字间距 (px)   |
+| `textAutoResize`      | `NONE` / `WIDTH_AND_HEIGHT` / `HEIGHT` / `TRUNCATE` | 文本自适应    |
+| `textCase`            | `ORIGINAL` / `UPPER` / `LOWER` / `TITLE`            | 大小写        |
+| `textDecoration`      | `NONE` / `STRIKETHROUGH` / `UNDERLINE`              | 装饰线        |
 
 ---
 
 ## INSTANCE 专有字段
 
-| 字段 | 类型 | 含义 |
-|---|---|---|
-| `componentId` | string | 源组件的节点 ID |
-| `componentProperties` | `{[name]: ComponentProperty}` | 组件属性当前值 |
-| `overrides` | Overrides[] | 实例上直接覆盖的字段 |
-| `isExposedInstance` | boolean? | 是否暴露给父组件 |
+| 字段                  | 类型                          | 含义                 |
+| --------------------- | ----------------------------- | -------------------- |
+| `componentId`         | string                        | 源组件的节点 ID      |
+| `componentProperties` | `{[name]: ComponentProperty}` | 组件属性当前值       |
+| `overrides`           | Overrides[]                   | 实例上直接覆盖的字段 |
+| `isExposedInstance`   | boolean?                      | 是否暴露给父组件     |
 
 **ComponentProperty 结构**：
 

@@ -26,6 +26,9 @@ apps/teambition-oauth-server/dist
 # webhook Docker 镜像产物(部署时导出,不入库)
 apps/webhook/*.tar.gz
 
+# figma 脚本运行产物(本地测试拉取的设计稿 JSON/PNG/MD,不入库)
+packages/figma/data
+
 # misc
 *.log
 .DS_Store

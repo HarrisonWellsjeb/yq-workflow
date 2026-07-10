@@ -38,6 +38,8 @@ export async function fetchParentTask(taskDir: string): Promise<void> {
     writeFileSync(outPath, JSON.stringify(parentTask, null, 2) + '\n', 'utf8')
     console.error(`[fetchParentTask] 已写入：${outPath}`)
   } catch (err) {
-    console.error(`[fetchParentTask] 拉父任务 ${parentId} 失败（非阻断）：${(err as Error).message}`)
+    console.error(
+      `[fetchParentTask] 拉父任务 ${parentId} 失败（非阻断）：${(err as Error).message}`,
+    )
   }
 }
