@@ -1,7 +1,5 @@
 import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { homedir } from 'node:os'
 
@@ -19,13 +17,6 @@ after(() => {
   else process.env.FIGMA_TOKEN = ORIG_ENV
   resetSecretsCache()
 })
-
-/** 在 HOME 的 .yq-workflow 下写 user-token.json（figma 段由 figma 段提供）。
- *  注意：config.ts 读固定路径 ~/.yq-workflow/user-token.json，所以测试需要备份+恢复真实文件。 */
-function withTempTokenFile(figma: Record<string, unknown>, fn: () => Promise<void>): Promise<void> {
-  // 实现见下方——用 monkeypatch cached 来注入
-  return fn()
-}
 
 test('env FIGMA_TOKEN 优先于 user-token.json', async () => {
   process.env.FIGMA_TOKEN = 'env-token'
@@ -51,7 +42,13 @@ test('user-token.json figma 段的 accessToken 被读取', async () => {
   }
   const { writeFileSync, mkdirSync } = await import('node:fs')
   mkdirSync(join(HOME, '.yq-workflow'), { recursive: true })
-  writeFileSync(realFile, JSON.stringify({ figma: { accessToken: 'oauth-at', refreshToken: 'rt', expireAt: Date.now() + 9999999 } }), 'utf8')
+  writeFileSync(
+    realFile,
+    JSON.stringify({
+      figma: { accessToken: 'oauth-at', refreshToken: 'rt', expireAt: Date.now() + 9999999 },
+    }),
+    'utf8',
+  )
   resetSecretsCache()
   try {
     const cfg = await getFigmaConfig()
@@ -61,7 +58,11 @@ test('user-token.json figma 段的 accessToken 被读取', async () => {
     if (backup !== null) writeFileSync(realFile, backup, 'utf8')
     else {
       const { unlinkSync } = await import('node:fs')
-      try { unlinkSync(realFile) } catch { /* 忽略 */ }
+      try {
+        unlinkSync(realFile)
+      } catch {
+        /* 忽略 */
+      }
     }
     resetSecretsCache()
   }

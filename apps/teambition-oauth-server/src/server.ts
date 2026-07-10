@@ -246,9 +246,7 @@ export const buildServer = (
     if (!code) return reply.code(400).send({ error: '缺少 code' })
     if (!redirectUri) return reply.code(400).send({ error: '缺少 redirectUri' })
     if (!config.figma.appId || !config.figma.appSecret) {
-      return reply
-        .code(500)
-        .send({ error: 'Figma OAuth 未配置（FIGMA_APP_ID/FIGMA_APP_SECRET）' })
+      return reply.code(500).send({ error: 'Figma OAuth 未配置（FIGMA_APP_ID/FIGMA_APP_SECRET）' })
     }
     try {
       const result = await deps.exchangeFigmaToken(
@@ -272,9 +270,7 @@ export const buildServer = (
     if (!refreshToken) return reply.code(400).send({ error: '缺少 refreshToken' })
     if (!redirectUri) return reply.code(400).send({ error: '缺少 redirectUri' })
     if (!config.figma.appId || !config.figma.appSecret) {
-      return reply
-        .code(500)
-        .send({ error: 'Figma OAuth 未配置（FIGMA_APP_ID/FIGMA_APP_SECRET）' })
+      return reply.code(500).send({ error: 'Figma OAuth 未配置（FIGMA_APP_ID/FIGMA_APP_SECRET）' })
     }
     try {
       const result = await deps.refreshFigmaToken(

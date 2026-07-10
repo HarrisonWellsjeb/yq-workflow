@@ -56,7 +56,7 @@ description: 根据 Teambition 任务推进完整开发流程——拉任务/切
 | `yunqudev_merge_members` | 取 GitLab 可评审成员                   | 查询 |
 | `yunqudev_login`         | 登录 Teambition（SSO，首次使用）       | 登录 |
 | `yunqudev_login_gitlab`  | 登录 GitLab（OAuth，首次使用）         | 登录 |
-| `yunqudev_login_figma`  | 登录 Figma（OAuth，首次使用）           | 登录 |
+| `yunqudev_login_figma`   | 登录 Figma（OAuth，首次使用）          | 登录 |
 
 auto 步骤的工具**成功后自动标记 done**，无需手动 mark。
 
