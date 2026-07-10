@@ -218,10 +218,10 @@ async function main(): Promise<void> {
   const sub = argv[0]
   const { positional, flags } = parseArgs(argv.slice(1), ['dry-run'], ['footer'])
   const id = positional[0]
-  const NO_ID_SUBS = new Set(['login', 'login-gitlab'])
+  const NO_ID_SUBS = new Set(['login', 'login-gitlab', 'login-figma'])
   if (!sub || (!NO_ID_SUBS.has(sub) && !id)) {
     process.stderr.write(
-      '用法: devFlow <init|next|mark|fetch|branch|commit|post|login|login-gitlab> <id> [...]\n' +
+      '用法: devFlow <init|next|mark|fetch|branch|commit|post|login|login-gitlab|login-figma> <id> [...]\n' +
         '  init   <id>\n' +
         '  next   <id>\n' +
         '  mark   <id> <step> <pending|doing|done|failed>\n' +
@@ -230,7 +230,8 @@ async function main(): Promise<void> {
         '  commit <id> --subject <s> [--body <s>] [--footer <s>]...\n' +
         '  post   <id> --assignee-id <n>\n' +
         '  login\n' +
-        '  login-gitlab\n',
+        '  login-gitlab\n' +
+        '  login-figma\n',
     )
     process.exit(EXIT_ERR)
   }
@@ -272,6 +273,17 @@ async function main(): Promise<void> {
       const loginScript = join(__dirname, 'login-gitlab.js')
       if (!existsSync(loginScript)) {
         process.stderr.write(`[devFlow login-gitlab] login-gitlab.js 不存在：${loginScript}\n`)
+        code = EXIT_ERR
+      } else {
+        const r = spawnSync('node', [loginScript], { stdio: 'inherit', env: process.env })
+        code = r.status ?? EXIT_ERR
+      }
+      break
+    }
+    case 'login-figma': {
+      const loginScript = join(__dirname, 'login-figma.js')
+      if (!existsSync(loginScript)) {
+        process.stderr.write(`[devFlow login-figma] login-figma.js 不存在：${loginScript}\n`)
         code = EXIT_ERR
       } else {
         const r = spawnSync('node', [loginScript], { stdio: 'inherit', env: process.env })

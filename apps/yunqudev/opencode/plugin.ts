@@ -160,6 +160,14 @@ export const YunqudevPlugin: Plugin = async () => {
           return fmt(await run('devFlow.js', ['login-gitlab']))
         },
       }),
+      yunqudev_login_figma: tool({
+        description:
+          '登录 Figma（OAuth）。检测到缺 figma token 时调用。会自动打开浏览器，用户完成授权后写入 user-token.json。',
+        args: {},
+        async execute() {
+          return fmt(await run('devFlow.js', ['login-figma']))
+        },
+      }),
     },
   }
 }

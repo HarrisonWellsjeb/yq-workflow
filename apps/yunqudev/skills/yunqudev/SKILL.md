@@ -56,6 +56,7 @@ description: 根据 Teambition 任务推进完整开发流程——拉任务/切
 | `yunqudev_merge_members` | 取 GitLab 可评审成员                   | 查询 |
 | `yunqudev_login`         | 登录 Teambition（SSO，首次使用）       | 登录 |
 | `yunqudev_login_gitlab`  | 登录 GitLab（OAuth，首次使用）         | 登录 |
+| `yunqudev_login_figma`  | 登录 Figma（OAuth，首次使用）           | 登录 |
 
 auto 步骤的工具**成功后自动标记 done**，无需手动 mark。
 
@@ -145,6 +146,14 @@ auto 步骤的工具**成功后自动标记 done**，无需手动 mark。
 
 - 自动打开浏览器到 GitLab 授权页面
 - 用户授权后自动写入本地
+
+### Figma 登录
+
+调 `yunqudev_login_figma` 工具：
+
+- 自动打开浏览器到 Figma 授权页面（scope: file_content:read）
+- 用户授权后自动写入 user-token.json 的 figma 段
+- 登录一次永久有效（token 自动刷新）
 
 两个登录工具都会自动打开浏览器，用户完成授权后写入 `~/.yq-workflow/user-token.json`。登录一次永久有效（token 自动刷新）。broker 地址已内置于插件脚本，用户无需任何配置。
 
