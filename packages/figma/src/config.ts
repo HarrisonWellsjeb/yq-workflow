@@ -1,58 +1,96 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 
-/** user-token.json 中 figma 段的结构。 */
-export interface FigmaTokenFile {
-  token: string
+export interface FigmaConfig {
+  TOKEN: string
 }
 
-/** 返回 user-token.json 文件路径（测试可通过 YQ_FIGMA_TOKEN_FILE 注入）。 */
-function tokenFile(): string {
-  return process.env.YQ_FIGMA_TOKEN_FILE ?? join(homedir(), '.yq-workflow', 'user-token.json')
-}
-
-let cachedFile: Record<string, unknown> | null | undefined
-
-/** 读 user-token.json 整份；不存在/解析失败返回 null。 */
-function readUserToken(): Record<string, unknown> | null {
-  if (cachedFile === undefined) {
-    const f = tokenFile()
-    if (!existsSync(f)) {
-      cachedFile = null
-    } else {
-      try {
-        const raw = JSON.parse(readFileSync(f, 'utf8'))
-        cachedFile = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : null
-      } catch {
-        cachedFile = null
-      }
-    }
-  }
-  return cachedFile
-}
+const HOME_DIR = (): string => join(homedir(), '.yq-workflow')
 
 /**
- * 取 Figma access token。优先级：env FIGMA_TOKEN > user-token.json 的 figma.token。
- * 缺失时抛错。注意：env 每次实时读（无缓存），文件内容缓存（resetSecretsCache 清）。
+ * 读取凭证文件（~/.yq-workflow/user-token.json）。
+ * 本包独立，内联读取逻辑（与 @yq-workflow/gitlab 各自一份），仅提取 figma 段。
  */
-export function getFigmaToken(): string {
-  const env = process.env.FIGMA_TOKEN
-  if (env) return env
-
-  const raw = readUserToken()
-  const figma = (raw?.figma ?? {}) as Record<string, unknown>
-  const token = figma.token ? String(figma.token) : ''
-  if (!token) {
-    throw new Error(
-      '缺少 Figma access token。请在 Figma → Settings → Personal access tokens 生成 token，' +
-        '写入 ~/.yq-workflow/user-token.json 的 figma.token 字段，或设置 FIGMA_TOKEN 环境变量。',
-    )
+function readRaw(): Record<string, unknown> | null {
+  const f = join(HOME_DIR(), 'user-token.json')
+  if (!existsSync(f)) return null
+  try {
+    const raw = JSON.parse(readFileSync(f, 'utf8'))
+    if (raw && typeof raw === 'object') return raw as Record<string, unknown>
+  } catch {
+    // 解析失败返回 null
   }
-  return token
+  return null
 }
 
-/** 重置文件缓存（测试间隔离用）。 */
+let cached: Record<string, unknown> | null | undefined
+function secrets(): Record<string, unknown> {
+  if (cached === undefined) cached = readRaw()
+  return cached ?? {}
+}
+
+const REFRESH_LEAD_MS = 60 * 1000
+
+/**
+ * 取 Figma client 配置。
+ * 优先级：env FIGMA_TOKEN（CI/生产直连，不刷新）> user-token.json figma 段（OAuth，过期经 broker 刷新）。
+ * @returns { TOKEN: string } TOKEN 为 access_token
+ */
+export async function getFigmaConfig(): Promise<FigmaConfig> {
+  // env 直连路径（不刷新）
+  const env = process.env.FIGMA_TOKEN
+  if (env) return { TOKEN: env }
+
+  const raw = secrets()
+  const figma = (raw.figma ?? {}) as Record<string, unknown>
+  const accessToken = String(figma.accessToken ?? '')
+  const refreshToken = figma.refreshToken ? String(figma.refreshToken) : ''
+  const expireAt = figma.expireAt ? Number(figma.expireAt) : 0
+  const brokerUrl = raw.brokerUrl ? String(raw.brokerUrl) : ''
+
+  // 有 refreshToken 且过期 → 经 broker 刷新
+  if (refreshToken && expireAt && Date.now() >= expireAt - REFRESH_LEAD_MS) {
+    if (!brokerUrl) {
+      return { TOKEN: accessToken }
+    }
+    try {
+      const res = await fetch(`${brokerUrl}/auth/figma/refresh`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          refreshToken,
+          redirectUri: 'http://127.0.0.1:17381/callback',
+        }),
+      })
+      if (res.ok) {
+        const data = (await res.json()) as { accessToken?: string; expiresIn?: number }
+        if (data.accessToken) {
+          const updated = {
+            ...raw,
+            figma: {
+              ...figma,
+              accessToken: data.accessToken,
+              expireAt: Date.now() + (data.expiresIn ?? 86400) * 1000,
+            },
+          }
+          cached = updated
+          const f = join(HOME_DIR(), 'user-token.json')
+          if (existsSync(f)) {
+            writeFileSync(f, JSON.stringify(updated, null, 2) + '\n', 'utf8')
+          }
+          return { TOKEN: data.accessToken }
+        }
+      }
+    } catch {
+      // 刷新失败，用旧 token
+    }
+  }
+
+  return { TOKEN: accessToken }
+}
+
+/** 重置缓存（测试间隔离用）。 */
 export function resetSecretsCache(): void {
-  cachedFile = undefined
+  cached = undefined
 }
