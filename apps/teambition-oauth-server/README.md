@@ -10,6 +10,8 @@ Teambition + GitLab OAuth token 兑换/刷新服务（无状态）。持有 APP_
 | GET  | /auth/appToken        | -                             | `{appToken, expire}`                     |
 | POST | /auth/gitlab/exchange | `{code, redirectUri}`         | `{accessToken, refreshToken, expiresIn}` |
 | POST | /auth/gitlab/refresh  | `{refreshToken, redirectUri}` | `{accessToken, expiresIn}`               |
+| POST | /auth/figma/exchange  | `{code, redirectUri}`         | `{accessToken, refreshToken, expiresIn}` |
+| POST | /auth/figma/refresh   | `{refreshToken, redirectUri}` | `{accessToken, expiresIn}`               |
 | GET  | /healthz              | -                             | `{status:"ok"}`                          |
 
 ## 部署
@@ -23,6 +25,8 @@ export TB_APP_ID=xxx
 export TB_APP_SECRET=xxx
 export GITLAB_APP_ID=xxx
 export GITLAB_APP_SECRET=xxx
+export FIGMA_APP_ID=xxx
+export FIGMA_APP_SECRET=xxx
 docker compose up -d
 ```
 
@@ -30,6 +34,7 @@ docker compose up -d
 
 - **Teambition**：`TB_APP_ID`（必填）、`TB_APP_SECRET`（必填）、`TB_API_BASE`（默认 `https://open.teambition.com/api`）
 - **GitLab**：`GITLAB_APP_ID`、`GITLAB_APP_SECRET`（两者都要填才启用 GitLab OAuth）、`GITLAB_API_BASE`（默认 `http://10.0.0.110`）
+- **Figma**：`FIGMA_APP_ID`、`FIGMA_APP_SECRET`（两者都要填才启用 Figma OAuth）
 - **服务**：`PORT`（默认 3001）
 
 ## 开发

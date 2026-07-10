@@ -10,6 +10,8 @@ export interface OauthDeps {
   exchangeUserId: typeof exchangeUserId
   exchangeGitlabToken: typeof exchangeGitlabToken
   refreshGitlabToken: typeof refreshGitlabToken
+  exchangeFigmaToken: typeof exchangeFigmaToken
+  refreshFigmaToken: typeof refreshFigmaToken
 }
 
 /** 用 code 换 GitLab access_token + refresh_token（POST /oauth/token, standard OAuth2）。 */
@@ -78,11 +80,77 @@ export async function refreshGitlabToken(
   return { accessToken: data.access_token, expiresIn: data.expires_in ?? 7200 }
 }
 
+/** 用 code 换 Figma access_token + refresh_token（POST /api/oauth/token, standard OAuth2）。 */
+export async function exchangeFigmaToken(
+  appId: string,
+  appSecret: string,
+  code: string,
+  redirectUri: string,
+): Promise<{ accessToken: string; refreshToken: string; expiresIn: number }> {
+  const params = new URLSearchParams({
+    client_id: appId,
+    client_secret: appSecret,
+    code,
+    grant_type: 'authorization_code',
+    redirect_uri: redirectUri,
+  })
+  const res = await fetch('https://www.figma.com/api/oauth/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: params.toString(),
+  })
+  if (!res.ok) {
+    const text = await res.text()
+    throw new Error(`换取 Figma access_token 失败：${res.status} ${res.statusText} - ${text}`)
+  }
+  const data = (await res.json()) as {
+    access_token?: string
+    refresh_token?: string
+    expires_in?: number
+  }
+  if (!data.access_token) throw new Error('换取 Figma access_token 失败：响应缺少 access_token')
+  return {
+    accessToken: data.access_token,
+    refreshToken: data.refresh_token ?? '',
+    expiresIn: data.expires_in ?? 86400,
+  }
+}
+
+/** 用 refresh_token 刷新 Figma access_token（POST /api/oauth/token, grant_type=refresh_token）。 */
+export async function refreshFigmaToken(
+  appId: string,
+  appSecret: string,
+  refreshToken: string,
+  redirectUri: string,
+): Promise<{ accessToken: string; expiresIn: number }> {
+  const params = new URLSearchParams({
+    client_id: appId,
+    client_secret: appSecret,
+    refresh_token: refreshToken,
+    grant_type: 'refresh_token',
+    redirect_uri: redirectUri,
+  })
+  const res = await fetch('https://www.figma.com/api/oauth/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: params.toString(),
+  })
+  if (!res.ok) {
+    const text = await res.text()
+    throw new Error(`刷新 Figma access_token 失败：${res.status} ${res.statusText} - ${text}`)
+  }
+  const data = (await res.json()) as { access_token?: string; expires_in?: number }
+  if (!data.access_token) throw new Error('刷新 Figma access_token 失败：响应缺少 access_token')
+  return { accessToken: data.access_token, expiresIn: data.expires_in ?? 86400 }
+}
+
 const defaultDeps: OauthDeps = {
   getAppToken,
   exchangeUserId,
   exchangeGitlabToken,
   refreshGitlabToken,
+  exchangeFigmaToken,
+  refreshFigmaToken,
 }
 
 /**
@@ -165,6 +233,55 @@ export const buildServer = (
         refreshToken,
         redirectUri,
         config.gitlab.apiBase,
+      )
+      return result
+    } catch (err) {
+      return reply.code(502).send({ error: (err as Error).message })
+    }
+  })
+
+  /** POST /auth/figma/exchange — code 换 Figma access_token + refresh_token。 */
+  app.post('/auth/figma/exchange', async (req, reply) => {
+    const { code, redirectUri } = req.body as { code?: string; redirectUri?: string }
+    if (!code) return reply.code(400).send({ error: '缺少 code' })
+    if (!redirectUri) return reply.code(400).send({ error: '缺少 redirectUri' })
+    if (!config.figma.appId || !config.figma.appSecret) {
+      return reply
+        .code(500)
+        .send({ error: 'Figma OAuth 未配置（FIGMA_APP_ID/FIGMA_APP_SECRET）' })
+    }
+    try {
+      const result = await deps.exchangeFigmaToken(
+        config.figma.appId,
+        config.figma.appSecret,
+        code,
+        redirectUri,
+      )
+      return result
+    } catch (err) {
+      return reply.code(502).send({ error: (err as Error).message })
+    }
+  })
+
+  /** POST /auth/figma/refresh — refresh_token 刷新 Figma access_token。 */
+  app.post('/auth/figma/refresh', async (req, reply) => {
+    const { refreshToken, redirectUri } = req.body as {
+      refreshToken?: string
+      redirectUri?: string
+    }
+    if (!refreshToken) return reply.code(400).send({ error: '缺少 refreshToken' })
+    if (!redirectUri) return reply.code(400).send({ error: '缺少 redirectUri' })
+    if (!config.figma.appId || !config.figma.appSecret) {
+      return reply
+        .code(500)
+        .send({ error: 'Figma OAuth 未配置（FIGMA_APP_ID/FIGMA_APP_SECRET）' })
+    }
+    try {
+      const result = await deps.refreshFigmaToken(
+        config.figma.appId,
+        config.figma.appSecret,
+        refreshToken,
+        redirectUri,
       )
       return result
     } catch (err) {

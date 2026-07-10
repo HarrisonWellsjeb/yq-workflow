@@ -8,6 +8,10 @@ export interface ServerConfig {
     appSecret: string
     apiBase: string
   }
+  figma: {
+    appId: string
+    appSecret: string
+  }
 }
 
 /**
@@ -30,6 +34,10 @@ export function loadConfig(): ServerConfig {
       appId: process.env.GITLAB_APP_ID || '',
       appSecret: process.env.GITLAB_APP_SECRET || '',
       apiBase: process.env.GITLAB_API_BASE || 'http://10.0.0.110',
+    },
+    figma: {
+      appId: process.env.FIGMA_APP_ID || '',
+      appSecret: process.env.FIGMA_APP_SECRET || '',
     },
   }
 }

@@ -8,6 +8,7 @@ const config = {
   apiBase: 'https://open.teambition.com/api',
   port: 0,
   gitlab: { appId: 'gl-app', appSecret: 'gl-secret', apiBase: 'http://10.0.0.110' },
+  figma: { appId: 'fig-app', appSecret: 'fig-secret' },
 }
 
 /** 构建 mock oauth deps，返回固定结果。 */
@@ -21,6 +22,12 @@ function mockDeps(overrides?: Partial<OauthDeps>): OauthDeps {
       expiresIn: 7200,
     }),
     refreshGitlabToken: async () => ({ accessToken: 'gl-new-access', expiresIn: 7200 }),
+    exchangeFigmaToken: async () => ({
+      accessToken: 'fig-access-token',
+      refreshToken: 'fig-refresh-token',
+      expiresIn: 86400,
+    }),
+    refreshFigmaToken: async () => ({ accessToken: 'fig-new-access', expiresIn: 86400 }),
     ...overrides,
   }
 }
@@ -149,4 +156,41 @@ test('POST /auth/gitlab/refresh 缺 refreshToken 返回 400', async () => {
     payload: { redirectUri: 'http://127.0.0.1:8765/callback' },
   })
   assert.equal(res.statusCode, 400)
+})
+
+test('POST /auth/figma/exchange — code 换 Figma token', async () => {
+  const app = buildServer(config, mockDeps())
+  const res = await app.inject({
+    method: 'POST',
+    url: '/auth/figma/exchange',
+    body: { code: 'figma-code', redirectUri: 'http://127.0.0.1:17381/callback' },
+  })
+  assert.equal(res.statusCode, 200)
+  assert.deepEqual(JSON.parse(res.body), {
+    accessToken: 'fig-access-token',
+    refreshToken: 'fig-refresh-token',
+    expiresIn: 86400,
+  })
+})
+
+test('POST /auth/figma/exchange — 缺 FIGMA_APP_ID 返回 500', async () => {
+  const noFigmaConfig = { ...config, figma: { appId: '', appSecret: '' } }
+  const app = buildServer(noFigmaConfig, mockDeps())
+  const res = await app.inject({
+    method: 'POST',
+    url: '/auth/figma/exchange',
+    body: { code: 'c', redirectUri: 'http://127.0.0.1:17381/callback' },
+  })
+  assert.equal(res.statusCode, 500)
+})
+
+test('POST /auth/figma/refresh — refresh_token 刷新', async () => {
+  const app = buildServer(config, mockDeps())
+  const res = await app.inject({
+    method: 'POST',
+    url: '/auth/figma/refresh',
+    body: { refreshToken: 'old-rt', redirectUri: 'http://127.0.0.1:17381/callback' },
+  })
+  assert.equal(res.statusCode, 200)
+  assert.deepEqual(JSON.parse(res.body), { accessToken: 'fig-new-access', expiresIn: 86400 })
 })
