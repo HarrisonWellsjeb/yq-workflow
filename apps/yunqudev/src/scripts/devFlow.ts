@@ -15,7 +15,7 @@
  */
 import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { resolveWorkflowRoot } from '../utils/projectRoot'
 import {
@@ -28,6 +28,8 @@ import {
 } from '../utils/progress'
 import { evaluateConfig, buildGuidance } from '../utils/checkConfig'
 import { generateMd } from '../utils/genTbTaskMd'
+import { fetchParentTask } from '../utils/fetchParentTask'
+import { fetchFigmaDocsFromNote } from '../utils/fetchFigmaDocsFromNote'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 
@@ -123,11 +125,21 @@ async function fetchCmd(id: string): Promise<number> {
   }
   if (runScript('getTbTask.js', ['--short-ids', id, '--out']) !== EXIT_OK)
     return finalize(id, '获取任务详情', EXIT_ERR)
+  const taskDir = resolve(resolveWorkflowRoot(), id)
   try {
     await generateMd(id)
   } catch (err) {
     process.stderr.write(
       `[devFlow fetch] 生成 ${id} 的 task.md 失败（非阻断）：${(err as Error).message}\n`,
+    )
+  }
+  // 拉父任务 → 检查 Figma 链接 → 拉设计文档（全量非阻断）
+  try {
+    await fetchParentTask(taskDir)
+    await fetchFigmaDocsFromNote(taskDir)
+  } catch (err) {
+    process.stderr.write(
+      `[devFlow fetch] 拉父任务/figma 文档失败（非阻断）：${(err as Error).message}\n`,
     )
   }
   return finalize(id, '获取任务详情', EXIT_OK)

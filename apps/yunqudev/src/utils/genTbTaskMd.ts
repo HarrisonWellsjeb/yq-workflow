@@ -143,6 +143,14 @@ export async function generateMd(shortId: string): Promise<void> {
     }
   }
 
+  // 如果 figma-docs.md 存在，在 task.md 末尾追加设计文档引用
+  if (existsSync(resolve(taskDir, 'figma-docs.md'))) {
+    lines.push('## 设计文档')
+    lines.push('')
+    lines.push('详见 [figma-docs.md](./figma-docs.md)')
+    lines.push('')
+  }
+
   writeFileSync(resolve(taskDir, 'task.md'), lines.join('\n'), 'utf8')
   console.error(`已生成：${resolve(taskDir, 'task.md')}`)
 }
