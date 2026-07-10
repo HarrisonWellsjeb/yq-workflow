@@ -80,7 +80,7 @@ auto 步骤的工具**成功后自动标记 done**，无需手动 mark。
 
 **开始前** `yunqudev_mark(tbId, "分析代码", "doing")` 并用 `todowrite` 把第 3 条 todo（分析代码）同步为 `in_progress`。
 
-读 task.md 理解需求，探索代码、列实现计划。若任务为缺陷（task.json 的 `sfcName` 为「缺陷」），把「缺陷原因 + 修复方案」写入 `.yunqudev/workflow/<tbId>/defect.md`（两段：`**缺陷原因**` / `**修复方案**`，面向产品测试，无代码细节、无标题）。完成后 `yunqudev_mark(tbId, "分析代码", "done")`，再用 `todowrite` 把第 3 条 todo 同步为 `completed`。
+读 task.md 理解需求（若含「设计文档」章节，一并读取指向的 figma-docs.md）。探索代码、列实现计划。若任务为缺陷（task.json 的 `sfcName` 为「缺陷」），把「缺陷原因 + 修复方案」写入 `.yunqudev/workflow/<tbId>/defect.md`（两段：`**缺陷原因**` / `**修复方案**`，面向产品测试，无代码细节、无标题）。完成后 `yunqudev_mark(tbId, "分析代码", "done")`，再用 `todowrite` 把第 3 条 todo 同步为 `completed`。
 
 ### 4 编码（智能）
 
