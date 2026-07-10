@@ -126,13 +126,6 @@ async function fetchCmd(id: string): Promise<number> {
   if (runScript('getTbTask.js', ['--short-ids', id, '--out']) !== EXIT_OK)
     return finalize(id, '获取任务详情', EXIT_ERR)
   const taskDir = resolve(resolveWorkflowRoot(), id)
-  try {
-    await generateMd(id)
-  } catch (err) {
-    process.stderr.write(
-      `[devFlow fetch] 生成 ${id} 的 task.md 失败（非阻断）：${(err as Error).message}\n`,
-    )
-  }
   // 拉父任务 → 检查 Figma 链接 → 拉设计文档（全量非阻断）
   try {
     await fetchParentTask(taskDir)
@@ -140,6 +133,13 @@ async function fetchCmd(id: string): Promise<number> {
   } catch (err) {
     process.stderr.write(
       `[devFlow fetch] 拉父任务/figma 文档失败（非阻断）：${(err as Error).message}\n`,
+    )
+  }
+  try {
+    await generateMd(id)
+  } catch (err) {
+    process.stderr.write(
+      `[devFlow fetch] 生成 ${id} 的 task.md 失败（非阻断）：${(err as Error).message}\n`,
     )
   }
   return finalize(id, '获取任务详情', EXIT_OK)

@@ -37,7 +37,13 @@ export async function fetchFigmaDocsFromNote(taskDir: string): Promise<void> {
     return
   }
 
-  const parent = JSON.parse(readFileSync(parentPath, 'utf8')) as ParentTaskWithNote
+  let parent: ParentTaskWithNote
+  try {
+    parent = JSON.parse(readFileSync(parentPath, 'utf8')) as ParentTaskWithNote
+  } catch (err) {
+    console.error(`[fetchFigmaDocsFromNote] parent-task.json 解析失败，跳过：${(err as Error).message}`)
+    return
+  }
   const note = parent.note ?? ''
   if (!note) {
     console.error('[fetchFigmaDocsFromNote] 父任务 note 为空，跳过')

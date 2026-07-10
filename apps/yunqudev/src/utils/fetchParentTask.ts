@@ -18,7 +18,13 @@ export async function fetchParentTask(taskDir: string): Promise<void> {
     return
   }
 
-  const task = JSON.parse(readFileSync(taskPath, 'utf8')) as TaskWithAncestors
+  let task: TaskWithAncestors
+  try {
+    task = JSON.parse(readFileSync(taskPath, 'utf8')) as TaskWithAncestors
+  } catch (err) {
+    console.error(`[fetchParentTask] task.json 解析失败，跳过：${(err as Error).message}`)
+    return
+  }
   const ancestorIds = task.ancestorIds ?? []
   if (ancestorIds.length === 0) {
     console.error('[fetchParentTask] 无父任务（ancestorIds 为空），跳过')
