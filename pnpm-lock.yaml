@@ -56,6 +56,9 @@ importers:
 
   apps/yunqudev:
     dependencies:
+      '@yq-workflow/figma':
+        specifier: workspace:*
+        version: link:../../packages/figma
       '@yq-workflow/gitlab':
         specifier: workspace:*
         version: link:../../packages/gitlab

@@ -27,6 +27,7 @@ const parseArgs = (
 
 // 只保留需要的字段，其余丢弃，避免上下文浪费
 interface PickedTask {
+  ancestorIds?: string[]
   content?: string
   customfields?: unknown
   note?: string
@@ -37,8 +38,8 @@ interface PickedTask {
   tfsId?: string
 }
 const pickFields = (task: Record<string, unknown>): PickedTask => {
-  const { content, customfields, note, projectId, sfcId, sprintId, taskId, tfsId } = task
-  return { content, customfields, note, projectId, sfcId, sprintId, taskId, tfsId } as PickedTask
+  const { ancestorIds, content, customfields, note, projectId, sfcId, sprintId, taskId, tfsId } = task
+  return { ancestorIds, content, customfields, note, projectId, sfcId, sprintId, taskId, tfsId } as PickedTask
 }
 
 try {
