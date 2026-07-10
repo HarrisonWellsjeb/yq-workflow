@@ -54,10 +54,7 @@ test('两者都缺失时抛错，错误信息含引导', () => {
   delete process.env.FIGMA_TOKEN
   process.env.YQ_FIGMA_TOKEN_FILE = '/nonexistent/path/no-file.json'
   resetSecretsCache()
-  assert.throws(
-    () => getFigmaToken(),
-    /Figma.*token|FIGMA_TOKEN|user-token\.json/i,
-  )
+  assert.throws(() => getFigmaToken(), /Figma.*token|FIGMA_TOKEN|user-token\.json/i)
 })
 
 test('resetSecretsCache 后文件读取重生效', () => {

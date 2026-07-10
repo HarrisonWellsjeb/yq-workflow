@@ -1,7 +1,7 @@
 import { test, before, after, beforeEach, afterEach, mock } from 'node:test'
 import assert from 'node:assert/strict'
 
-import { request, FigmaApiError, API_BASE, type RequestOptions } from './request'
+import { request, FigmaApiError, API_BASE } from './request'
 import { resetSecretsCache } from './config'
 
 const ORIG_ENV = process.env.FIGMA_TOKEN
@@ -38,7 +38,10 @@ test('注入 X-Figma-Token header，URL 拼接 API_BASE + path', async () => {
   assert.equal(fetchMock.mock.calls.length, 1)
   const [url, init] = fetchMock.mock.calls[0].arguments
   assert.equal(url, `${API_BASE}/files/abc`)
-  assert.equal(((init as RequestInit).headers as Record<string, string>)['X-Figma-Token'], 'test-token')
+  assert.equal(
+    ((init as RequestInit).headers as Record<string, string>)['X-Figma-Token'],
+    'test-token',
+  )
 })
 
 test('query 对象序列化：普通键值 + undefined 跳过 + number/boolean 转字符串', async () => {
@@ -98,7 +101,10 @@ test('!res.ok 时抛 FigmaApiError，含 status/statusText/path/responseBody', a
 test('自定义 headers 与注入的 header 合并（调用方优先）', async () => {
   fetchMock.mock.mockImplementation(async () => ({ ok: true, json: async () => ({}) }))
   await request('/files/abc', { headers: { 'X-Custom': '1' } })
-  const headers = (fetchMock.mock.calls[0].arguments[1] as RequestInit).headers as Record<string, string>
+  const headers = (fetchMock.mock.calls[0].arguments[1] as RequestInit).headers as Record<
+    string,
+    string
+  >
   assert.equal(headers['X-Custom'], '1')
   assert.equal(headers['X-Figma-Token'], 'test-token')
 })

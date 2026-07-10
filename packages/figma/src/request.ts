@@ -41,10 +41,7 @@ function buildQuery(query: RequestOptions['query']): string {
  * @param opts method/body/headers/query
  * @returns 解析后的 JSON 响应
  */
-export const request = async <T = unknown>(
-  path: string,
-  opts: RequestOptions = {},
-): Promise<T> => {
+export const request = async <T = unknown>(path: string, opts: RequestOptions = {}): Promise<T> => {
   const { method, body, headers, query } = opts
   const token = getFigmaToken()
   const reqHeaders: Record<string, string> = {
