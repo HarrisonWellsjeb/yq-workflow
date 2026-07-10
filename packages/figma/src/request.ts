@@ -1,4 +1,4 @@
-import { getFigmaToken } from './config'
+import { getFigmaConfig } from './config'
 
 /** Figma REST API 基础地址。 */
 export const API_BASE = 'https://api.figma.com/v1'
@@ -36,16 +36,16 @@ function buildQuery(query: RequestOptions['query']): string {
 }
 
 /**
- * 发起 Figma REST API 请求，注入 X-Figma-Token。
+ * 发起 Figma REST API 请求，注入 Authorization: Bearer。
  * @param path 形如 /files/:key 的路径（不含 base）
  * @param opts method/body/headers/query
  * @returns 解析后的 JSON 响应
  */
 export const request = async <T = unknown>(path: string, opts: RequestOptions = {}): Promise<T> => {
   const { method, body, headers, query } = opts
-  const token = getFigmaToken()
+  const { TOKEN } = await getFigmaConfig()
   const reqHeaders: Record<string, string> = {
-    'X-Figma-Token': token,
+    Authorization: `Bearer ${TOKEN}`,
     ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
     ...headers,
   }
