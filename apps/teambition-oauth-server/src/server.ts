@@ -94,7 +94,7 @@ export async function exchangeFigmaToken(
     grant_type: 'authorization_code',
     redirect_uri: redirectUri,
   })
-  const res = await fetch('https://www.figma.com/api/oauth/token', {
+  const res = await fetch('https://api.figma.com/v1/oauth/token', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: params.toString(),
@@ -130,7 +130,7 @@ export async function refreshFigmaToken(
     grant_type: 'refresh_token',
     redirect_uri: redirectUri,
   })
-  const res = await fetch('https://www.figma.com/api/oauth/token', {
+  const res = await fetch('https://api.figma.com/v1/oauth/token', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: params.toString(),

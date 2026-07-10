@@ -12,7 +12,7 @@ import { homedir } from 'node:os'
 import { join, dirname } from 'node:path'
 
 // 写死的 Figma 与 broker 配置（client_id 非机密，所有用户共享；地址变动时改此处重新发布）
-const FIGMA_APP_ID = 'Lj4SJYgzflEpH1vWJfypTu'
+const FIGMA_APP_ID = '9aCJEYDjcxmrxMHDAeJTr6'
 const FIGMA_SCOPE = 'file_content:read'
 const BROKER_URL = 'http://10.0.0.119:3001'
 const FIXED_PORT = 17381
@@ -67,10 +67,12 @@ async function main(): Promise<void> {
     })
     server.on('error', reject)
     server.listen(FIXED_PORT, '127.0.0.1', () => {
+      const state = Math.random().toString(36).slice(2)
       const params = new URLSearchParams({
         client_id: FIGMA_APP_ID,
         redirect_uri: redirectUri,
         scope: FIGMA_SCOPE,
+        state,
         response_type: 'code',
       })
       const authUrl = `https://www.figma.com/oauth?${params.toString()}`
