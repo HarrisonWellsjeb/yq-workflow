@@ -4,7 +4,7 @@
  * plugin.ts 用 import.meta.url 定位同包 scripts 与 skills，scripts/skills 随插件分发。
  */
 import { type Plugin, tool } from '@opencode-ai/plugin'
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -12,6 +12,22 @@ const __dirname = dirname(fileURLToPath(import.meta.url))
 const PKG_ROOT = join(__dirname, '..', '..')
 const SCRIPTS = join(PKG_ROOT, 'scripts')
 const SKILLS_DIR = join(PKG_ROOT, 'skills')
+
+/** 版本更新提示（后台检查，空字符串=无更新或检查失败）。 */
+let updateHint = ''
+
+/** 后台异步检查插件版本；完成后写入 updateHint（不阻塞插件加载）。 */
+function checkVersionAsync(): void {
+  try {
+    const res = spawnSync('node', [join(SCRIPTS, 'checkVersion.js')], {
+      encoding: 'utf8',
+      timeout: 8000,
+    })
+    updateHint = res.stdout?.trim() ?? ''
+  } catch {
+    updateHint = ''
+  }
+}
 
 /** spawn scripts/ 下 CLI，返回 {stdout, stderr, code}。 */
 function run(
@@ -48,6 +64,8 @@ export const YunqudevPlugin: Plugin = async () => {
       if (!c.skills.paths.includes(SKILLS_DIR)) {
         c.skills.paths.push(SKILLS_DIR)
       }
+      // 后台检查插件版本（不阻塞，完成后 updateHint 可用）
+      checkVersionAsync()
     },
     tool: {
       yunqudev_init: tool({
@@ -55,7 +73,15 @@ export const YunqudevPlugin: Plugin = async () => {
           '初始化开发流程状态机（progress.json，8 步全 pending）。用户开始任务时调用一次。',
         args: { tbId: tool.schema.string() },
         async execute(args) {
-          return fmt(await run('devFlow.js', ['init', args.tbId]))
+          const r = await run('devFlow.js', ['init', args.tbId])
+          // 如果版本检查发现有更新，追加提示到输出
+          if (updateHint) {
+            const obj = JSON.parse(fmt(r))
+            obj.updateHint = updateHint
+            obj.stderr = (obj.stderr ? obj.stderr + '\n\n' : '') + updateHint
+            return JSON.stringify(obj)
+          }
+          return fmt(r)
         },
       }),
       yunqudev_next: tool({
