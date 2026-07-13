@@ -160,8 +160,71 @@ auto 步骤的工具**成功后自动标记 done**，无需手动 mark。
 
 ## 关卡（不自动合并）
 
-- **编码完成后**（进入「准备提交」前）：询问用户是否提交。否 → 继续「编码」（支持原子提交多次）。
+- **编码完成后**（进入「准备提交」前）：询问用户是否提交。否 → 继续「编码」（支持原子提交多次）。提交后询问是否进行 E2E 测试（见下文「E2E 测试」）。
 - **提交代码完成后**（进入「选择评审人」前）：询问用户是否提 MR。否 → 回「编码」继续。
+
+## E2E 测试
+
+编码完成且用户确认提交后，**询问用户是否进行 E2E 测试**。用户同意后才开始，否则完全不介入 e2e。
+
+### 前提
+
+- 用户机器已安装 `agent-browser` CLI（`npm install -g agent-browser`）
+- 前端 dev server 正在运行（询问用户端口，默认 3000）
+
+### 流程
+
+1. **理解需求**：读 task.md + **figma-docs.md**（如有，这是最权威的功能说明），提取所有功能点。
+2. **编写测试计划**：按下方格式编写 JSON，覆盖 P0/P1 用例。每个用例包含 agent-browser 操作序列 + 断言。
+3. **询问端口**：询问用户前端 dev server 端口（默认 3000）。
+4. **一次调用**：调 `yunqudev_e2e(plan)`，plan 为完整 JSON 字符串。工具内部自动执行全部用例 → 截图 → 断言判定 → 生成 Linear 风格 HTML 报告 → 自动打开浏览器。
+5. **汇报**：工具返回后，向用户展示通过率，失败的用例说明原因。
+
+### 测试计划 JSON 格式
+
+```json
+{
+  "tbId": "LTNQ-xxx",
+  "baseUrl": "http://localhost:3000",
+  "title": "功能名 · 测试报告",
+  "subtitle": "项目名",
+  "outputDir": "<项目根>/.yunqudev/workflow/LTNQ-xxx/test-report",
+  "steps": [
+    {
+      "id": "TC-001",
+      "module": "模块名",
+      "priority": "P0",
+      "title": "用例标题",
+      "given": "前置条件",
+      "when": ["操作步骤1", "操作步骤2"],
+      "then": "预期结果",
+      "actions": [
+        { "type": "open", "url": "http://localhost:3000/page" },
+        { "type": "wait", "ms": 2000 },
+        { "type": "screenshot" },
+        { "type": "fill", "selector": "用户名", "value": "admin" },
+        { "type": "click", "selector": "登录" },
+        { "type": "wait", "ms": 3000 },
+        { "type": "screenshot" }
+      ],
+      "assertText": "期望页面中出现的文本"
+    }
+  ]
+}
+```
+
+**action type 说明**：
+- `open` — 打开 URL（url 参数）
+- `click` — 点击元素（selector 参数，用可见文本匹配）
+- `fill` — 填充输入框（selector + value 参数）
+- `wait` — 等待毫秒数（ms 参数）
+- `screenshot` — 截图（可选 path 参数，默认 `<id>-<n>.png`）
+- `snapshot` — 获取页面快照（用于断言）
+- `upload` — 上传文件（selector + filePath 参数）
+- `close` — 关闭浏览器
+- `record_start` / `record_stop` — 开始/停止录屏（videoPath 参数）
+
+**断言**：在用例级或 action 级设置 `assertText`（页面应包含的文本）和 `assertNotText`（页面不应包含的文本）。
 
 ## code review
 

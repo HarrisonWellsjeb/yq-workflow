@@ -7,7 +7,7 @@ export default tseslint.config(
   ...tseslint.configs.recommended,
   eslintConfigPrettier,
   {
-    ignores: ['**/dist/**', '**/node_modules/**', '**/workflow/**', '**/cache/**'],
+    ignores: ['**/dist/**', '**/node_modules/**', '**/workflow/**', '**/cache/**', '**/assets/**'],
   },
   {
     rules: {

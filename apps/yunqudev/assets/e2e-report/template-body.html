@@ -1,0 +1,111 @@
+
+<!-- top-nav: canvas bg, 56px height -->
+<div class="top-nav">
+  <div class="nav-left">
+    <div class="brand-mark">Q</div>
+    <div>
+      <div class="nav-title">__TITLE_PLACEHOLDER__</div>
+      <div class="nav-subtitle">__SUBTITLE_PLACEHOLDER__</div>
+    </div>
+  </div>
+  <div class="nav-right">
+    <span class="nav-subtitle" id="navDate"></span>
+    <button class="theme-btn" onclick="toggleTheme()" title="切换主题" id="themeBtn">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" id="themeIcon"></svg>
+    </button>
+  </div>
+</div>
+
+<div class="layout">
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">概览</div>
+      <div class="sidebar-item active" onclick="scrollToMain()">
+        <span>全部用例</span>
+        <span class="sidebar-count" id="totalCount">0</span>
+      </div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">模块</div>
+      <div id="sidebarModules"></div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">优先级</div>
+      <div class="sidebar-item" onclick="filterByPriority('P0')">
+        <span style="display:flex;align-items:center;"><span class="sidebar-priority-dot p0"></span>P0</span>
+        <span class="sidebar-count" id="p0Count">0</span>
+      </div>
+      <div class="sidebar-item" onclick="filterByPriority('P1')">
+        <span style="display:flex;align-items:center;"><span class="sidebar-priority-dot p1"></span>P1</span>
+        <span class="sidebar-count" id="p1Count">0</span>
+      </div>
+      <div class="sidebar-item" onclick="filterByPriority('P2')">
+        <span style="display:flex;align-items:center;"><span class="sidebar-priority-dot p2"></span>P2</span>
+        <span class="sidebar-count" id="p2Count">0</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main content -->
+  <div class="main">
+    <!-- Hero panel -->
+    <div class="hero">
+      <div class="hero-top">
+        <span class="hero-eyebrow">QA Report</span>
+        <span class="hero-divider"></span>
+        <span class="hero-date" id="navDate"></span>
+      </div>
+      <div class="hero-stats" id="statsPanel"></div>
+    </div>
+
+    <!-- Toolbar: search + filters -->
+    <div class="toolbar">
+      <div class="toolbar-row">
+        <div class="toolbar-search">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input type="text" placeholder="搜索用例编号、标题、标签…" id="searchInput" oninput="applyFilters()">
+        </div>
+        <span class="toolbar-count" id="resultCount"></span>
+      </div>
+      <div class="toolbar-row">
+        <div class="filter-group">
+          <span class="filter-group-label">模块</span>
+          <div class="filter-pills" id="moduleFilters"></div>
+        </div>
+        <span class="toolbar-divider"></span>
+        <div class="filter-group">
+          <span class="filter-group-label">优先级</span>
+          <div class="filter-pills">
+            <button class="pill" data-filter-type="priority" data-filter-value="P0" onclick="togglePill(this)">P0</button>
+            <button class="pill" data-filter-type="priority" data-filter-value="P1" onclick="togglePill(this)">P1</button>
+            <button class="pill" data-filter-type="priority" data-filter-value="P2" onclick="togglePill(this)">P2</button>
+          </div>
+        </div>
+        <span class="toolbar-divider"></span>
+        <div class="filter-group">
+          <span class="filter-group-label">自动化</span>
+          <div class="filter-pills">
+            <button class="pill" data-filter-type="auto" data-filter-value="已覆盖" onclick="togglePill(this)">已覆盖</button>
+            <button class="pill" data-filter-type="auto" data-filter-value="手动" onclick="togglePill(this)">手动</button>
+            <button class="pill" data-filter-type="auto" data-filter-value="待后端" onclick="togglePill(this)">待后端</button>
+          </div>
+        </div>
+        <span class="toolbar-divider"></span>
+        <div class="filter-group">
+          <span class="filter-group-label">状态</span>
+          <div class="filter-pills">
+            <button class="pill" data-filter-type="status" data-filter-value="pass" onclick="togglePill(this)">通过</button>
+            <button class="pill" data-filter-type="status" data-filter-value="pending" onclick="togglePill(this)">待测</button>
+            <button class="pill" data-filter-type="status" data-filter-value="blocked" onclick="togglePill(this)">阻塞</button>
+            <button class="pill" data-filter-type="status" data-filter-value="fail" onclick="togglePill(this)">失败</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Test container -->
+    <div id="testContainer"></div>
+    <div class="empty-state" id="emptyState" style="display:none;">无匹配的测试用例</div>
+  </div>
+</div>

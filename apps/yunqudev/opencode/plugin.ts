@@ -29,10 +29,11 @@ function checkVersionAsync(): void {
   }
 }
 
-/** spawn scripts/ 下 CLI，返回 {stdout, stderr, code}。 */
+/** spawn scripts/ 下 CLI，返回 {stdout, stderr, code}。可选 stdin 写入子进程。 */
 function run(
   script: string,
   args: string[],
+  stdin?: string,
 ): Promise<{ stdout: string; stderr: string; code: number }> {
   return new Promise((resolve) => {
     const child = spawn('node', [join(SCRIPTS, script), ...args])
@@ -45,6 +46,10 @@ function run(
     child.on('close', (code: number | null) =>
       resolve({ stdout: stdout.trim(), stderr: stderr.trim(), code: code ?? 1 }),
     )
+    if (stdin !== undefined) {
+      child.stdin.write(stdin)
+      child.stdin.end()
+    }
   })
 }
 
@@ -192,6 +197,16 @@ export const YunqudevPlugin: Plugin = async () => {
         args: {},
         async execute() {
           return fmt(await run('devFlow.js', ['login-figma']))
+        },
+      }),
+      yunqudev_e2e: tool({
+        description:
+          'E2E 测试：接收完整测试计划 JSON，内部用 agent-browser 逐条执行 + 截图 + 断言 + 生成 Linear 风格 HTML 报告并自动打开。编码完成后询问用户是否进行 E2E 测试时调用。',
+        args: {
+          plan: tool.schema.string(),
+        },
+        async execute(args) {
+          return fmt(await run('e2eRun.js', ['--plan', '-'], args.plan))
         },
       }),
     },

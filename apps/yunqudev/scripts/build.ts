@@ -101,6 +101,12 @@ if (target === 'opencode') {
   // 3d. 拷贝 skill → skills/（plugin.ts 的 config hook 注册此路径到 opencode skill 发现）
   cpSync(join(ROOT, 'skills'), join(DIST, 'opencode', 'skills'), { recursive: true })
 
+  // 3d-bis. 拷贝 assets/e2e-report/ → assets/e2e-report/（e2eRun 运行时读取报告模板）
+  const assetsSrc = join(ROOT, 'assets')
+  if (existsSync(assetsSrc)) {
+    cpSync(assetsSrc, join(DIST, 'opencode', 'assets'), { recursive: true })
+  }
+
   // 3e. 生成 package.json（带 version + main 入口，便于产物仓库自描述版本 + publish 打 tag）
   const srcPkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as {
     version?: string
