@@ -92,6 +92,9 @@ export interface E2eRunResult {
  */
 function ab(args: string[]): { stdout: string; stderr: string; status: number } {
   const res = spawnSync('agent-browser', args, { encoding: 'utf8', timeout: 30000 })
+  if (process.env.E2E_DEBUG) {
+    process.stderr.write(`[ab] ${args.join(' ')} → status=${res.status} stdout=${res.stdout?.length ?? 0}chars stderr=${res.stderr?.trim() ?? ''}\n`)
+  }
   return {
     stdout: res.stdout?.trim() ?? '',
     stderr: res.stderr?.trim() ?? '',
@@ -112,6 +115,21 @@ export function checkAgentBrowser(): string | null {
 }
 
 /**
+ * 从 snapshot -i 的输出中，按可见文本匹配元素并返回 ref（@eN 格式）。
+ * snapshot -i 输出行格式：`button "登录" [ref=e4]` 或 `textbox "请输入用户名" [ref=e5]`
+ */
+function findRefByText(snapshotOutput: string, text: string): string | null {
+  const lines = snapshotOutput.split('\n')
+  for (const line of lines) {
+    if (line.includes(text)) {
+      const m = line.match(/\[ref=e(\d+)\]/)
+      if (m) return `@e${m[1]}`
+    }
+  }
+  return null
+}
+
+/**
  * 从 snapshot 输出中检查是否包含指定文本。
  */
 function snapshotContainsText(pattern: string): boolean {
@@ -124,36 +142,42 @@ function snapshotContainsText(pattern: string): boolean {
  * 执行单条用例的 actions 序列。
  * @returns { passed, error, screenshots }
  */
-function executeStep(step: E2eStep, screenshotsDir: string): StepResult {
+function executeStep(step: E2eStep, screenshotsDir: string, isFirstOpen: boolean): StepResult {
   const screenshots: string[] = []
   let screenshotIdx = 0
+  let firstOpenDone = !isFirstOpen
 
   try {
     for (const action of step.actions) {
       switch (action.type) {
         case 'open':
-          ab(['open', action.url ?? '', '--headed'])
-          ab(['wait', '--load', 'networkidle'])
+          if (!firstOpenDone) {
+            let openRes = ab(['open', action.url ?? '', '--headed'])
+            if (openRes.status !== 0) {
+              spawnSync('sleep', ['2'])
+              openRes = ab(['open', action.url ?? '', '--headed'])
+            }
+            firstOpenDone = true
+          } else {
+            ab(['open', action.url ?? ''])
+          }
           ab(['wait', '2000'])
           break
 
         case 'click': {
-          const snap = ab(['snapshot', '-i'])
-          const refMatch = snap.stdout.match(new RegExp(`ref=(@e\\d+)[^\\n]*${escapeRegex(action.selector ?? '')}`))
-          if (refMatch) {
-            ab(['click', refMatch[1]])
+          const ref = findRefByText(ab(['snapshot']).stdout, action.selector ?? '')
+          if (ref) {
+            ab(['click', ref])
           } else {
-            // fallback: 直接用 selector
             ab(['click', action.selector ?? ''])
           }
           break
         }
 
         case 'fill': {
-          const snap = ab(['snapshot', '-i'])
-          const refMatch = snap.stdout.match(new RegExp(`ref=(@e\\d+)[^\\n]*${escapeRegex(action.selector ?? '')}`))
-          if (refMatch) {
-            ab(['fill', refMatch[1], action.value ?? ''])
+          const ref = findRefByText(ab(['snapshot']).stdout, action.selector ?? '')
+          if (ref) {
+            ab(['fill', ref, action.value ?? ''])
           } else {
             ab(['fill', action.selector ?? '', action.value ?? ''])
           }
@@ -168,7 +192,7 @@ function executeStep(step: E2eStep, screenshotsDir: string): StepResult {
           screenshotIdx++
           const filename = action.path ?? `${step.id}-${screenshotIdx}.png`
           const fullPath = join(screenshotsDir, filename)
-          ab(['screenshot', '--annotate', fullPath])
+          ab(['screenshot', fullPath])
           screenshots.push(`screenshots/${filename}`)
           break
         }
@@ -253,13 +277,18 @@ export function runE2e(params: E2eRunParams): E2eRunResult {
   // 关闭可能残留的浏览器实例
   ab(['close'])
 
+  // 等待浏览器进程完全退出
+  spawnSync('sleep', ['1'])
+
   // 执行每条用例
   const results: StepResult[] = []
   const testData: TestCaseData[] = []
   const evidenceMap: EvidenceMap = {}
+  let isFirstOpen = true
 
   for (const step of params.steps) {
-    const result = executeStep(step, screenshotsDir)
+    const result = executeStep(step, screenshotsDir, isFirstOpen)
+    isFirstOpen = false
     results.push(result)
 
     testData.push({
@@ -313,8 +342,4 @@ export function runE2e(params: E2eRunParams): E2eRunResult {
     reportPath,
     details: results,
   }
-}
-
-function escapeRegex(str: string): string {
-  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }

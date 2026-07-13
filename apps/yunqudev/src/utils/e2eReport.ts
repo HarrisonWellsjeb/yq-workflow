@@ -41,17 +41,23 @@ export interface GenerateReportParams {
 
 /**
  * 定位插件 assets/e2e-report/ 目录。
- * 开发时从 src/utils 向上找 assets；打包后从 dist/scripts/ 向上找 assets。
+ * esbuild 将 utils 内联进 scripts bundle，__dirname 随入口变化：
+ * - dist/opencode/scripts/e2eRun.js → ../../assets/e2e-report（opencode 产物）
+ * - dist/scripts/e2eRun.js → ../opencode/assets/e2e-report（纯 scripts 产物）
+ * - src/utils/e2eReport.ts → ../../assets/e2e-report（开发时 tsx 直跑）
  */
 function resolveAssetsDir(): string {
   const __dirname = dirname(fileURLToPath(import.meta.url))
-  // 打包后：dist/scripts/e2eRun.js → ../../assets/e2e-report
-  const packedAssets = join(__dirname, '..', '..', 'assets', 'e2e-report')
-  if (existsSync(join(packedAssets, 'template.js'))) return packedAssets
-  // 开发时：src/utils/e2eReport.ts → ../../assets/e2e-report
-  const devAssets = join(__dirname, '..', '..', 'assets', 'e2e-report')
-  if (existsSync(join(devAssets, 'template.js'))) return devAssets
-  throw new Error(`找不到 e2e-report 模板目录（尝试了 ${packedAssets} 和 ${devAssets}）`)
+  const candidates = [
+    join(__dirname, '..', '..', 'assets', 'e2e-report'),
+    join(__dirname, '..', 'opencode', 'assets', 'e2e-report'),
+    join(__dirname, '..', '..', 'opencode', 'assets', 'e2e-report'),
+    join(__dirname, '..', '..', '..', 'apps', 'yunqudev', 'assets', 'e2e-report'),
+  ]
+  for (const dir of candidates) {
+    if (existsSync(join(dir, 'template.js'))) return dir
+  }
+  throw new Error(`找不到 e2e-report 模板目录（尝试了 ${candidates.join('、')}）`)
 }
 
 /**
