@@ -23,7 +23,11 @@ function openBrowser(url: string): void {
   const cmd =
     process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'start' : 'xdg-open'
   try {
-    spawn(cmd, [url], { detached: true, stdio: 'ignore' }).unref()
+    const child = spawn(cmd, [url], { detached: true, stdio: 'ignore' })
+    child.on('error', () => {
+      console.error(`无法自动打开浏览器，请手动访问：\n${url}`)
+    })
+    child.unref()
   } catch {
     console.error(`无法自动打开浏览器，请手动访问：\n${url}`)
   }
