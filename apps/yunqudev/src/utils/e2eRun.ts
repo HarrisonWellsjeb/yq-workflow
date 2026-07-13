@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { mkdirSync } from 'node:fs'
+import { existsSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { generateReport, type TestCaseData, type EvidenceMap } from './e2eReport'
 
@@ -193,7 +193,9 @@ function executeStep(step: E2eStep, screenshotsDir: string, isFirstOpen: boolean
           const filename = action.path ?? `${step.id}-${screenshotIdx}.png`
           const fullPath = join(screenshotsDir, filename)
           ab(['screenshot', fullPath])
-          screenshots.push(`screenshots/${filename}`)
+          if (existsSync(fullPath)) {
+            screenshots.push(`screenshots/${filename}`)
+          }
           break
         }
 

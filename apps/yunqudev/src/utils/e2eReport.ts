@@ -42,16 +42,14 @@ export interface GenerateReportParams {
 /**
  * 定位插件 assets/e2e-report/ 目录。
  * esbuild 将 utils 内联进 scripts bundle，__dirname 随入口变化：
- * - dist/opencode/scripts/e2eRun.js → ../../assets/e2e-report（opencode 产物）
- * - dist/scripts/e2eRun.js → ../opencode/assets/e2e-report（纯 scripts 产物）
- * - src/utils/e2eReport.ts → ../../assets/e2e-report（开发时 tsx 直跑）
+ * - <plugin-root>/scripts/e2eRun.js → ../assets/e2e-report（安装后 / dist/opencode 产物）
+ * - src/utils/e2eReport.ts → ../../assets/e2e-report（开发时 tsx 直跑，未 bundle）
  */
 function resolveAssetsDir(): string {
   const __dirname = dirname(fileURLToPath(import.meta.url))
   const candidates = [
+    join(__dirname, '..', 'assets', 'e2e-report'),
     join(__dirname, '..', '..', 'assets', 'e2e-report'),
-    join(__dirname, '..', 'opencode', 'assets', 'e2e-report'),
-    join(__dirname, '..', '..', 'opencode', 'assets', 'e2e-report'),
     join(__dirname, '..', '..', '..', 'apps', 'yunqudev', 'assets', 'e2e-report'),
   ]
   for (const dir of candidates) {
