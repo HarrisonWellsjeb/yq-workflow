@@ -124,7 +124,7 @@ test('无 ticket 跳过', async () => {
   await s.close()
 })
 
-test('多 ticket 走评论模式不流转', async () => {
+test('多 ticket 全部自动流转', async () => {
   const tb = mockTb()
   let commented = 0
   let updated = 0
@@ -147,7 +147,7 @@ test('多 ticket 走评论模式不流转', async () => {
   assert.equal(body.total, 2)
   assert.equal(body.success, 2)
   assert.equal(commented, 2)
-  assert.equal(updated, 0)
+  assert.equal(updated, 2)
   await s.close()
 })
 

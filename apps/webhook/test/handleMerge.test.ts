@@ -201,9 +201,9 @@ test('任务已在目标状态时跳过流转', async () => {
   assert.equal(calls.update.length, 0)
 })
 
-// ── 多 ticket 评论模式 ─────────────────────────────────────
+// ── 多 ticket 自动流转 ─────────────────────────────────────
 
-test('多 ticket 不流转，对每个任务留评论', async () => {
+test('多 ticket 全部自动流转状态并留评论', async () => {
   const { calls, teambition } = mockTb({ icon: 'bug' })
   const r = await handleMerge(['LTNQ-1', 'LTNQ-2'], {
     teambition,
@@ -214,12 +214,17 @@ test('多 ticket 不流转，对每个任务留评论', async () => {
   })
   assert.equal(r.total, 2)
   assert.equal(r.success, 2)
-  assert.equal(calls.update.length, 0)
+  assert.equal(calls.update.length, 2)
   assert.equal(calls.comment.length, 2)
-  assert.match((calls.comment[0].payload as { content: string }).content, /MR!1.*已合并.*多个任务/)
+  assert.equal((calls.update[0].payload as { tfsName: string }).tfsName, '已修复未打包')
+  assert.equal((calls.update[1].payload as { tfsName: string }).tfsName, '已修复未打包')
+  assert.match(
+    (calls.comment[0].payload as { content: string }).content,
+    /\[MR!1\]\(.*\).*已合并，任务已自动流转/,
+  )
 })
 
-test('多 ticket 中任务已在目标状态时跳过评论', async () => {
+test('多 ticket 中任务已在目标状态时跳过流转', async () => {
   const { calls, teambition } = mockTb({ icon: 'bug', tfsId: 'nid' })
   const r = await handleMerge(['LTNQ-1', 'LTNQ-2'], {
     teambition,
@@ -229,6 +234,7 @@ test('多 ticket 中任务已在目标状态时跳过评论', async () => {
     log: noopLog,
   })
   assert.equal(r.skipped, 2)
+  assert.equal(calls.update.length, 0)
   assert.equal(calls.comment.length, 0)
 })
 

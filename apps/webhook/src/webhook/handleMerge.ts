@@ -184,49 +184,7 @@ const processFlow = async (
 }
 
 /**
- * 处理单个短编号（仅评论模式，多 ticket 场景）：查任务 → 如果不在目标状态则留评论提醒。
- * 如果任务已在目标状态，跳过（不评论）。
- */
-const processComment = async (
-  tbId: string,
-  tb: TeambitionApi,
-  statusNames: StatusNames,
-  mrLink: string,
-): Promise<ProcessOneResult> => {
-  try {
-    const raw = await tb.getTaskDetail(tbId)
-    const task = extractTask(raw)
-    if (!task) return { tbId, ok: false, reason: '任务不存在或返回为空' }
-
-    const target = await resolveTarget(task, tb, statusNames)
-    if (!target) {
-      return { tbId, ok: false, reason: `无法确定目标状态 sfcId=${task.sfcId}` }
-    }
-
-    // 任务已在目标状态，跳过
-    if (task.tfsId && task.tfsId === target.nodeId) {
-      return { tbId, ok: true, skipped: true, reason: '任务已在目标状态，跳过' }
-    }
-
-    const op = task.executorId ?? undefined
-    await tb.addTaskComment(
-      task.taskId,
-      {
-        content: `该任务所在${mrLink}已合并，但mr中包含多个任务，请手动确认状态`,
-        renderMode: 'markdown',
-      },
-      op,
-    )
-    return { tbId, ok: true }
-  } catch (e) {
-    return { tbId, ok: false, reason: e instanceof Error ? e.message : String(e) }
-  }
-}
-
-/**
- * MR 合并事件主流程：根据 ticket 数量分流。
- * - 单 ticket：自动流转状态 + 留评论（带 MR 链接）
- * - 多 ticket：不流转，对每个任务留评论提醒
+ * MR 合并事件主流程：对所有 ticket 统一自动流转状态 + 留评论（带 MR 链接）。
  * - 任务已在目标状态：跳过（不流转、不评论）
  * @param tbIds 从 commit title 解析出的 Teambition 短编号数组
  * @param deps teambition 接口 + 状态名映射 + 流转说明 + MR 链接 + 日志器
@@ -238,18 +196,14 @@ export const handleMerge = async (tbIds: string[], deps: HandleMergeDeps): Promi
     return { total: 0, success: 0, skipped: 0, failed: [] }
   }
 
-  const isMulti = tbIds.length > 1
   log?.info?.('开始处理合并事件', {
     count: tbIds.length,
     tbIds,
-    mode: isMulti ? 'comment' : 'flow',
   })
 
-  const results = isMulti
-    ? await Promise.all(tbIds.map((id) => processComment(id, teambition, statusNames, mrLink)))
-    : await Promise.all(
-        tbIds.map((id) => processFlow(id, teambition, statusNames, tfsUpdateNote, mrLink)),
-      )
+  const results = await Promise.all(
+    tbIds.map((id) => processFlow(id, teambition, statusNames, tfsUpdateNote, mrLink)),
+  )
 
   const failed = results
     .filter((r) => !r.ok)
