@@ -63,6 +63,7 @@ auto 步骤的工具**成功后自动标记 done**，无需手动 mark。
 ## 启动
 
 1. 调 `yunqudev_init(tbId)` 初始化状态机。
+   - **如果返回的 stdout/stderr 中含 `updateHint`（插件版本更新提示），立即转告用户**：「检测到插件有新版本，建议更新插件。说『更新插件』即可。」然后继续流程，不等用户更新。
 2. 立即调 `todowrite` 按「Todo 同步」章节的表格建 8 条 todo（全 `pending`）。
 3. 调 `yunqudev_fetch(tbId)` 拉任务（auto，成功自动标记「获取任务详情」）。成功后用 `todowrite` 把第 1 条 todo 同步为 `completed`；失败 code=10 见下文「1 获取任务详情」处理登录后重试，重试成功再同步。
 4. 读 `<项目根>/.yunqudev/workflow/<tbId>/task.md` 理解需求。
@@ -81,13 +82,34 @@ auto 步骤的工具**成功后自动标记 done**，无需手动 mark。
 
 **开始前** `yunqudev_mark(tbId, "分析代码", "doing")` 并用 `todowrite` 把第 3 条 todo（分析代码）同步为 `in_progress`。
 
-读 task.md 理解需求（若含「设计文档」章节，一并读取指向的 figma-docs.md）。探索代码、列实现计划。若任务为缺陷（task.json 的 `sfcName` 为「缺陷」），把「缺陷原因 + 修复方案」写入 `.yunqudev/workflow/<tbId>/defect.md`（两段：`**缺陷原因**` / `**修复方案**`，面向产品测试，无代码细节、无标题）。完成后 `yunqudev_mark(tbId, "分析代码", "done")`，再用 `todowrite` 把第 3 条 todo 同步为 `completed`。
+读 task.md 理解需求（若含「设计文档」章节，一并读取指向的 figma-docs.md）。探索代码、列实现计划。
+
+**评估改动规模：**
+
+- **小改动**（修 bug、单文件改动、逻辑明确）→ 直接列实现计划，进入编码。
+- **大改动**（多模块/新功能/架构调整）→ 出设计文档：
+  1. 如果用户安装了 superpowers 等工程化技能包，**优先调用 `brainstorming` skill** 进行需求澄清和方案探索，再用 `writing-plans` skill 产出实现计划。调用方式：加载 skill 后按其流程执行（多轮提问 → 方案对比 → 设计文档）。
+  2. 如果没有工程化技能包，自行将设计文档写入 `.yunqudev/workflow/<tbId>/design.md`，覆盖：改动范围、模块拆分、数据流、风险点。
+  3. 设计文档完成后向用户简要汇报方案，确认后再进入编码。
+
+若任务为缺陷（task.json 的 `sfcName` 为「缺陷」），把「缺陷原因 + 修复方案」写入 `.yunqudev/workflow/<tbId>/defect.md`（两段：`**缺陷原因**` / `**修复方案**`，面向产品测试，无代码细节、无标题）。
+
+完成后 `yunqudev_mark(tbId, "分析代码", "done")`，再用 `todowrite` 把第 3 条 todo 同步为 `completed`。
 
 ### 4 编码（智能）
 
 **开始前** `yunqudev_mark(tbId, "编码", "doing")` 并用 `todowrite` 把第 4 条 todo（编码）同步为 `in_progress`。
 
-编码实现。完成后 `yunqudev_mark(tbId, "编码", "done")`，再用 `todowrite` 把第 4 条 todo 同步为 `completed`。
+编码实现。如果分析阶段产出了设计文档（design.md 或 brainstorming/writing-plans 产出），按设计文档执行。
+
+**大改动时推荐调用工程化技能辅助编码：**
+
+- 有 `test-driven-development` skill 时，先用 TDD 流程（写测试 → 实现 → 重构）。
+- 有 `systematic-debugging` skill 时，遇到 bug 用系统化调试流程而非盲猜。
+- 有 `subagent-driven-development` skill 时，设计文档中的独立任务可派子代理并行实现。
+- 无工程化技能则正常编码。
+
+完成后 `yunqudev_mark(tbId, "编码", "done")`，再用 `todowrite` 把第 4 条 todo 同步为 `completed`。
 
 ### 5 准备提交（智能）
 
@@ -95,11 +117,36 @@ auto 步骤的工具**成功后自动标记 done**，无需手动 mark。
 
 **第一步先调 `yunqudev_lint`**：项目根有 Makefile 且含 lint target 时会跑 `make lint`，无 Makefile / 无 lint target 则静默跳过。**lint 失败（code≠0）** → 回到「编码」步修复 lint 错误，修完重新进入「准备提交」（lint 会重跑），不要继续后续 git add / code review。
 
-通过 lint 后：`git diff` 理解改动 → 生成 commit message（**subject 只写改动描述，如「产品授权页面优化」——不带 emoji/type/ticket 前缀，`✨ feature: LTNQ-xxx` 由工具自动补**；body 分点描述）→ `git add` 暂存本次相关文件 → code review（派子代理做 code review，非交互只出结论，P0/P1 暂停等确认）→ `yunqudev_mark(tbId, "准备提交", "done")`，再用 `todowrite` 把第 5 条 todo 同步为 `completed`。
+通过 lint 后：`git diff` 理解改动 → 生成 commit message（**subject 只写改动描述，如「产品授权页面优化」——不带 emoji/type/ticket 前缀，`✨ feature: LTNQ-xxx` 由工具自动补**）→ `git add` 暂存本次相关文件 → code review（派子代理做 code review，非交互只出结论，P0/P1 暂停等确认）→ `yunqudev_mark(tbId, "准备提交", "done")`，再用 `todowrite` 把第 5 条 todo 同步为 `completed`。
+
+**commit body 规范**：body 是一段 markdown 纯文本字符串（不是数组）。改动多时按模块分组，每组用 `##` 标题 + `-` 无序列表；改动少时直接用无序列表。面向开发者，描述 What（做了什么）而非 How（怎么做的）。
+
+模板示例（大改动分组）：
+
+```
+## 数据源管理
+- 新增 GaussDB 数据源类型，端口默认 8000
+- 添加/编辑/查看复用 PostgresModal，认证信息同 PostgreSQL
+
+## SQL 校验
+- 数据源配置支持 SQL 校验规则
+- 工单提交时触发 SQL 校验流程
+
+## 工作台
+- 三层结构（数据库→Schema→表）
+- 支持 SQL 执行、结果集导出/编辑/对比
+```
+
+模板示例（小改动直接列表）：
+
+```
+- 修复用户列表分页时 total 计算错误
+- 优化大表查询的超时处理逻辑
+```
 
 ### 6 提交代码（auto）
 
-调 `yunqudev_commit(tbId, {subject, body?, footer?})`。工具自动组装规范 commit-msg 并提交。**成功后用 `todowrite` 把第 6 条 todo（提交代码）同步为 `completed`。**
+调 `yunqudev_commit(tbId, {subject, body?, footer?})`。工具自动组装规范 commit-msg（subject 行 + 空行 + body + 空行 + footer）并提交。**成功后用 `todowrite` 把第 6 条 todo（提交代码）同步为 `completed`。**
 
 ### 7 选择评审人（智能）
 
