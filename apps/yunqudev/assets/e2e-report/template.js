@@ -141,6 +141,13 @@ function renderCard(tc) {
   const bugHtml = tc.bug ? `<span class="bug-tag" title="${escapeHtml(tc.bug)}">⚠ ${escapeHtml(tc.bug.length > 30 ? tc.bug.slice(0, 30) + '…' : tc.bug)}</span>` : '';
   const tagsHtml = (tc.tags || []).map(t => `<span class="tag" onclick="searchTag('${t}')">@${t}</span>`).join('');
 
+  // severity badge
+  const severityColors = { critical: '#e5484d', high: '#f5a623', medium: '#f5a623', low: 'var(--ink-subtle)' };
+  const severityHtml = tc.severity ? `<span class="severity-badge severity-${tc.severity}" style="border-color:${severityColors[tc.severity] || 'var(--ink-subtle)'};color:${severityColors[tc.severity] || 'var(--ink-subtle)'}">${tc.severity}</span>` : '';
+
+  // category badge
+  const categoryHtml = tc.category ? `<span class="category-badge">${tc.category}</span>` : '';
+
   const evidence = evidenceMap[tc.id];
   let evidenceHtml = '';
   if (evidence && evidence.length > 0) {
@@ -159,10 +166,10 @@ function renderCard(tc) {
     }
 
     if (imageEvidence.length > 0) {
-      imageHtml = imageEvidence.map(e => `
+      imageHtml = imageEvidence.map((e, i) => `
         <div class="card-evidence-item" onclick="event.stopPropagation();openLightbox('${e.file}')">
           <img src="${e.file}" alt="${e.label}" loading="lazy" />
-          <span class="card-evidence-caption">${e.label}</span>
+          <span class="card-evidence-caption">${i + 1}. ${e.label}</span>
         </div>
       `).join('');
     }
@@ -175,12 +182,24 @@ function renderCard(tc) {
     `;
   }
 
+  // repro steps block
+  const reproHtml = (tc.reproSteps && tc.reproSteps.length > 0) ? `
+    <div class="repro-block">
+      <div class="repro-header">REPRO STEPS</div>
+      <ol class="repro-list">
+        ${tc.reproSteps.map((s, i) => `<li value="${i + 1}">${escapeHtml(s)}</li>`).join('')}
+      </ol>
+    </div>
+  ` : '';
+
   return `
     <div class="test-card" data-priority="${tc.priority}" data-module="${tc.module}" data-status="${tc.status}" data-auto="${tc.auto}">
       <div class="test-card-header" onclick="this.parentElement.classList.toggle('expanded')">
         <div class="test-card-left">
           <span class="test-card-id" onclick="event.stopPropagation();copyId('${tc.id}', event)" title="点击复制">${tc.id}</span>
           <span class="test-card-priority">${tc.priority}</span>
+          ${severityHtml}
+          ${categoryHtml}
           <span class="test-card-title">${escapeHtml(tc.title)}</span>
           ${evidence ? '<span class="has-evidence-badge"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg></span>' : ''}
         </div>
@@ -209,6 +228,7 @@ function renderCard(tc) {
             <span class="gwt-text">${escapeHtml(tc.then)}</span>
           </div>
         </div>
+        ${reproHtml}
         ${dataHtml}
         ${evidenceHtml}
         <div class="test-card-footer">

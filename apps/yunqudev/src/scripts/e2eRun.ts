@@ -11,6 +11,7 @@
  */
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { spawnSync } from 'node:child_process'
 import { runE2e, type E2eRunParams } from '../utils/e2eRun'
 
 function readInput(): string {
@@ -47,5 +48,7 @@ try {
       error: e instanceof Error ? e.message : String(e),
     }),
   )
+  // 兜底清理浏览器实例
+  try { spawnSync('agent-browser', ['close', '--all'], { encoding: 'utf8', timeout: 5000 }) } catch {}
   process.exit(1)
 }

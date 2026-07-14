@@ -18,6 +18,12 @@ export interface TestCaseData {
   then: string
   data?: string
   bug?: string
+  /** issue 分类（探索式测试产出） */
+  category?: string
+  /** 严重程度（探索式测试产出） */
+  severity?: string
+  /** repro 步骤（编号步骤，映射到截图） */
+  reproSteps?: string[]
 }
 
 /** 证据映射：用例 ID → 截图列表 */

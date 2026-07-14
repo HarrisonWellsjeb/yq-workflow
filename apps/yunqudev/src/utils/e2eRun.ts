@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync } from 'node:fs'
+import { existsSync, mkdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { generateReport, type TestCaseData, type EvidenceMap } from './e2eReport'
 
@@ -13,8 +13,7 @@ export type ActionType =
   | 'snapshot'
   | 'upload'
   | 'close'
-  | 'record_start'
-  | 'record_stop'
+  | 'console'
 
 /** 单个 agent-browser 操作 */
 export interface AgentBrowserAction {
@@ -25,12 +24,26 @@ export interface AgentBrowserAction {
   ms?: number
   path?: string
   filePath?: string
-  videoPath?: string
+  /** 指定 click 的 ARIA role（如 "button"、"link"），不指定则自动探测 */
+  role?: string
   /** 执行完 actions 后检查 snapshot 中是否包含指定文本 */
   assertText?: string
   /** snapshot 中不应包含的文本 */
   assertNotText?: string
 }
+
+/** issue 分类（来自 dogfood taxonomy） */
+export type IssueCategory =
+  | 'functional'
+  | 'visual'
+  | 'ux'
+  | 'content'
+  | 'performance'
+  | 'console'
+  | 'accessibility'
+
+/** issue 严重程度 */
+export type Severity = 'critical' | 'high' | 'medium' | 'low'
 
 /** 单条测试用例（含操作序列） */
 export interface E2eStep {
@@ -49,6 +62,12 @@ export interface E2eStep {
   /** 额外数据（如测试数据描述） */
   data?: string
   tags?: string[]
+  /** issue 分类（探索式测试产出，回归测试可省略） */
+  category?: IssueCategory
+  /** 严重程度（探索式测试产出，回归测试可省略） */
+  severity?: Severity
+  /** repro 步骤（编号步骤，映射到截图） */
+  reproSteps?: string[]
 }
 
 /** E2E 测试执行参数 */
@@ -73,6 +92,8 @@ export interface StepResult {
   status: 'pass' | 'fail'
   error?: string
   screenshots: string[]
+  /** console 错误（如有） */
+  consoleErrors?: string[]
 }
 
 /** 整体执行结果 */
@@ -87,11 +108,17 @@ export interface E2eRunResult {
 }
 
 /**
+ * Session 隔离：用 PID 派生唯一 session 名，避免与其它 agent-browser 会话冲突。
+ */
+const E2E_SESSION = `e2e-${process.pid}`
+
+/**
  * 执行 agent-browser 命令并返回 stdout。
+ * 自动注入 --session 保证同一浏览器实例内状态连续。
  * @returns { stdout, stderr, status }
  */
 function ab(args: string[]): { stdout: string; stderr: string; status: number } {
-  const res = spawnSync('agent-browser', args, { encoding: 'utf8', timeout: 30000 })
+  const res = spawnSync('agent-browser', ['--session', E2E_SESSION, ...args], { encoding: 'utf8', timeout: 30000 })
   if (process.env.E2E_DEBUG) {
     process.stderr.write(`[ab] ${args.join(' ')} → status=${res.status} stdout=${res.stdout?.length ?? 0}chars stderr=${res.stderr?.trim() ?? ''}\n`)
   }
@@ -115,27 +142,11 @@ export function checkAgentBrowser(): string | null {
 }
 
 /**
- * 从 snapshot -i 的输出中，按可见文本匹配元素并返回 ref（@eN 格式）。
- * snapshot -i 输出行格式：`button "登录" [ref=e4]` 或 `textbox "请输入用户名" [ref=e5]`
- */
-function findRefByText(snapshotOutput: string, text: string): string | null {
-  const lines = snapshotOutput.split('\n')
-  for (const line of lines) {
-    if (line.includes(text)) {
-      const m = line.match(/\[ref=e(\d+)\]/)
-      if (m) return `@e${m[1]}`
-    }
-  }
-  return null
-}
-
-/**
  * 从 snapshot 输出中检查是否包含指定文本。
  */
 function snapshotContainsText(pattern: string): boolean {
   const res = ab(['snapshot'])
-  const text = res.stdout
-  return text.includes(pattern)
+  return res.stdout.includes(pattern)
 }
 
 /**
@@ -144,6 +155,7 @@ function snapshotContainsText(pattern: string): boolean {
  */
 function executeStep(step: E2eStep, screenshotsDir: string, isFirstOpen: boolean): StepResult {
   const screenshots: string[] = []
+  const consoleErrors: string[] = []
   let screenshotIdx = 0
   let firstOpenDone = !isFirstOpen
 
@@ -152,34 +164,47 @@ function executeStep(step: E2eStep, screenshotsDir: string, isFirstOpen: boolean
       switch (action.type) {
         case 'open':
           if (!firstOpenDone) {
+            // 首次打开：--headed 启动浏览器
             let openRes = ab(['open', action.url ?? '', '--headed'])
             if (openRes.status !== 0) {
               spawnSync('sleep', ['2'])
               openRes = ab(['open', action.url ?? '', '--headed'])
             }
             firstOpenDone = true
+            ab(['wait', '--load', 'networkidle'])
+            ab(['wait', '2000'])
           } else {
-            ab(['open', action.url ?? ''])
+            // 后续导航：用 navigate 而非 open，保留 SPA 登录态（localStorage / cookies）
+            ab(['navigate', action.url ?? ''])
+            ab(['wait', '--load', 'networkidle'])
+            ab(['wait', '2000'])
           }
-          ab(['wait', '2000'])
           break
 
         case 'click': {
-          const ref = findRefByText(ab(['snapshot']).stdout, action.selector ?? '')
-          if (ref) {
-            ab(['click', ref])
+          const selector = action.selector ?? ''
+          if (action.role) {
+            // 显式指定 role
+            ab(['find', 'role', action.role, 'click', '--name', selector])
           } else {
-            ab(['click', action.selector ?? ''])
+            // 自动探测：优先 button → link → text
+            const btnRes = ab(['find', 'role', 'button', 'click', '--name', selector])
+            if (btnRes.status !== 0) {
+              const linkRes = ab(['find', 'role', 'link', 'click', '--name', selector])
+              if (linkRes.status !== 0) {
+                ab(['find', 'text', selector, 'click'])
+              }
+            }
           }
           break
         }
 
         case 'fill': {
-          const ref = findRefByText(ab(['snapshot']).stdout, action.selector ?? '')
-          if (ref) {
-            ab(['fill', ref, action.value ?? ''])
-          } else {
-            ab(['fill', action.selector ?? '', action.value ?? ''])
+          const selector = action.selector ?? ''
+          // 优先按 placeholder 匹配，回退按 label 匹配
+          const fillRes = ab(['find', 'placeholder', selector, 'fill', action.value ?? ''])
+          if (fillRes.status !== 0) {
+            ab(['find', 'label', selector, 'fill', action.value ?? ''])
           }
           break
         }
@@ -192,8 +217,17 @@ function executeStep(step: E2eStep, screenshotsDir: string, isFirstOpen: boolean
           screenshotIdx++
           const filename = action.path ?? `${step.id}-${screenshotIdx}.png`
           const fullPath = join(screenshotsDir, filename)
-          ab(['screenshot', fullPath])
-          if (existsSync(fullPath)) {
+          // 重试 3 次，校验文件存在且 > 1KB
+          let captured = false
+          for (let attempt = 0; attempt < 3; attempt++) {
+            ab(['screenshot', fullPath])
+            if (existsSync(fullPath) && statSync(fullPath).size > 1024) {
+              captured = true
+              break
+            }
+            spawnSync('sleep', ['1'])
+          }
+          if (captured) {
             screenshots.push(`screenshots/${filename}`)
           }
           break
@@ -212,13 +246,18 @@ function executeStep(step: E2eStep, screenshotsDir: string, isFirstOpen: boolean
           ab(['close'])
           break
 
-        case 'record_start':
-          if (action.videoPath) ab(['record', 'start', action.videoPath])
+        case 'console': {
+          // 检查页面 JS 错误和失败的网络请求
+          const errRes = ab(['errors'])
+          if (errRes.stdout && !errRes.stdout.includes('✗')) {
+            // agent-browser errors 输出 "✗ " 表示无错误，有内容则有错误
+            const lines = errRes.stdout.split('\n').filter((l) => l.trim())
+            if (lines.length > 0) {
+              consoleErrors.push(...lines)
+            }
+          }
           break
-
-        case 'record_stop':
-          ab(['record', 'stop'])
-          break
+        }
       }
     }
 
@@ -241,8 +280,13 @@ function executeStep(step: E2eStep, screenshotsDir: string, isFirstOpen: boolean
       assertions.push(`断言失败：页面中包含不应出现的「${step.assertNotText}」`)
     }
 
+    // console 错误也算失败
+    if (consoleErrors.length > 0) {
+      assertions.push(`Console 错误：${consoleErrors.join('; ')}`)
+    }
+
     if (assertions.length > 0) {
-      return { id: step.id, status: 'fail', error: assertions.join('; '), screenshots }
+      return { id: step.id, status: 'fail', error: assertions.join('; '), screenshots, consoleErrors }
     }
 
     return { id: step.id, status: 'pass', screenshots }
@@ -252,6 +296,7 @@ function executeStep(step: E2eStep, screenshotsDir: string, isFirstOpen: boolean
       status: 'fail',
       error: e instanceof Error ? e.message : String(e),
       screenshots,
+      consoleErrors,
     }
   }
 }
@@ -274,12 +319,12 @@ export function runE2e(params: E2eRunParams): E2eRunResult {
   }
 
   const screenshotsDir = join(params.outputDir, 'screenshots')
+  const videosDir = join(params.outputDir, 'videos')
   mkdirSync(screenshotsDir, { recursive: true })
+  mkdirSync(videosDir, { recursive: true })
 
-  // 关闭可能残留的浏览器实例
-  ab(['close'])
-
-  // 等待浏览器进程完全退出
+  // 清理可能残留的浏览器实例
+  spawnSync('agent-browser', ['close', '--all'], { encoding: 'utf8', timeout: 5000 })
   spawnSync('sleep', ['1'])
 
   // 执行每条用例
@@ -288,37 +333,64 @@ export function runE2e(params: E2eRunParams): E2eRunResult {
   const evidenceMap: EvidenceMap = {}
   let isFirstOpen = true
 
-  for (const step of params.steps) {
-    const result = executeStep(step, screenshotsDir, isFirstOpen)
-    isFirstOpen = false
-    results.push(result)
+  try {
+    for (const step of params.steps) {
+      const result = executeStep(step, screenshotsDir, isFirstOpen)
+      isFirstOpen = false
+      results.push(result)
 
-    testData.push({
-      module: step.module,
-      id: step.id,
-      priority: step.priority,
-      auto: '已覆盖',
-      status: result.status,
-      assignee: 'AI',
-      title: step.title,
-      tags: step.tags ?? [],
-      given: step.given,
-      when: step.when,
-      then: step.then,
-      ...(step.data ? { data: step.data } : {}),
-      ...(result.error ? { bug: result.error } : {}),
-    })
+      testData.push({
+        module: step.module,
+        id: step.id,
+        priority: step.priority,
+        auto: '已覆盖',
+        status: result.status,
+        assignee: 'AI',
+        title: step.title,
+        tags: step.tags ?? [],
+        given: step.given,
+        when: step.when,
+        then: step.then,
+        ...(step.data ? { data: step.data } : {}),
+        ...(result.error ? { bug: result.error } : {}),
+        ...(step.category ? { category: step.category } : {}),
+        ...(step.severity ? { severity: step.severity } : {}),
+        ...(step.reproSteps ? { reproSteps: step.reproSteps } : {}),
+      })
 
-    if (result.screenshots.length > 0) {
-      evidenceMap[step.id] = result.screenshots.map((file, i) => ({
-        file,
-        label: `${step.id} - 步骤 ${i + 1}`,
-      }))
+      // 构建证据映射（截图 + 视频）
+      const evidence: Array<{ file: string; label: string; type?: 'image' | 'video' }> = []
+
+      if (result.screenshots.length > 0) {
+        for (let i = 0; i < result.screenshots.length; i++) {
+          evidence.push({
+            file: result.screenshots[i],
+            label: step.reproSteps && step.reproSteps[i]
+              ? `${step.id} - ${step.reproSteps[i]}`
+              : `${step.id} - ${step.title || `步骤 ${i + 1}`}`,
+          })
+        }
+      }
+
+      // 如果有视频证据（探索阶段产出的）
+      if (step.reproSteps) {
+        const videoPath = `videos/${step.id}-repro.webm`
+        const videoFullPath = join(videosDir, `${step.id}-repro.webm`)
+        if (existsSync(videoFullPath)) {
+          evidence.push({ file: videoPath, label: `${step.id} - 录屏`, type: 'video' })
+        }
+      }
+
+      if (evidence.length > 0) {
+        evidenceMap[step.id] = evidence
+      }
     }
+  } catch (e) {
+    process.stderr.write(`[e2e] 执行中断: ${e instanceof Error ? e.message : String(e)}\n`)
+  } finally {
+    // 无论成功还是异常，都关闭浏览器
+    ab(['close'])
   }
-
-  // 关闭浏览器
-  ab(['close'])
 
   // 生成报告
   const reportPath = generateReport({
