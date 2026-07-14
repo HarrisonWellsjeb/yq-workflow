@@ -1,5 +1,5 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { dirname, join, basename } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
 
@@ -65,8 +65,46 @@ function resolveAssetsDir(): string {
 }
 
 /**
+ * MIME 类型映射（截图 + 录屏）。
+ */
+const MIME_MAP: Record<string, string> = {
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.webp': 'image/webp',
+  '.webm': 'video/webm',
+  '.mp4': 'video/mp4',
+}
+
+/**
+ * 把证据文件内联为 base64 data URI，使报告可以单文件分享。
+ * 截图/视频文件不存在或无法读取时，保留原始相对路径（本地打开仍可用）。
+ */
+function inlineEvidence(evidenceMap: EvidenceMap, outputDir: string): EvidenceMap {
+  const inlined: EvidenceMap = {}
+  for (const [caseId, evidenceList] of Object.entries(evidenceMap)) {
+    inlined[caseId] = evidenceList.map((e) => {
+      const filePath = join(outputDir, e.file)
+      if (!existsSync(filePath)) return e
+      const ext = basename(filePath).toLowerCase().match(/\.[^.]+$/)?.[0] ?? ''
+      const mime = MIME_MAP[ext]
+      if (!mime) return e
+      try {
+        const base64 = readFileSync(filePath).toString('base64')
+        return { ...e, file: `data:${mime};base64,${base64}` }
+      } catch {
+        return e
+      }
+    })
+  }
+  return inlined
+}
+
+/**
  * 生成 Linear 风格 HTML 测试报告。
  * 读取模板文件 → 注入数据 → 写 report-linear.html + test-data.json → 自动打开浏览器。
+ * 截图/视频内联为 base64 data URI，确保单文件分享时图片不丢失。
  * @returns 报告文件绝对路径
  */
 export function generateReport(params: GenerateReportParams): string {
@@ -75,10 +113,13 @@ export function generateReport(params: GenerateReportParams): string {
   const bodyHtml = readFileSync(join(assetsDir, 'template-body.html'), 'utf8')
   const js = readFileSync(join(assetsDir, 'template.js'), 'utf8')
 
+  // 将证据文件内联为 base64，保证分享时图片可用
+  const inlinedEvidence = inlineEvidence(params.evidenceMap, params.outputDir)
+
   // 注入数据到 JS 模板
   const jsWithData = js
     .replace('__TEST_DATA_PLACEHOLDER__', JSON.stringify(params.testData))
-    .replace('__EVIDENCE_MAP_PLACEHOLDER__', JSON.stringify(params.evidenceMap))
+    .replace('__EVIDENCE_MAP_PLACEHOLDER__', JSON.stringify(inlinedEvidence))
 
   // 注入标题到 HTML body
   const bodyWithTitle = bodyHtml

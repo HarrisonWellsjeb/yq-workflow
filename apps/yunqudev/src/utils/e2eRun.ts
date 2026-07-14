@@ -6,6 +6,7 @@ import { generateReport, type TestCaseData, type EvidenceMap } from './e2eReport
 /** agent-browser 操作类型 */
 export type ActionType =
   | 'open'
+  | 'navigate'
   | 'click'
   | 'fill'
   | 'wait'
@@ -14,6 +15,7 @@ export type ActionType =
   | 'upload'
   | 'close'
   | 'console'
+  | 'eval'
 
 /** 单个 agent-browser 操作 */
 export interface AgentBrowserAction {
@@ -26,7 +28,9 @@ export interface AgentBrowserAction {
   filePath?: string
   /** 指定 click 的 ARIA role（如 "button"、"link"），不指定则自动探测 */
   role?: string
-  /** 执行完 actions 后检查 snapshot 中是否包含指定文本 */
+  /** JS 代码（eval 类型用） */
+  js?: string
+  /** 执行完此 action 后检查 snapshot 中是否包含指定文本 */
   assertText?: string
   /** snapshot 中不应包含的文本 */
   assertNotText?: string
@@ -181,6 +185,13 @@ function executeStep(step: E2eStep, screenshotsDir: string, isFirstOpen: boolean
           }
           break
 
+        case 'navigate':
+          // 显式 navigate：保留 SPA 登录态（localStorage / cookies）
+          ab(['navigate', action.url ?? ''])
+          ab(['wait', '--load', 'networkidle'])
+          ab(['wait', '2000'])
+          break
+
         case 'click': {
           const selector = action.selector ?? ''
           if (action.role) {
@@ -258,6 +269,33 @@ function executeStep(step: E2eStep, screenshotsDir: string, isFirstOpen: boolean
           }
           break
         }
+
+        case 'eval': {
+          if (action.js) {
+            ab(['eval', '-b', Buffer.from(action.js).toString('base64')])
+          }
+          break
+        }
+      }
+
+      // action 级断言：每个 action 执行完后立即检查
+      if (action.assertText && !snapshotContainsText(action.assertText)) {
+        return {
+          id: step.id,
+          status: 'fail',
+          error: `断言失败：页面中未找到「${action.assertText}」`,
+          screenshots,
+          consoleErrors,
+        }
+      }
+      if (action.assertNotText && snapshotContainsText(action.assertNotText)) {
+        return {
+          id: step.id,
+          status: 'fail',
+          error: `断言失败：页面中包含不应出现的「${action.assertNotText}」`,
+          screenshots,
+          consoleErrors,
+        }
       }
     }
 
@@ -267,14 +305,6 @@ function executeStep(step: E2eStep, screenshotsDir: string, isFirstOpen: boolean
       if (!snapshotContainsText(step.assertText)) {
         assertions.push(`断言失败：页面中未找到「${step.assertText}」`)
       }
-    }
-    // 也检查 action 级别的断言（最后一个 assertText/assertNotText）
-    const lastAction = step.actions[step.actions.length - 1]
-    if (lastAction?.assertText && !snapshotContainsText(lastAction.assertText)) {
-      assertions.push(`断言失败：页面中未找到「${lastAction.assertText}」`)
-    }
-    if (lastAction?.assertNotText && snapshotContainsText(lastAction.assertNotText)) {
-      assertions.push(`断言失败：页面中包含不应出现的「${lastAction.assertNotText}」`)
     }
     if (step.assertNotText && snapshotContainsText(step.assertNotText)) {
       assertions.push(`断言失败：页面中包含不应出现的「${step.assertNotText}」`)

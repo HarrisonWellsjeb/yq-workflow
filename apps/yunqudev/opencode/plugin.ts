@@ -201,12 +201,27 @@ export const YunqudevPlugin: Plugin = async () => {
       }),
       yunqudev_e2e: tool({
         description:
-          'E2E 测试：接收测试计划 JSON 文件路径，内部用 agent-browser 逐条执行 + 截图 + 断言 + 生成 Linear 风格 HTML 报告并自动打开。',
+          'E2E 测试：接收完整测试计划 JSON，内部用 agent-browser 逐条执行 + 截图 + 断言 + 生成 Linear 风格 HTML 报告并自动打开。',
         args: {
-          planFile: tool.schema.string(),
+          plan: tool.schema.string(),
         },
         async execute(args) {
-          return fmt(await run('e2eRun.js', ['--plan', args.planFile]))
+          return fmt(await run('e2eRun.js', ['--plan', args.plan]))
+        },
+      }),
+      yunqudev_e2e_report: tool({
+        description:
+          'E2E 报告重新生成：读取已有 test-report 目录（test-data.json + 截图），重新生成 HTML 报告。用于调整报告样式或应用新功能时无需重跑测试。',
+        args: {
+          dir: tool.schema.string(),
+          title: tool.schema.string().optional(),
+          subtitle: tool.schema.string().optional(),
+        },
+        async execute(args) {
+          const cmd = ['--dir', args.dir]
+          if (args.title) cmd.push('--title', args.title)
+          if (args.subtitle) cmd.push('--subtitle', args.subtitle)
+          return fmt(await run('e2eReport.js', cmd))
         },
       }),
     },
