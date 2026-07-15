@@ -9,7 +9,6 @@ import { resolveGitlabProjectId } from '../utils/getGitlabProjectId'
 import { resolveWorkflowRoot } from '../utils/projectRoot'
 
 type Args = Record<string, string | boolean>
-type SpawnResult = { status: number | null; stdout: string; stderr: string }
 
 const parseArgs = (argv: string[], booleans: string[] = []): Args => {
   const args: Args = {}
@@ -27,14 +26,13 @@ const parseArgs = (argv: string[], booleans: string[] = []): Args => {
   return args
 }
 
-const git = (a: string[]): SpawnResult =>
-  spawnSync('git', a, { encoding: 'utf8' }) as unknown as SpawnResult
-
 const args = parseArgs(process.argv.slice(2), ['resolve', 'push'])
 
 if (!args['tb-id'] || !args['discussion-id'] || !args['body']) {
   console.error('缺少必填参数：--tb-id <id> --discussion-id <did> --body <text>')
-  console.error('用法: node replyMrThread.js --tb-id <id> --discussion-id <did> --body <text> [--resolve] [--push]')
+  console.error(
+    '用法: node replyMrThread.js --tb-id <id> --discussion-id <did> --body <text> [--resolve] [--push]',
+  )
   process.exit(1)
 }
 
@@ -48,7 +46,11 @@ const mrPath = resolve(workflowRoot, tbId, 'mr.json')
 
 if (!existsSync(mrPath)) {
   console.log(
-    JSON.stringify({ ok: false, code: 1, message: `未找到 MR 信息（${mrPath}），请先调 yunqudev_post 创建 MR` }),
+    JSON.stringify({
+      ok: false,
+      code: 1,
+      message: `未找到 MR 信息（${mrPath}），请先调 yunqudev_post 创建 MR`,
+    }),
   )
   process.exit(0)
 }
@@ -78,7 +80,9 @@ if (shouldPush) {
   console.error(`git push -u origin ${sourceBranch}`)
   const r = spawnSync('git', ['push', '-u', 'origin', sourceBranch], { stdio: 'inherit' })
   if (r.status !== 0) {
-    console.log(JSON.stringify({ ok: false, code: 1, message: `git push 失败（exit ${r.status}）` }))
+    console.log(
+      JSON.stringify({ ok: false, code: 1, message: `git push 失败（exit ${r.status}）` }),
+    )
     process.exit(0)
   }
 }

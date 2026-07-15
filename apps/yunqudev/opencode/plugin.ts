@@ -259,9 +259,12 @@ export const YunqudevPlugin: Plugin = async () => {
         },
         async execute(args) {
           const cmd = [
-            '--tb-id', args.tbId,
-            '--discussion-id', args.discussionId,
-            '--body', args.body,
+            '--tb-id',
+            args.tbId,
+            '--discussion-id',
+            args.discussionId,
+            '--body',
+            args.body,
           ]
           if (args.resolve !== false) cmd.push('--resolve')
           if (args.push) cmd.push('--push')
