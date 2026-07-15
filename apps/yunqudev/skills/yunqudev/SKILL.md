@@ -50,6 +50,7 @@ description: 根据 Teambition 任务推进完整开发流程——拉任务/切
 | `yunqudev_fetch`         | 拉任务详情 → task.md                   | auto |
 | `yunqudev_branch`        | 切换开发分支                           | auto |
 | `yunqudev_commit`        | 组装规范 commit 并提交（需先 git add） | auto |
+| `yunqudev_list_commits`  | 查询分支所有 commit（供生成 MR 总纲）  | 查询 |
 | `yunqudev_post`          | push + 建 MR + 回写 Teambition         | auto |
 | `yunqudev_lint`          | 提交前跑 make lint（无则跳过）         | 检查 |
 | `yunqudev_mark`          | 标记智能步完成                         | 状态 |
@@ -58,7 +59,7 @@ description: 根据 Teambition 任务推进完整开发流程——拉任务/切
 | `yunqudev_login_gitlab`  | 登录 GitLab（OAuth，首次使用）         | 登录 |
 | `yunqudev_login_figma`   | 登录 Figma（OAuth，首次使用）          | 登录 |
 
-auto 步骤的工具**成功后自动标记 done**，无需手动 mark。
+auto 步骤的工具**成功后自动标记 done**，无需手动 mark。智能步骤需调 `yunqudev_mark` 手动标记。
 
 ## 启动
 
@@ -154,9 +155,37 @@ auto 步骤的工具**成功后自动标记 done**，无需手动 mark。
 
 调 `yunqudev_merge_members(tbId)` 取成员列表 → 询问用户选一位 → `yunqudev_mark(tbId, "选择评审人", "done")`，再用 `todowrite` 把第 7 条 todo 同步为 `completed`。
 
-### 8 创建MR留痕（auto）
+### 8 创建MR留痕（智能）
 
-调 `yunqudev_post(tbId, {assigneeId})`。push + 建 MR + 回写 Teambition（评论 MR / 更新缺陷原因 / 改状态为阻塞）。**成功后用 `todowrite` 把第 8 条 todo（创建MR留痕）同步为 `completed`。**
+**开始前** `yunqudev_mark(tbId, "创建MR留痕", "doing")` 并用 `todowrite` 把第 8 条 todo（创建MR留痕）同步为 `in_progress`。
+
+**多 commit MR 总纲生成**：原子提交多次后分支上可能有多个 commit。MR 的 title/description 应综合所有 commit 生成一份总纲，而非只取最后一条。
+
+1. 调 `yunqudev_list_commits(tbId)` 获取当前分支相对于目标分支的所有 commit（JSON 数组，含 subject/body）。
+2. 根据返回的 commit 列表生成 MR 信息：
+   - **单 commit**：直接用该 commit 的 subject 作为 MR title，body 作为 MR description。
+   - **多 commit**：综合所有 commit 生成一份总纲：
+     - **mrTitle**：一句话概括整体改动（不带 emoji/type/ticket 前缀，如「数据源管理模块：新增 GaussDB 支持与 SQL 校验流程」）。
+     - **mrDescription**：按模块/功能分组的 markdown 列表，每组用 `##` 标题 + `-` 无序列表，汇总所有 commit 的改动点。面向 MR 评审者，描述 What 而非 How。
+3. 调 `yunqudev_post(tbId, {assigneeId, mrTitle, mrDescription})`。push + 建 MR（用传入的 title/description）+ 回写 Teambition（评论 MR / 更新缺陷原因 / 改状态为阻塞）。
+
+**mrDescription 模板示例（多 commit 总纲）**：
+
+```
+## 数据源管理
+- 新增 GaussDB 数据源类型，端口默认 8000
+- 添加/编辑/查看复用 PostgresModal，认证信息同 PostgreSQL
+
+## SQL 校验
+- 数据源配置支持 SQL 校验规则
+- 工单提交时触发 SQL 校验流程
+
+## 工作台
+- 三层结构（数据库→Schema→表）
+- 支持 SQL 执行、结果集导出/编辑/对比
+```
+
+**成功后用 `todowrite` 把第 8 条 todo（创建MR留痕）同步为 `completed`。**
 
 ## 关卡（不自动合并）
 
@@ -173,6 +202,7 @@ auto 步骤的工具**成功后自动标记 done**，无需手动 mark。
 - **branch code=2**：缺 sprintId 映射 → **必须询问用户** originBranch(stderr 含推荐候选,不能自己决定),用户确认后带 originBranch 重试。
 - **yunqudev_lint 失败（code≠0）**：make lint 未通过 → 回「编码」步修复 lint 错误，修完重进「准备提交」（lint 会重跑）。
 - **commit/post 失败**：通常是缺前置数据（如未 git add、未选 assigneeId），查 progress.json 定位。
+- **list-commits 失败**：可能是 target branch 不在本地，`git fetch` 后重试。
 - **留痕部分失败**：`yunqudev_post` 内部幂等可重跑补做。
 
 ## 登录（首次使用）

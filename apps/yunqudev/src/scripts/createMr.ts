@@ -4,6 +4,9 @@
 // 把 mr 流程的确定逻辑全部下沉到此 CLI，调用方（mr skill）只需先用 gitlabMergeMembers
 // 让用户选定 assignee-id，再调用本 CLI。title/description 默认取最新一条 commit（subject/body）。
 // 用法: node createMr.js --assignee-id <n> --tb-id <shortId> [--title <t>] [--description <d>] [--no-push] [--dry-run]
+//
+// --list-commits 模式：不创建 MR，仅输出 target..HEAD 之间所有 commit 的 JSON（供 AI 生成 MR 总纲）。
+// 用法: node createMr.js --list-commits --tb-id <shortId>
 import { writeFileSync } from 'node:fs'
 import { dirname, resolve, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -91,6 +94,30 @@ const readLastCommit = (): CommitInfo => {
 }
 
 /**
+ * 取 target..HEAD 之间所有 commit（每条含 subject 与 body），按时间正序（旧→新）。
+ * @param targetBranch 目标分支（如 release/xxx）
+ * @returns commit 列表（旧→新）
+ */
+const readAllCommits = (targetBranch: string): CommitInfo[] => {
+  const range = `${targetBranch}..HEAD`
+  const r = git(['log', '--reverse', '--pretty=format:---COMMIT---%n%s%n%b', range])
+  if (r.status !== 0) {
+    console.error(`git log ${range} 失败：${r.stderr.trim()}`)
+    process.exit(1)
+  }
+  const raw = r.stdout
+  const commits: CommitInfo[] = []
+  const blocks = raw.split('---COMMIT---\n').filter(Boolean)
+  for (const block of blocks) {
+    const lines = block.split('\n')
+    const subject = lines[0]?.trim() ?? ''
+    const body = lines.slice(1).join('\n').trim()
+    commits.push({ subject, body })
+  }
+  return commits
+}
+
+/**
  * 过滤对象中值为 undefined 的键，返回仅含已定义字段的新对象。
  * @param obj 待过滤对象
  * @returns 仅含已定义字段的新对象
@@ -132,7 +159,19 @@ const saveMrMeta = (mr: MrJson, ticket: string): Record<string, unknown> => {
   return meta
 }
 
-const args = parseArgs(process.argv.slice(2), ['no-push', 'dry-run'])
+const args = parseArgs(process.argv.slice(2), ['no-push', 'dry-run', 'list-commits'])
+
+// 0. --list-commits 模式：输出所有 commit JSON，不创建 MR
+if (args['list-commits'] === true) {
+  if (!args['tb-id']) {
+    console.error('缺少必填参数：--tb-id <shortId>')
+    process.exit(1)
+  }
+  const meta = readBranchMeta(args['tb-id'] as string)
+  const commits = readAllCommits(meta.targetBranch)
+  console.log(JSON.stringify({ commits, count: commits.length }))
+  process.exit(0)
+}
 
 // 1. 必填校验
 if (!args['assignee-id']) {

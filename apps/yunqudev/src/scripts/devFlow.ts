@@ -198,18 +198,27 @@ function commitCmd(id: string, flags: Record<string, string | string[] | boolean
   return finalize(id, '提交代码', code)
 }
 
-/** post：push → 创建 MR → teambition 留痕。 */
+/** post：push → 创建 MR → teambition 留痕。支持 --mr-title/--mr-description 覆盖 MR 信息。 */
 function postCmd(id: string, flags: Record<string, string | string[] | boolean>): number {
   if (!flags['assignee-id']) {
-    process.stderr.write('用法: devFlow post <id> --assignee-id <n>\n')
+    process.stderr.write('用法: devFlow post <id> --assignee-id <n> [--mr-title <t>] [--mr-description <d>]\n')
     return EXIT_ERR
   }
   const mrArgs = ['--assignee-id', String(flags['assignee-id']), '--tb-id', id]
+  if (typeof flags['mr-title'] === 'string') mrArgs.push('--title', flags['mr-title'])
+  if (typeof flags['mr-description'] === 'string')
+    mrArgs.push('--description', flags['mr-description'])
   if (flags['dry-run']) mrArgs.push('--dry-run')
   if (runScript('createMr.js', mrArgs) !== EXIT_OK) return finalize(id, '创建MR留痕', EXIT_ERR)
   const tr = runScript('afterMrTrace.js', ['--tb-id', id])
   if (tr !== EXIT_OK) process.stderr.write('[devFlow post] 留痕未全部完成，可重跑 post 补做。\n')
   return finalize(id, '创建MR留痕', EXIT_OK)
+}
+
+/** list-commits：输出 target..HEAD 之间所有 commit 的 JSON（供 AI 生成 MR 总纲）。 */
+function listCommitsCmd(id: string): number {
+  const code = runScript('createMr.js', ['--list-commits', '--tb-id', id])
+  return code
 }
 
 /** 入口：分发子命令。 */
@@ -221,14 +230,15 @@ async function main(): Promise<void> {
   const NO_ID_SUBS = new Set(['login', 'login-gitlab', 'login-figma'])
   if (!sub || (!NO_ID_SUBS.has(sub) && !id)) {
     process.stderr.write(
-      '用法: devFlow <init|next|mark|fetch|branch|commit|post|login|login-gitlab|login-figma> <id> [...]\n' +
+      '用法: devFlow <init|next|mark|fetch|branch|commit|post|list-commits|login|login-gitlab|login-figma> <id> [...]\n' +
         '  init   <id>\n' +
         '  next   <id>\n' +
         '  mark   <id> <step> <pending|doing|done|failed>\n' +
         '  fetch  <id>\n' +
         '  branch <id> [--origin-branch <release-x.y.z>]\n' +
         '  commit <id> --subject <s> [--body <s>] [--footer <s>]...\n' +
-        '  post   <id> --assignee-id <n>\n' +
+        '  post   <id> --assignee-id <n> [--mr-title <t>] [--mr-description <d>]\n' +
+        '  list-commits <id>\n' +
         '  login\n' +
         '  login-gitlab\n' +
         '  login-figma\n',
@@ -257,6 +267,9 @@ async function main(): Promise<void> {
       break
     case 'post':
       code = postCmd(id, flags)
+      break
+    case 'list-commits':
+      code = listCommitsCmd(id)
       break
     case 'login': {
       const loginScript = join(__dirname, 'login.js')

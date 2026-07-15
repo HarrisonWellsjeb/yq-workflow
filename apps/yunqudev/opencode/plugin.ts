@@ -136,15 +136,28 @@ export const YunqudevPlugin: Plugin = async () => {
       }),
       yunqudev_post: tool({
         description:
-          'push + 创建 GitLab MR + teambition 留痕。auto 步骤，成功自动标记「创建MR留痕」done。需先选好评审人 assigneeId。',
+          'push + 创建 GitLab MR + teambition 留痕。auto 步骤，成功自动标记「创建MR留痕」done。需先选好评审人 assigneeId。多 commit 时建议先调 yunqudev_list_commits 获取所有 commit，生成综合性 mrTitle/mrDescription 后传入。',
         args: {
           tbId: tool.schema.string(),
           assigneeId: tool.schema.number(),
+          mrTitle: tool.schema.string().optional(),
+          mrDescription: tool.schema.string().optional(),
         },
         async execute(args) {
-          return fmt(
-            await run('devFlow.js', ['post', args.tbId, '--assignee-id', String(args.assigneeId)]),
-          )
+          const cmd = ['post', args.tbId, '--assignee-id', String(args.assigneeId)]
+          if (args.mrTitle) cmd.push('--mr-title', args.mrTitle)
+          if (args.mrDescription) cmd.push('--mr-description', args.mrDescription)
+          return fmt(await run('devFlow.js', cmd))
+        },
+      }),
+      yunqudev_list_commits: tool({
+        description:
+          '查询当前分支相对于目标分支的所有 commit（JSON 数组，含 subject/body）。用于多 commit 时生成 MR 总纲标题和描述。不创建 MR，仅查询。',
+        args: {
+          tbId: tool.schema.string(),
+        },
+        async execute(args) {
+          return fmt(await run('devFlow.js', ['list-commits', args.tbId]))
         },
       }),
       yunqudev_mark: tool({
