@@ -237,6 +237,37 @@ export const YunqudevPlugin: Plugin = async () => {
           return fmt(await run('e2eReport.js', cmd))
         },
       }),
+      yunqudev_review_threads: tool({
+        description:
+          '获取 MR 评审评论。拉取当前 MR 中所有未 resolved 的 code review threads（结构化 JSON），用于分析评审意见。返回 { ok, mr, threads[], total, unresolved }。',
+        args: {
+          tbId: tool.schema.string(),
+        },
+        async execute(args) {
+          return fmt(await run('getMrThreads.js', ['--tb-id', args.tbId]))
+        },
+      }),
+      yunqudev_reply_thread: tool({
+        description:
+          '回复 MR 评审评论。在指定 discussion thread 下发表评论，可选 resolve 该 thread，可选先 push 代码（修复场景）。resolve 默认 true，push 默认 false。',
+        args: {
+          tbId: tool.schema.string(),
+          discussionId: tool.schema.string(),
+          body: tool.schema.string(),
+          resolve: tool.schema.boolean().optional(),
+          push: tool.schema.boolean().optional(),
+        },
+        async execute(args) {
+          const cmd = [
+            '--tb-id', args.tbId,
+            '--discussion-id', args.discussionId,
+            '--body', args.body,
+          ]
+          if (args.resolve !== false) cmd.push('--resolve')
+          if (args.push) cmd.push('--push')
+          return fmt(await run('replyMrThread.js', cmd))
+        },
+      }),
     },
   }
 }
