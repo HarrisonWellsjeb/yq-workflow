@@ -43,14 +43,14 @@ const baseConfig = (): WebhookConfig => ({
   teambition: { APP_ID: '', APP_SECRET: '', ORG_ID: '' },
 })
 
-const mergeEvent = (lastCommitTitle = 'fix: LTNQ-1 修复bug', sha = 'sha1') => ({
+const mergeEvent = (lastCommitTitle = 'fix: LTNQ-1 修复bug', sha = 'sha1', mrTitle = 'MR 标题不重要') => ({
   object_kind: 'merge_request',
   object_attributes: {
     iid: 1,
     action: 'merge',
     state: 'merged',
     merge_commit_sha: sha,
-    title: 'MR 标题不重要',
+    title: mrTitle,
     url: 'http://gitlab.example.com/project/-/merge_requests/1',
     last_commit: { title: lastCommitTitle },
   },
@@ -121,6 +121,41 @@ test('无 ticket 跳过', async () => {
   const body = res.json()
   assert.equal(body.processed, true)
   assert.equal(body.total, 0)
+  await s.close()
+})
+
+test('MR title 含 ticket 但 last commit 不含时仍触发流转', async () => {
+  const s = await app()
+  const res = await s.inject({
+    method: 'POST',
+    url: '/webhook',
+    headers: { 'x-gitlab-token': 'sec' },
+    body: mergeEvent('普通提交无编号', 'sha1', 'feat: LTNQ-99 新功能'),
+  })
+  const body = res.json()
+  assert.equal(body.processed, true)
+  assert.equal(body.total, 1)
+  assert.equal(body.success, 1)
+  await s.close()
+})
+
+test('MR title 与 last commit 的不同 ticket 合并去重', async () => {
+  const tb = mockTb()
+  let updated = 0
+  tb.updateTaskTfs = async () => {
+    updated++
+    return { ok: true }
+  }
+  const s = await app({ teambition: tb })
+  const res = await s.inject({
+    method: 'POST',
+    url: '/webhook',
+    headers: { 'x-gitlab-token': 'sec' },
+    body: mergeEvent('fix: LTNQ-1 修复', 'sha1', 'feat: LTNQ-1 和 LTNQ-2 总纲'),
+  })
+  const body = res.json()
+  assert.equal(body.total, 2)
+  assert.equal(updated, 2)
   await s.close()
 })
 

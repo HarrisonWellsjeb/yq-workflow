@@ -65,9 +65,10 @@ export const buildServer = (config: WebhookConfig, deps: ServerDeps = {}): Fasti
       return { skipped: 'already processed' }
     }
 
-    // 从 last_commit.title 解析 ticket（不信任 MR title）
+    // 从 last_commit.title 和 MR title 合并解析 ticket（并集去重，保序）
     const lastCommitTitle = a?.last_commit?.title || ''
-    const tbIds = parseTbIds(lastCommitTitle)
+    const mrTitle = a?.title || ''
+    const tbIds = parseTbIds(`${lastCommitTitle} ${mrTitle}`)
 
     // 构造 MR 链接：评论用 markdown 格式，流转说明用纯文本
     const mrUrl = a?.url || `${payload.project?.web_url || ''}/-/merge_requests/${a?.iid ?? ''}`
