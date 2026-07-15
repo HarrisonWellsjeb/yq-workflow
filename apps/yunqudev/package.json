@@ -1,6 +1,6 @@
 {
   "name": "@yq-workflow/yunqudev",
-  "version": "3.14.0",
+  "version": "3.15.0",
   "private": true,
   "type": "module",
   "description": "yunqu 研发 agent 插件（opencode）：集成 Teambition 任务管理与 GitLab MR 流程",
