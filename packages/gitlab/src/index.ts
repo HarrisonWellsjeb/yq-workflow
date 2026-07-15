@@ -19,3 +19,7 @@ export type {
   MergeMembersFetcher,
 } from './mergeMembersCache'
 export type { MergeMember, MergeRequestInfo } from './types'
+export { getMergeRequestDiscussions } from './getMergeRequestDiscussions'
+export type { Discussion, DiscussionNote } from './discussionTypes'
+export { createMergeRequestNote } from './createMergeRequestNote'
+export { resolveDiscussion } from './resolveDiscussion'
