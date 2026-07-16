@@ -56,13 +56,68 @@ function renderStats() {
 }
 
 function renderSidebar() {
-  const modules = getModules();
-  document.getElementById('sidebarModules').innerHTML = modules.map(mod => `
-    <div class="sidebar-item" onclick="filterByModule('${mod}')">
-      <span>${mod}</span>
-      <span class="sidebar-count">${getModuleCount(mod)}</span>
-    </div>
-  `).join('');
+  const root = buildSidebarTree(testData);
+  document.getElementById('sidebarModules').innerHTML = renderSidebarTree(root, 0);
+}
+
+/** 构建侧边栏树（使用 groupIds 保证唯一性）。 */
+function buildSidebarTree(data) {
+  const root = new Map();
+  for (const t of data) {
+    const path = (t.groupPath && t.groupPath.length > 0) ? t.groupPath
+      : (t.tags && t.tags.length > 0) ? t.tags
+      : [t.module || '未分组'];
+    const ids = (t.groupIds && t.groupIds.length > 0) ? t.groupIds : path.map((_, i) => 'noid-' + i);
+    let node = root;
+    for (let i = 0; i < path.length; i++) {
+      const gid = ids[i] || path[i];
+      if (!node.has(gid)) node.set(gid, { name: path[i], id: gid, count: 0, children: new Map() });
+      node.get(gid).count++;
+      node = node.get(gid).children;
+    }
+  }
+  return root;
+}
+
+/** 递归渲染侧边栏树（可展开/收起）。 */
+function renderSidebarTree(tree, depth) {
+  let html = '';
+  for (const node of tree.values()) {
+    const hasChildren = node.children.size > 0;
+    const uid = 'sb-' + node.id;
+
+    if (hasChildren) {
+      html += `
+        <div class="sidebar-tree-node">
+          <div class="sidebar-item sidebar-tree-toggle" onclick="toggleSidebarNode('${uid}')">
+            <span class="sidebar-tree-chevron" id="${uid}-chevron">▶</span>
+            <span title="${escapeHtml(node.name)}">${escapeHtml(node.name)}</span>
+            <span class="sidebar-count">${node.count}</span>
+          </div>
+          <div class="sidebar-tree-children" id="${uid}" style="display:none">
+            ${renderSidebarTree(node.children, depth + 1)}
+          </div>
+        </div>`;
+    } else {
+      html += `
+        <div class="sidebar-item" onclick="filterByGroupId('${node.id}')">
+          <span class="sidebar-tree-leaf"></span>
+          <span title="${escapeHtml(node.name)}">${escapeHtml(node.name)}</span>
+          <span class="sidebar-count">${node.count}</span>
+        </div>`;
+    }
+  }
+  return html;
+}
+
+/** 展开/收起侧边栏节点。 */
+function toggleSidebarNode(id) {
+  const el = document.getElementById(id);
+  const chevron = document.getElementById(id + '-chevron');
+  if (!el) return;
+  const isHidden = el.style.display === 'none';
+  el.style.display = isHidden ? '' : 'none';
+  if (chevron) chevron.textContent = isHidden ? '▼' : '▶';
 }
 
 function renderModuleFilters() {
@@ -85,12 +140,25 @@ function togglePill(el) {
 }
 
 function filterByModule(mod) {
+  // mod 可以是名称或 id，同时匹配 tags / groupPath / groupIds
   state.filters.module = [mod];
   state.filters.priority = [];
   state.filters.auto = [];
   state.filters.status = [];
   document.querySelectorAll('.pill').forEach(p => {
     p.classList.toggle('active', p.dataset.filterType === 'module' && p.dataset.filterValue === mod);
+  });
+  applyFilters();
+  scrollToMain();
+}
+
+function filterByGroupId(gid) {
+  state.filters.module = [gid];
+  state.filters.priority = [];
+  state.filters.auto = [];
+  state.filters.status = [];
+  document.querySelectorAll('.pill').forEach(p => {
+    p.classList.toggle('active', p.dataset.filterType === 'module' && p.dataset.filterValue === gid);
   });
   applyFilters();
   scrollToMain();
@@ -114,7 +182,12 @@ function scrollToMain() {
 
 function getFilteredData() {
   return testData.filter(t => {
-    if (state.filters.module.length > 0 && !state.filters.module.includes(t.module)) return false;
+    if (state.filters.module.length > 0) {
+      const tags = (t.tags || []).concat([t.module || '']);
+      const gids = t.groupIds || [];
+      const hit = state.filters.module.some(m => tags.includes(m) || gids.includes(m));
+      if (!hit) return false;
+    }
     if (state.filters.priority.length > 0 && !state.filters.priority.includes(t.priority)) return false;
     if (state.filters.auto.length > 0 && !state.filters.auto.includes(t.auto)) return false;
     if (state.filters.status.length > 0 && !state.filters.status.includes(t.status)) return false;
@@ -294,28 +367,146 @@ function applyFilters() {
   }
   empty.style.display = 'none';
 
-  const modules = [...new Set(filtered.map(t => t.module))];
-  container.innerHTML = modules.map(mod => {
-    const modCases = filtered.filter(t => t.module === mod);
-    const passN = modCases.filter(t => t.status === 'pass').length;
-    return `
-      <div class="module-section" id="mod-${mod}">
+  // 构建路径（优先用 groupPath + groupIds）
+  const casesWithPath = filtered.map(t => {
+    const path = (t.groupPath && t.groupPath.length > 0) ? t.groupPath
+      : (t.tags && t.tags.length > 0) ? t.tags
+      : [t.module || '未分组'];
+    const ids = (t.groupIds && t.groupIds.length > 0) ? t.groupIds : path.map((_, i) => 'noid-' + i);
+    return { ...t, _path: path, _ids: ids };
+  });
+
+  // 构建树
+  const tree = buildGroupTree(casesWithPath);
+  container.innerHTML = renderGroupTree(tree, 0);
+}
+
+/** 树节点（用 id 保证唯一性）。 */
+function buildGroupTree(cases) {
+  const root = { name: '', id: 'root', children: new Map(), cases: [] };
+  for (const tc of cases) {
+    const path = tc._path;
+    const ids = tc._ids;
+    let node = root;
+    for (let i = 0; i < path.length; i++) {
+      const gid = ids[i] || path[i];
+      if (!node.children.has(gid)) {
+        node.children.set(gid, { name: path[i], id: gid, children: new Map(), cases: [] });
+      }
+      node = node.children.get(gid);
+    }
+    node.cases.push(tc);
+  }
+  return root;
+}
+
+/** 递归渲染分组树。 */
+function renderGroupTree(node, depth) {
+  let html = '';
+  for (const child of node.children.values()) {
+    html += renderGroupNode(child, depth);
+  }
+  // 顶级无分组的用例
+  if (depth === 0 && node.cases.length > 0) {
+    html += renderCasesFlat(node.cases);
+  }
+  return html;
+}
+
+/** 渲染单个分组节点（含子节点递归）。 */
+function renderGroupNode(node, depth) {
+  const allCases = collectAllCases(node);
+  const passN = allCases.filter(t => t.status === 'pass').length;
+  const totalN = allCases.length;
+
+  // 有直接用例，或者到达叶子节点
+  const hasDirectCases = node.cases.length > 0;
+  const hasChildren = node.children.size > 0;
+
+  let header;
+  if (depth === 0) {
+    // 顶级分组：大标题
+    header = `
+      <div class="module-section" id="mod-${node.id}">
         <div class="module-header" onclick="this.parentElement.classList.toggle('collapsed')">
           <span class="module-chevron">
             <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
               <path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
           </span>
-          <span class="module-title">${mod}</span>
-          <span class="module-count">${modCases.length} 条用例</span>
-          <span class="module-badge">${passN}/${modCases.length} 通过</span>
+          <span class="module-title">${escapeHtml(node.name)}</span>
+          <span class="module-count">${totalN} 条用例</span>
+          <span class="module-badge">${passN}/${totalN} 通过</span>
         </div>
-        <div class="module-content">
-          ${modCases.map(renderCard).join('')}
+      `;
+  } else {
+    // 子分组：小标题
+    header = `
+      <div class="subgroup-section" id="mod-${node.id}">
+        <div class="subgroup-header" onclick="this.parentElement.classList.toggle('collapsed')">
+          <span class="subgroup-chevron">
+            <svg width="10" height="10" viewBox="0 0 12 12" fill="none">
+              <path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <span class="subgroup-title">${escapeHtml(node.name)}</span>
+          <span class="subgroup-count">${totalN}</span>
+          <span class="subgroup-badge">${passN}/${totalN}</span>
         </div>
+      `;
+  }
+
+  let body = `<div class="${depth === 0 ? 'module-content' : 'subgroup-content'}">`;
+
+  // 直接用例
+  if (hasDirectCases) {
+    body += node.cases.map(renderCard).join('');
+  }
+
+  // 递归子分组
+  if (hasChildren) {
+    for (const child of node.children.values()) {
+      body += renderGroupNode(child, depth + 1);
+    }
+  }
+
+  body += '</div>';
+  return header + body + '</div>';
+}
+
+/** 渲染无分组的用例（平铺）。 */
+function renderCasesFlat(cases) {
+  const passN = cases.filter(t => t.status === 'pass').length;
+  return `
+    <div class="module-section">
+      <div class="module-header" onclick="this.parentElement.classList.toggle('collapsed')">
+        <span class="module-chevron">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+            <path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span class="module-title">未分组</span>
+        <span class="module-count">${cases.length} 条用例</span>
+        <span class="module-badge">${passN}/${cases.length} 通过</span>
       </div>
-    `;
-  }).join('');
+      <div class="module-content">
+        ${cases.map(renderCard).join('')}
+      </div>
+    </div>
+  `;
+}
+
+/** 收集节点下所有用例（含子节点）。 */
+function collectAllCases(node) {
+  const all = [...node.cases];
+  for (const child of node.children.values()) {
+    all.push(...collectAllCases(child));
+  }
+  return all;
+}
+
+function escapeForId(str) {
+  return String(str).replace(/[^a-zA-Z0-9\u4e00-\u9fa5]/g, '_');
 }
 
 function openLightbox(src) {

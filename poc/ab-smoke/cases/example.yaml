@@ -1,0 +1,58 @@
+# 冒烟测试用例 YAML 格式
+#
+# 核心：用语义定位（role / text / label / placeholder），不写 CSS selector。
+# QA 照着测试用例描述就能写，和 Teambition 的 Given/When/Then 几乎一对一映射。
+#
+# 运行：node run.mjs cases/login.yaml
+#        node run.mjs cases/          （跑目录下全部）
+#        node run.mjs --headed cases/login.yaml
+
+baseUrl: __ASK__
+
+suite: 冒烟测试
+description: 每次执行前问你要测哪个地址
+
+cases:
+  # ---------- P0: 登录 ----------
+  - name: 用户登录
+    priority: P0
+    module: 认证
+    given: 已打开发布平台登录页
+    when:
+      - 在用户名输入框输入 admin
+      - 在密码输入框输入 123456
+      - 点击登录按钮
+    then: 页面跳转到首页，显示用户名
+    steps:
+      - open: /login
+      - fill:
+          placeholder: 用户名
+          value: admin
+      - fill:
+          placeholder: 密码
+          value: "123456"
+      - click:
+          text: 登录
+      - wait:
+          text: 首页
+      - assert:
+          text: admin
+      - assertNot:
+          text: 登录失败
+      - checkErrors: true
+
+  # ---------- P0: 页面加载 ----------
+  - name: 核心页面无白屏
+    priority: P0
+    module: 基础
+    given: 已登录
+    when: 访问核心页面
+    then: 页面正常渲染
+    steps:
+      - navigate: /dashboard
+      - wait:
+          text: 仪表盘
+      - assert:
+          text: 仪表盘
+      - checkErrors: true
+      - screenshot: true

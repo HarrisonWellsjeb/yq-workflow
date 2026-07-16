@@ -1,0 +1,557 @@
+baseUrl: __ASK__
+suite: 冒烟测试 - 工作台
+description: 从 Teambition 自动生成 36 条
+cases:
+  - name: 验证新建模板适用范围默认值及交互
+    priority: P0
+    module: 工作台保存模板
+    given: ''
+    when:
+      - 工作台打开新建保存模板弹窗
+      - 切换选择“通用”
+      - 切换选择“仅当前数据源”
+    then: |-
+      适用范围字段的初始选中项默认为“同类型数据源”
+      ; 切换成功; 切换成功
+    steps:
+      - click:
+          text: 新建保存模板弹窗
+      - click:
+          text: 选择“通用”
+      - click:
+          text: 选择“仅当前数据源”
+      - checkErrors: true
+      - screenshot: true
+  - name: 验证编辑模板适用范围数据回显
+    priority: P0
+    module: 工作台保存模板
+    given: ''
+    when:
+      - 打开已保存为“同类型数据源”模板的编辑弹窗
+      - 打开已保存为“仅当前数据源”模板的编辑弹窗
+    then: |-
+      适用范围选中状态为“同类型数据源”
+      “指定数据源类型”下拉框准确回显已设定的数据源类型; 适用范围选中状态为“仅当前数据源”
+      “指定数据源”下拉框准确回显已设定的数据源
+    steps:
+      - click:
+          text: 已保存为“同类型数据源”模板的编辑弹窗
+      - click:
+          text: 已保存为“仅当前数据源”模板的编辑弹窗
+      - checkErrors: true
+      - screenshot: true
+  - name: 验证导入模板列表Icon与Tag标识展示
+    priority: P0
+    module: 工作台导入模板
+    given: ''
+    when:
+      - 在工作台和SQL模板库打开“导入SQL模板”弹窗
+    then: |-
+      模板名称前显示适用范围Icon（通用显示通用Icon，其他显示数据源类型Icon）
+      模板名称后显示可见范围Tag（个人、部门、公共）
+    steps:
+      - click:
+          text: “导入SQL模板”弹窗
+      - checkErrors: true
+      - screenshot: true
+  - name: 验证导入模板列表排序规则
+    priority: P0
+    module: 工作台导入模板
+    given: 当前用户有“查看全部”权限且存在他人创建的各类模板
+    when:
+      - 在工作台查看导入模板列表整体排序
+      - 查看“仅自己可见”、相同适用范围的多个模板排序
+    then: 模板严格按照“仅自己可见 > 当前系统模版（适用范围：仅当前数据源） > 公共模版 （适用范围：通用）> 同数据库类型（适用范围：同类型数据源）”排序; 严格按照模板的“更新时间”进行倒序排列
+    steps:
+      - click:
+          text: 导入模板列表整体排序
+      - click:
+          text: “仅自己可见”、相同适用范围的多个模板排序
+      - checkErrors: true
+      - screenshot: true
+  - name: 验证SQL预览气泡弹窗功能
+    priority: P0
+    module: 工作台导入模板
+    given: ''
+    when:
+      - 鼠标悬停在某一模板的SQL预览区域
+    then: |-
+      弹出气泡弹窗，内嵌只读型SQL编辑器
+      SQL文本支持语法高亮显示
+    steps:
+      - screenshot: true
+      - checkErrors: true
+  - name: 工作台模式-普通模式
+    priority: P0
+    module: 系统设置-基础配置-工作台设置
+    given: ''
+    when:
+      - 设置工作台模式为普通模式
+      - 其他项目的用户查看工作台
+    then: 默认为普通模式，右下角有全局通知，进入SQL开发界面可访问有权限的所有数据源; 进入SQL开发界面可访问有权限的所有数据源
+    steps:
+      - screenshot: true
+      - click:
+          text: 工作台
+      - checkErrors: true
+  - name: 工作台模式-生产模式
+    priority: P0
+    module: 系统设置-基础配置-工作台设置
+    given: ''
+    when:
+      - 设置工作台模式为生产模式
+      - 其他项目的用户查看工作台
+    then: 设置成功，右下角有全局通知，进入SQL开发界面会出现弹框选择要访问的数据源; 进入SQL开发界面会出现弹框选择要访问的数据源
+    steps:
+      - screenshot: true
+      - click:
+          text: 工作台
+      - checkErrors: true
+  - name: 执行设置-设置默认事务模式-不开启
+    priority: P0
+    module: 系统设置-基础配置-工作台设置
+    given: ''
+    when:
+      - 设置事物模式为不开启
+      - 其他项目的用户查看工作台
+    then: 右下角有全局通知，新增一条事件日志。在SQL开发界面，自动提交开关放开，SQL开发右上角的工作台设置中，自动提交开关放开。; 自动提交开关放开
+    steps:
+      - screenshot: true
+      - click:
+          text: 工作台
+      - checkErrors: true
+  - name: 执行设置-设置默认事物模式-自动提交
+    priority: P0
+    module: 系统设置-基础配置-工作台设置
+    given: ''
+    when:
+      - 设置事物模式为自动提交
+      - 其他项目的用户查看工作台
+    then: 右下角有全局通知，新增一条事件日志。在SQL开发界面，自动提交开关打开不可关闭，SQL开发右上角的工作台设置中，自动提交开关打开不可关闭。; 自动提交开关打开企鹅不可关闭
+    steps:
+      - screenshot: true
+      - click:
+          text: 工作台
+      - checkErrors: true
+  - name: 执行设置-设置默认事物模式-手动提交
+    priority: P0
+    module: 系统设置-基础配置-工作台设置
+    given: ''
+    when:
+      - 设置事物模式为手动提交
+      - 其他项目的用户查看工作台
+    then: 右下角有全局通知，新增一条事件日志。在SQL开发界面，自动提交开关关闭不可打开，SQL开发右上角的工作台设置中，自动提交开关关闭不可打开。; 自动提交开关关闭且不可打开
+    steps:
+      - screenshot: true
+      - click:
+          text: 工作台
+      - checkErrors: true
+  - name: 查询结果集-值加载的最大字节数
+    priority: P0
+    module: 系统设置-基础配置-工作台设置
+    given: ''
+    when:
+      - 默认值
+      - 设置最大字节数为1，保存
+      - 其他项目的用户在工作台查询
+    then: 204800; 在工作台查询字符类型的数据只返回一个字符; 字符类型的数据只返回一个字符
+    steps:
+      - screenshot: true
+      - screenshot: true
+      - screenshot: true
+      - checkErrors: true
+  - name: 查询结果集-下载行数限制
+    priority: P0
+    module: 系统设置-基础配置-工作台设置
+    given: ''
+    when:
+      - 默认值
+      - 设置行数限制为100，保存
+      - 其他项目的用户再工作台下载200行数据
+      - 设置行数限制为10000000
+    then: >-
+      10000000; 右下角有全局通知，新增一条事件日志。在工作台下载500行数据，下载成功后打开文件查看只有100行数据; 下载成功后打开文件查看只有100行数据;
+      在工作台下载>10000000行数据，下载成功后打开文件查看只有10000000行
+    steps:
+      - screenshot: true
+      - screenshot: true
+      - screenshot: true
+      - screenshot: true
+      - checkErrors: true
+  - name: 查询结果集-在结果集中显示列信息
+    priority: P0
+    module: 系统设置-基础配置-工作台设置
+    given: ''
+    when:
+      - 默认值
+      - 打开开关
+      - 其他项目的用户在工作台查询
+    then: 默认关闭; 右下角有全局通知，新增一条事件日志。在工作台查询有列注释的表，结果集显示列注释; 结果集显示列注释
+    steps:
+      - screenshot: true
+      - click:
+          text: 开关
+      - screenshot: true
+      - checkErrors: true
+  - name: 查询结果集-游标类型返回行数限制
+    priority: P0
+    module: 系统设置-基础配置-工作台设置
+    given: "Oracle的c##zm下\n\n<br>\n\n执行\_select get\\_employees\\_by\\_department(20) from dual;"
+    when:
+      - 默认值
+      - 设置返回2行，保存
+      - 其他项目的用户在工作台查询
+    then: 默认500行; 右下角有全局通知，新增一条事件日志。在工作台查询游标结果，只返回两行; 游标结果只返回两行
+    steps:
+      - screenshot: true
+      - screenshot: true
+      - screenshot: true
+      - checkErrors: true
+  - name: 安全设置-开启页面水印
+    priority: P0
+    module: 系统设置-基础配置-工作台设置
+    given: ''
+    when:
+      - 默认
+      - 打开开关
+      - 其他项目的用户查看
+    then: 默认关闭; 右下角有全局通知，新增一条事件日志。页面上显示水印; 页面有水印
+    steps:
+      - screenshot: true
+      - click:
+          text: 开关
+      - click:
+          text: 其他项目的用户查看
+      - checkErrors: true
+  - name: 安全设置-命令行窗口验证方式
+    priority: P0
+    module: 系统设置-基础配置-工作台设置
+    given: ''
+    when:
+      - 默认值
+      - 设置错误次数为1，保存
+      - 在工作台打开命令行窗口，输入错误的密码
+      - 再次输入错误密码
+      - 再次打开命令行窗口，输入正确的密码
+      - 设置严重方式为动态口令，尝试次数为1。在工作台打开命令行窗口，经过双因子认证，输入错误密码
+      - 再次输入错误密码
+      - 其他项目的用户打开命令行
+    then: >-
+      默认选择账号密码，错误次数为3; 右下角有全局通知，新增一条事件日志。; 提示：密码错误，请重新输入，您还有0次尝试的机会; 提示：您输入错误密码超过1次，账号被停用。如要重新启用账号，请联系管理员; 打开命令行窗口成功;
+      提示：密码错误，请重新输入，您还有0次尝试的机会; 提示：您输入错误密码超过1次，账号被停用。如要重新启用账号，请联系管理员; 进入双因子验证流程
+    steps:
+      - screenshot: true
+      - screenshot: true
+      - fill:
+          placeholder: 工作台打开命令行窗口，
+          value: 错误的密码
+      - fill:
+          placeholder: 再次
+          value: 错误密码
+      - fill:
+          placeholder: 再次打开命令行窗口，
+          value: 正确的密码
+      - fill:
+          placeholder: 工作台打开命令行窗口，经过双因子认证，
+          value: 错误密码
+      - fill:
+          placeholder: 再次
+          value: 错误密码
+      - click:
+          text: 命令行
+      - checkErrors: true
+  - name: 工作台 - 结果集复制，两个列之间用tab分割
+    priority: P0
+    module: 工作台 - 结果集复制，两个列之间用tab分割
+    given: 已存在结果集
+    when:
+      - 选中需要复制的多个单元格内容-右键带字段名复制
+      - 选中需要复制的多个单元格内容-右键无字段名复制
+      - 选中需要复制的整行内容-右键带字段名复制
+      - 选中需要复制的整列内容-键盘操作Ctrl + C
+    then: >-
+      复制粘贴到excel里，复制的内容按列写入到EXCEL表格中。 表头也按列复制; 复制粘贴到excel里，复制的内容按列写入到EXCEL表格中。; 复制粘贴到excel里，复制的内容按列写入到EXCEL表格中。 表头也按列复制;
+      复制粘贴到excel里，复制的内容按行写入到EXCEL表格中。
+    steps:
+      - screenshot: true
+      - screenshot: true
+      - screenshot: true
+      - screenshot: true
+      - checkErrors: true
+  - name: 在结果集中显示列注释 改成：在结果集中显示列信息
+    priority: P0
+    module: 【工作台设置 】
+    given: 在工作台设置界面
+    when:
+      - 查看选项文案
+    then: 在结果集中显示列注释 改成：在结果集中显示列信息
+    steps:
+      - click:
+          text: 选项文案
+      - checkErrors: true
+      - screenshot: true
+  - name: 数据源级别右键列表
+    priority: P0
+    module: 工作台
+    given: 在工作台页面
+    when:
+      - 数据源级别右键
+    then: |-
+      切换数据库用户；
+      打开SQL窗口;
+      全局搜索
+      复制；
+      移动至…
+      刷新
+    steps:
+      - screenshot: true
+      - checkErrors: true
+  - name: Schema级别右键列表
+    priority: P0
+    module: 工作台
+    given: 在工作台页面
+    when:
+      - Schema级别右键
+    then: |-
+      复制
+      全局搜索
+    steps:
+      - screenshot: true
+      - checkErrors: true
+  - name: 表对象右键列表
+    priority: P0
+    module: 工作台
+    given: 在工作台页面
+    when:
+      - 表对象右键
+    then: 复制
+    steps:
+      - screenshot: true
+      - checkErrors: true
+  - name: 表级别右键列表
+    priority: P0
+    module: 工作台
+    given: 在工作台页面
+    when:
+      - 表级别右键
+    then: |-
+      复制
+      全局搜索
+      刷新
+    steps:
+      - screenshot: true
+      - checkErrors: true
+  - name: 列分组右键列表
+    priority: P0
+    module: 工作台
+    given: 在工作台页面
+    when:
+      - 列分组右键
+    then: |-
+      复制
+      刷新
+    steps:
+      - screenshot: true
+      - checkErrors: true
+  - name: 视图分组右键列表
+    priority: P0
+    module: 工作台
+    given: 在工作台页面
+    when:
+      - 视图分组右键
+    then: |-
+      复制
+      全局搜索
+      刷新
+    steps:
+      - screenshot: true
+      - checkErrors: true
+  - name: 物化视图分组右键列表
+    priority: P0
+    module: 工作台
+    given: 在工作台页面
+    when:
+      - 物化视图分组右键
+    then: |-
+      复制
+      刷新
+    steps:
+      - screenshot: true
+      - checkErrors: true
+  - name: SQL编辑器不支持功能
+    priority: P0
+    module: 工作台
+    given: 在工作台页面
+    when:
+      - 查看执行计划按钮
+      - 查看自动提交按钮
+      - 查看提交按钮
+      - 查看回滚按钮
+      - 查看SQL审核按钮
+    then: 执行计划按钮置灰; 默认自动提交，按钮隐藏; 按钮隐藏; 按钮隐藏; 没有SQL审核按钮
+    steps:
+      - click:
+          text: 执行计划按钮
+      - click:
+          text: 自动提交按钮
+      - click:
+          text: 提交按钮
+      - click:
+          text: 回滚按钮
+      - click:
+          text: SQL审核按钮
+      - checkErrors: true
+      - screenshot: true
+  - name: 结果集支持功能
+    priority: P0
+    module: 工作台
+    given: |-
+      在工作台页面
+      存在结果集
+    when:
+      - 验证结果集基础功能
+    then: |-
+      在结果集中,支持如下功能：
+      执行输出
+      执行历史
+      结果集查看&筛选
+      结果集下载
+      结果集编辑
+      结果集对比
+      结果集复制
+    steps:
+      - screenshot: true
+      - checkErrors: true
+  - name: 数据源级别右键列表
+    priority: P0
+    module: 工作台
+    given: 在工作台页面
+    when:
+      - 数据源级别右键
+    then: |-
+      切换数据库用户；
+      打开SQL窗口;
+      全局搜索
+      复制；
+      移动至…
+      刷新
+    steps:
+      - screenshot: true
+      - checkErrors: true
+  - name: Schema级别右键列表
+    priority: P0
+    module: 工作台
+    given: 在工作台页面
+    when:
+      - Schema级别右键
+    then: |-
+      复制
+      全局搜索
+    steps:
+      - screenshot: true
+      - checkErrors: true
+  - name: 表级别右键列表
+    priority: P0
+    module: 工作台
+    given: 在工作台页面
+    when:
+      - 表级别右键
+    then: |-
+      复制
+      全局搜索
+      刷新
+    steps:
+      - screenshot: true
+      - checkErrors: true
+  - name: 表对象右键列表
+    priority: P0
+    module: 工作台
+    given: 在工作台页面
+    when:
+      - 表对象右键
+    then: 复制
+    steps:
+      - screenshot: true
+      - checkErrors: true
+  - name: 列分组右键列表
+    priority: P0
+    module: 工作台
+    given: 在工作台页面
+    when:
+      - 列分组右键
+    then: |-
+      复制
+      刷新
+    steps:
+      - screenshot: true
+      - checkErrors: true
+  - name: 视图分组右键列表
+    priority: P0
+    module: 工作台
+    given: 在工作台页面
+    when:
+      - 视图分组右键
+    then: |-
+      复制
+      全局搜索
+      刷新
+    steps:
+      - screenshot: true
+      - checkErrors: true
+  - name: 物化视图分组右键列表
+    priority: P0
+    module: 工作台
+    given: 在工作台页面
+    when:
+      - 物化视图分组右键
+    then: |-
+      复制
+      刷新
+    steps:
+      - screenshot: true
+      - checkErrors: true
+  - name: 结果集支持功能
+    priority: P0
+    module: 工作台
+    given: |-
+      在工作台页面
+      存在结果集
+    when:
+      - 验证结果集基础功能
+    then: |-
+      在结果集中,支持如下功能：
+      执行输出
+      执行历史
+      结果集查看&筛选
+      结果集下载
+      结果集编辑
+      结果集对比
+      结果集复制
+    steps:
+      - screenshot: true
+      - checkErrors: true
+  - name: SQL编辑器不支持功能
+    priority: P0
+    module: 工作台
+    given: 在工作台页面
+    when:
+      - 查看执行计划按钮
+      - 查看自动提交按钮
+      - 查看提交按钮
+      - 查看回滚按钮
+      - 查看SQL审核按钮
+      - ''
+    then: 没有执行计划按钮; 默认自动提交，按钮隐藏; 按钮隐藏; 按钮隐藏; 没有SQL审核按钮
+    steps:
+      - click:
+          text: 执行计划按钮
+      - click:
+          text: 自动提交按钮
+      - click:
+          text: 提交按钮
+      - click:
+          text: 回滚按钮
+      - click:
+          text: SQL审核按钮
+      - screenshot: true
+      - checkErrors: true

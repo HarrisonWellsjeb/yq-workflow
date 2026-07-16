@@ -72,6 +72,10 @@ export interface E2eStep {
   severity?: Severity
   /** repro 步骤（编号步骤，映射到截图） */
   reproSteps?: string[]
+  /** 分组树路径 */
+  groupPath?: string[]
+  /** 分组树路径 ID */
+  groupIds?: string[]
 }
 
 /** E2E 测试执行参数 */
@@ -386,6 +390,8 @@ export function runE2e(params: E2eRunParams): E2eRunResult {
         ...(step.category ? { category: step.category } : {}),
         ...(step.severity ? { severity: step.severity } : {}),
         ...(step.reproSteps ? { reproSteps: step.reproSteps } : {}),
+        ...(step.groupPath ? { groupPath: step.groupPath } : {}),
+        ...(step.groupIds ? { groupIds: step.groupIds } : {}),
       })
 
       // 构建证据映射（截图 + 视频）

@@ -1,0 +1,14 @@
+{
+  "name": "ab-smoke",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "agent-browser 冒烟/回归测试 — 语义定位，无需 selector",
+  "scripts": {
+    "smoke": "node run.mjs",
+    "smoke:headed": "node run.mjs --headed"
+  },
+  "dependencies": {
+    "js-yaml": "^4.1.0"
+  }
+}

@@ -22,6 +22,10 @@ export interface TestCaseData {
   category?: string
   /** 严重程度（探索式测试产出） */
   severity?: string
+  /** 分组树路径（如 ['591工作台主干', 'Oracle']） */
+  groupPath?: string[]
+  /** 分组树路径 ID */
+  groupIds?: string[]
   /** repro 步骤（编号步骤，映射到截图） */
   reproSteps?: string[]
 }

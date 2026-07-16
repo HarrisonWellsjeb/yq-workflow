@@ -271,6 +271,24 @@ export const YunqudevPlugin: Plugin = async () => {
           return fmt(await run('replyMrThread.js', cmd))
         },
       }),
+      yunqudev_smoke: tool({
+        description:
+          '冒烟/回归测试：从 Teambition 测试计划拉取用例（Open API）→ 自动转 agent-browser 操作 → 执行 → 生成报告。需要 agent-browser 已安装。',
+        args: {
+          url: tool.schema.string(),
+          baseUrl: tool.schema.string(),
+          priority: tool.schema.string().optional(),
+          module: tool.schema.string().optional(),
+          cache: tool.schema.string().optional(),
+        },
+        async execute(args) {
+          const cmd = ['--url', args.url, '--baseUrl', args.baseUrl]
+          if (args.priority) cmd.push('--priority', args.priority)
+          if (args.module) cmd.push('--module', args.module)
+          if (args.cache) cmd.push('--cache', args.cache)
+          return fmt(await run('smokeTest.js', cmd))
+        },
+      }),
     },
   }
 }
