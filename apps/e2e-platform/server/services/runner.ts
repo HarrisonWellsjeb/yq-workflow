@@ -41,9 +41,12 @@ async function executeStep(
     case 'aiInput':
       await agent.aiInput(step.target!, { value: step.value! })
       return undefined
-    case 'aiAssert':
-      await agent.aiAssert(step.assertion!)
+    case 'aiAssert': {
+      const result = await agent.aiAssert(step.assertion!)
+      if (result && typeof result === 'object' && 'pass' in result && !result.pass)
+        throw new Error(`Assertion failed: ${step.assertion}`)
       return undefined
+    }
     case 'aiQuery':
       return JSON.stringify(await agent.aiQuery(step.prompt!))
     case 'aiBoolean': {
