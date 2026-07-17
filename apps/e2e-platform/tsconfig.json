@@ -1,0 +1,14 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "jsx": "react-jsx",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "paths": {
+      "@shared/*": ["./shared/*"],
+      "@server/*": ["./server/*"],
+      "@/*": ["./web/src/*"]
+    }
+  },
+  "include": ["shared/**/*.ts", "server/**/*.ts", "web/**/*.tsx", "web/**/*.ts", "test/**/*.ts"]
+}
