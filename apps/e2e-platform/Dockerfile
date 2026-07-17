@@ -1,8 +1,13 @@
 # ── Stage 1: base image with chromium for puppeteer ──────────────────────
 FROM node:20-slim AS base
-RUN apt-get update && apt-get install -y \
+RUN sed -i 's|deb.debian.org|mirrors.tuna.tsinghua.edu.cn|g' /etc/apt/sources.list.d/debian.sources 2>/dev/null; \
+    sed -i 's|deb.debian.org|mirrors.tuna.tsinghua.edu.cn|g' /etc/apt/sources.list 2>/dev/null; \
+    apt-get update && apt-get install -y \
     chromium \
     fonts-noto-cjk \
+    python3 \
+    make \
+    g++ \
     --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
@@ -15,7 +20,8 @@ RUN corepack enable pnpm
 # Copy lockfile + workspace manifests first for better layer caching
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
 COPY apps/e2e-platform/package.json apps/e2e-platform/
-RUN pnpm install --frozen-lockfile --filter @yq-workflow/e2e-platform...
+RUN npm config set registry https://registry.npmmirror.com && \
+    pnpm install --frozen-lockfile --filter @yq-workflow/e2e-platform...
 
 # ── Stage 3: build ────────────────────────────────────────────────────────
 FROM deps AS build
