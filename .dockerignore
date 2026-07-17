@@ -1,0 +1,31 @@
+# Dependencies (re-installed inside Docker)
+**/node_modules
+
+# Build artifacts (re-built inside Docker)
+**/dist
+
+# Runtime data
+apps/e2e-platform/data
+apps/webhook/data
+**/midscene_run
+
+# Version control
+.git
+
+# IDE / OS
+.DS_Store
+*.log
+
+# Docker artifacts
+apps/webhook/*.tar.gz
+
+# Credentials
+**/secrets.local.json
+**/config.local.json
+
+# Yq-workflow runtime
+.yunqudev/
+
+# Docs / config not needed for build
+*.md
+.superpowers/

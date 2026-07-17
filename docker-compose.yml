@@ -1,0 +1,20 @@
+services:
+  e2e-platform:
+    build:
+      context: .
+      dockerfile: apps/e2e-platform/Dockerfile
+    ports:
+      - '3001:3001'
+    volumes:
+      - e2e-data:/app/apps/e2e-platform/data
+    environment:
+      - PORT=3001
+      - E2E_DATA_DIR=/app/apps/e2e-platform/data
+      - MIDSCENE_MODEL_API_KEY=${MIDSCENE_MODEL_API_KEY:-}
+      - MIDSCENE_MODEL_NAME=${MIDSCENE_MODEL_NAME:-}
+      - MIDSCENE_MODEL_BASE_URL=${MIDSCENE_MODEL_BASE_URL:-}
+      - MIDSCENE_MODEL_FAMILY=${MIDSCENE_MODEL_FAMILY:-}
+    restart: unless-stopped
+
+volumes:
+  e2e-data:
