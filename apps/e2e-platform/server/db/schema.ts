@@ -1,4 +1,4 @@
-import type { Database } from 'better-sqlite3';
+import type { Database } from 'better-sqlite3'
 
 /**
  * Create all tables if they don't exist.
@@ -43,5 +43,5 @@ export const runMigrations = (db: Database): void => {
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL
     );
-  `);
-};
+  `)
+}

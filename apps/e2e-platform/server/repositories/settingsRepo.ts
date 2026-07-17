@@ -1,5 +1,5 @@
-import type { Database } from 'better-sqlite3';
-import type { AppConfig } from '../../shared/types';
+import type { Database } from 'better-sqlite3'
+import type { AppConfig } from '../../shared/types'
 
 const DEFAULT_CONFIG: AppConfig = {
   defaultRunConfig: {
@@ -8,7 +8,7 @@ const DEFAULT_CONFIG: AppConfig = {
     timeoutMs: 60000,
   },
   targetUrls: [],
-};
+}
 
 /**
  * Key-value settings repository.
@@ -16,16 +16,15 @@ const DEFAULT_CONFIG: AppConfig = {
 export const createSettingsRepo = (db: Database) => ({
   getConfig(): AppConfig {
     const row = db.prepare('SELECT value FROM app_settings WHERE key = ?').get('config') as
-      | { value: string }
-      | undefined;
-    if (!row) return DEFAULT_CONFIG;
-    return { ...DEFAULT_CONFIG, ...(JSON.parse(row.value) as Partial<AppConfig>) };
+      { value: string } | undefined
+    if (!row) return DEFAULT_CONFIG
+    return { ...DEFAULT_CONFIG, ...(JSON.parse(row.value) as Partial<AppConfig>) }
   },
 
   saveConfig(config: AppConfig): AppConfig {
     db.prepare(
       `INSERT INTO app_settings (key, value) VALUES ('config', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
-    ).run(JSON.stringify(config));
-    return this.getConfig();
+    ).run(JSON.stringify(config))
+    return this.getConfig()
   },
-});
+})

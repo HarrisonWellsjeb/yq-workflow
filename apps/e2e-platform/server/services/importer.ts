@@ -1,9 +1,9 @@
-import type { createCaseRepo } from '../repositories/caseRepo';
-import type { ImportRequest, TestCase } from '../../shared/types';
+import type { createCaseRepo } from '../repositories/caseRepo'
+import type { ImportRequest, TestCase } from '../../shared/types'
 
 export interface ImportResult {
-  imported: TestCase[];
-  errors: Array<{ index: number; error: string }>;
+  imported: TestCase[]
+  errors: Array<{ index: number; error: string }>
 }
 
 /**
@@ -13,13 +13,13 @@ export const importCases = (
   caseRepo: ReturnType<typeof createCaseRepo>,
   data: ImportRequest,
 ): ImportResult => {
-  const imported: TestCase[] = [];
-  const errors: Array<{ index: number; error: string }> = [];
+  const imported: TestCase[] = []
+  const errors: Array<{ index: number; error: string }> = []
 
   data.cases.forEach((caseData, index) => {
     try {
       if (!caseData.name || !caseData.targetUrl || !caseData.steps) {
-        throw new Error('Missing required fields: name, targetUrl, or steps');
+        throw new Error('Missing required fields: name, targetUrl, or steps')
       }
       imported.push(
         caseRepo.create({
@@ -32,11 +32,11 @@ export const importCases = (
           tags: caseData.tags ?? [],
           status: caseData.status ?? 'draft',
         }),
-      );
+      )
     } catch (e) {
-      errors.push({ index, error: e instanceof Error ? e.message : String(e) });
+      errors.push({ index, error: e instanceof Error ? e.message : String(e) })
     }
-  });
+  })
 
-  return { imported, errors };
-};
+  return { imported, errors }
+}

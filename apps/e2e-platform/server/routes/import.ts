@@ -1,7 +1,7 @@
-import type { FastifyInstance } from 'fastify';
-import { z } from 'zod';
-import type { createCaseRepo } from '../repositories/caseRepo';
-import { importCases } from '../services/importer';
+import type { FastifyInstance } from 'fastify'
+import { z } from 'zod'
+import type { createCaseRepo } from '../repositories/caseRepo'
+import { importCases } from '../services/importer'
 
 const stepSchema = z.object({
   id: z.string(),
@@ -24,7 +24,7 @@ const stepSchema = z.object({
   prompt: z.string().optional(),
   url: z.string().optional(),
   durationMs: z.number().optional(),
-});
+})
 
 const importSchema = z.object({
   source: z.string(),
@@ -40,7 +40,7 @@ const importSchema = z.object({
       status: z.enum(['draft', 'active', 'archived']).optional(),
     }),
   ),
-});
+})
 
 /**
  * Register import route.
@@ -50,8 +50,8 @@ export const registerImportRoute = (
   caseRepo: ReturnType<typeof createCaseRepo>,
 ) => {
   app.post('/api/import', async (req, reply) => {
-    const parsed = importSchema.safeParse(req.body);
-    if (!parsed.success) return reply.code(400).send({ error: parsed.error.flatten() });
-    return reply.code(201).send(importCases(caseRepo, parsed.data));
-  });
-};
+    const parsed = importSchema.safeParse(req.body)
+    if (!parsed.success) return reply.code(400).send({ error: parsed.error.flatten() })
+    return reply.code(201).send(importCases(caseRepo, parsed.data))
+  })
+}
