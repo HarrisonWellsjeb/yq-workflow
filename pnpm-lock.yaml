@@ -170,7 +170,7 @@ importers:
         version: link:../../packages/teambition
     devDependencies:
       '@opencode-ai/plugin':
-        specifier: latest
+        specifier: ^1.18.3
         version: 1.18.3
       '@types/turndown':
         specifier: ^5.0.6

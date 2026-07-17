@@ -234,6 +234,10 @@ auto 步骤的工具**成功后自动标记 done**，无需手动 mark。智能�
 
 两个登录工具都会自动打开浏览器，用户完成授权后写入 `~/.yq-workflow/user-token.json`。登录一次永久有效（token 自动刷新）。broker 地址已内置于插件脚本，用户无需任何配置。
 
+## MR 评审处理（流程完成后）
+
+MR 创建后，评审人会在 GitLab 上留下 code review 评论。用户说「解决 MR 评论」「处理评审」「解决 MR 议题」时，由独立的 `review-mr` skill 处理：拉取评审 threads → 分析合理性 → 用户确认 → 统一编码 commit+push → 逐条回复+resolve。
+
 ## 终止
 
 所有步骤 done → 流程完成，向用户汇报分支 / commit / MR 情况。

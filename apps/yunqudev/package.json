@@ -16,7 +16,7 @@
     "@yq-workflow/teambition": "workspace:*"
   },
   "devDependencies": {
-    "@opencode-ai/plugin": "latest",
+    "@opencode-ai/plugin": "^1.18.3",
     "@types/turndown": "^5.0.6",
     "linkedom": "^0.18.12",
     "turndown": "^7.2.4"
