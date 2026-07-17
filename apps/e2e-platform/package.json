@@ -6,8 +6,8 @@
   "description": "E2E 测试用例管理平台 — Midscene.js + Puppeteer",
   "scripts": {
     "dev": "tsx watch server/index.ts",
-    "dev:web": "vite",
-    "build": "vite build && tsc -p tsconfig.server.json",
+    "dev:web": "vite --config web/vite.config.ts web",
+    "build": "vite build --config web/vite.config.ts web && tsc -p tsconfig.server.json",
     "start": "node dist/server/index.js",
     "typecheck": "tsc --noEmit",
     "test": "node --import tsx --test test/*.test.ts"
