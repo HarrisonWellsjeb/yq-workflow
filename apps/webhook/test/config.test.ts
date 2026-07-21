@@ -63,3 +63,41 @@ test('statusNames 可被覆盖', () => {
   assert.equal(cfg.statusNames.defect, '已修复')
   assert.equal(cfg.statusNames.task, '完成')
 })
+
+test('email 段缺失时 cfg.email 为 undefined', () => {
+  const f = writeCfg(newDir(), { port: 3000, requireToken: false, teambition: validTb })
+  const cfg = loadConfig(f)
+  assert.equal(cfg.email, undefined)
+})
+
+test('email 段完整时正确加载', () => {
+  const f = writeCfg(newDir(), {
+    port: 3000,
+    requireToken: false,
+    teambition: validTb,
+    email: {
+      host: 'smtp.example.com',
+      port: 465,
+      secure: true,
+      user: 'sender@example.com',
+      pass: 'pwd',
+      from: 'X <sender@example.com>',
+    },
+  })
+  const cfg = loadConfig(f)
+  assert.equal(cfg.email?.host, 'smtp.example.com')
+  assert.equal(cfg.email?.port, 465)
+  assert.equal(cfg.email?.user, 'sender@example.com')
+})
+
+test('email 段部分缺失时不强制校验（特性禁用）', () => {
+  const f = writeCfg(newDir(), {
+    port: 3000,
+    requireToken: false,
+    teambition: validTb,
+    email: { host: 'smtp.example.com' },
+  })
+  const cfg = loadConfig(f)
+  assert.equal(cfg.email?.host, 'smtp.example.com')
+  assert.equal(cfg.email?.port, undefined)
+})

@@ -16,5 +16,13 @@
     "defect": "已修复未打包",
     "task": "开发完成"
   },
-  "tfsUpdateNote": "MR 已合并，自动流转"
+  "tfsUpdateNote": "MR 已合并，自动流转",
+  "email": {
+    "host": "smtp.qiye.aliyun.com",
+    "port": 465,
+    "secure": true,
+    "user": "gitlab@yunqutech.com",
+    "pass": "<客户端专用密码>",
+    "from": "GitLab 通知 <gitlab@yunqutech.com>"
+  }
 }

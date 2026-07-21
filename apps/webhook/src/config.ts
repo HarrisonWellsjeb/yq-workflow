@@ -1,5 +1,6 @@
 import { readFileSync, existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import type { MailerConfig } from './service/mailer'
 
 export interface StatusNames {
   defect?: string
@@ -15,6 +16,7 @@ export interface WebhookConfig {
   processedFile: string
   gitlab: { webhookSecret?: string }
   teambition: { APP_ID: string; APP_SECRET: string; ORG_ID: string; OPERATOR_ID?: string }
+  email?: MailerConfig
 }
 
 const DEFAULTS = {
@@ -51,9 +53,11 @@ export const loadConfig = (file?: string): WebhookConfig => {
     processedFile?: string
     teambition?: Record<string, string>
     gitlab?: Record<string, string>
+    email?: Partial<MailerConfig>
   }
   const rawTb = (raw.teambition || {}) as Record<string, string>
   const rawGl = (raw.gitlab || {}) as Record<string, string>
+  const rawEmail = raw.email
 
   // 让 openapi loadSecrets 读到同一份凭证文件（若 env 未显式设置）
   if (!process.env.YQ_WORKFLOW_CONFIG && !process.env.GW_CONFIG) {
@@ -73,6 +77,16 @@ export const loadConfig = (file?: string): WebhookConfig => {
       ORG_ID: rawTb.ORG_ID,
       OPERATOR_ID: rawTb.OPERATOR_ID,
     },
+    email: rawEmail
+      ? ({
+          host: rawEmail.host,
+          port: rawEmail.port,
+          secure: rawEmail.secure,
+          user: rawEmail.user,
+          pass: rawEmail.pass,
+          from: rawEmail.from,
+        } as MailerConfig)
+      : undefined,
   }
 
   validate(cfg)
