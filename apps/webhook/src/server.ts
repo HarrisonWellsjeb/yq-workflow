@@ -59,17 +59,26 @@ export const buildServer = (config: WebhookConfig, deps: ServerDeps = {}): Fasti
   app.post('/webhook', async (req, reply) => {
     const tokenHeader = req.headers['x-gitlab-token']
     const received = Array.isArray(tokenHeader) ? tokenHeader[0] : tokenHeader
+    const payload = req.body as Record<string, unknown> | undefined
+    const eventKind = (req.headers['x-gitlab-event'] as string) || payload?.['object_kind'] || 'unknown'
+    const action = (payload?.['object_attributes'] as { action?: string } | undefined)?.action
+    const mergeStatus = (payload?.['object_attributes'] as { merge_status?: string } | undefined)
+      ?.merge_status
+    const state = (payload?.['object_attributes'] as { state?: string } | undefined)?.state
+    log.info('webhook received', { eventKind, action, state, mergeStatus })
+
     if (
       !verifyToken(received, config.gitlab?.webhookSecret, { requireToken: config.requireToken })
     ) {
+      log.warn('webhook token invalid', { eventKind })
       return reply.code(401).send({ error: 'invalid token' })
     }
 
-    const payload = req.body as GitlabMergePayload
+    const mrPayload = payload as GitlabMergePayload
 
-    if (isMergeEvent(payload)) {
-      const a = payload.object_attributes
-      const key = `${payload.project?.id}:${a?.iid}:${a?.merge_commit_sha}`
+    if (isMergeEvent(mrPayload)) {
+      const a = mrPayload.object_attributes
+      const key = `${mrPayload.project?.id}:${a?.iid}:${a?.merge_commit_sha}`
       if (store.has(key)) {
         return { skipped: 'already processed' }
       }
@@ -78,7 +87,7 @@ export const buildServer = (config: WebhookConfig, deps: ServerDeps = {}): Fasti
       const mrTitle = a?.title || ''
       const tbIds = parseTbIds(`${lastCommitTitle} ${mrTitle}`)
 
-      const mrUrl = a?.url || `${payload.project?.web_url || ''}/-/merge_requests/${a?.iid ?? ''}`
+      const mrUrl = a?.url || `${mrPayload.project?.web_url || ''}/-/merge_requests/${a?.iid ?? ''}`
       const mrIid = a?.iid ?? ''
       const mrLink = mrUrl ? `[MR!${mrIid}](${mrUrl})` : ''
 
@@ -101,16 +110,21 @@ export const buildServer = (config: WebhookConfig, deps: ServerDeps = {}): Fasti
       return { processed: true, ...result }
     }
 
-    if (isMergeableEvent(payload)) {
+    if (isMergeableEvent(mrPayload)) {
       if (!mailer || !config.email) {
         log.info('mergeable-notify disabled: no email config')
         return { skipped: 'mergeable-notify disabled: no email config' }
       }
-      const result = await handleMergeableNotify(payload, { mailer, store: notifyStore, log })
+      const result = await handleMergeableNotify(mrPayload, { mailer, store: notifyStore, log })
       return { processed: true, ...result }
     }
 
     return { skipped: 'not a merge event' }
+  })
+
+  app.setNotFoundHandler(async (req) => {
+    log.warn('webhook 404', { url: req.url, method: req.method })
+    return { error: 'not found' }
   })
 
   return app
