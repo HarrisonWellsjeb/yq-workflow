@@ -23,7 +23,14 @@ export interface MergeablePayload {
   assignees: GitlabAssignee[]
 }
 
-const MERGEABLE_ACTIONS = new Set(['update', 'approved', 'approval', 'open', 'reopen', 'unapproval'])
+const MERGEABLE_ACTIONS = new Set([
+  'update',
+  'approved',
+  'approval',
+  'open',
+  'reopen',
+  'unapproval',
+])
 
 /**
  * 判定 payload 是否为「MR 进入可合并状态」事件。

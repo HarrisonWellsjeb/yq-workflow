@@ -66,3 +66,30 @@ test('mrIid 支持字符串', () => {
   const { subject } = renderMergeableMail({ ...baseInput, mrIid: '1012' })
   assert.equal(subject, 'MR待合并，急急急!!!')
 })
+
+test('mrTitle 含 HTML 标签时被转义，防止注入', () => {
+  const { html } = renderMergeableMail({
+    ...baseInput,
+    mrTitle: '</h2><script>alert(1)</script><h2>',
+  })
+  assert.match(html, /&lt;\/h2&gt;&lt;script&gt;alert\(1\)&lt;\/script&gt;&lt;h2&gt;/)
+  assert.doesNotMatch(html, /<script>alert\(1\)<\/script>/)
+})
+
+test('authorName 含特殊字符时被转义', () => {
+  const { html } = renderMergeableMail({
+    ...baseInput,
+    authorName: '<img src=x onerror=alert(1)>',
+  })
+  assert.match(html, /&lt;img src=x onerror=alert\(1\)&gt;/)
+  assert.doesNotMatch(html, /<img src=x onerror=/)
+})
+
+test('mrUrl 非 http/https 协议时降级为 #', () => {
+  const { html } = renderMergeableMail({
+    ...baseInput,
+    mrUrl: 'javascript:fetch("//evil")',
+  })
+  assert.match(html, /href="#"/)
+  assert.doesNotMatch(html, /javascript:/)
+})

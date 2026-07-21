@@ -1,3 +1,17 @@
+const escapeHtml = (s: string): string =>
+  s
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+
+/**
+ * 安全 URL：仅放行 http/https，否则降级为 '#'，并转义属性值字符。
+ * 防御性编码，不依赖上游 GitLab payload 一定规范。
+ */
+const safeUrl = (s: string): string => (/^https?:\/\//i.test(s) ? escapeHtml(s) : '#')
+
 export interface MergeableMailInput {
   mrTitle: string
   mrIid: number | string
@@ -27,7 +41,7 @@ export const renderMergeableMail = (
       <td style="padding:6px 0;">${input.tbIds
         .map(
           (id) =>
-            `<a href="https://www.teambition.com/task/${id}" style="color:#0969da;text-decoration:none;">${id}</a>`,
+            `<a href="https://www.teambition.com/task/${id}" style="color:#0969da;text-decoration:none;">${escapeHtml(id)}</a>`,
         )
         .join('、')}</td>
     </tr>`
@@ -35,21 +49,21 @@ export const renderMergeableMail = (
 
   const html = `
 <div style="font-family:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;color:#1f2329;max-width:680px;margin:0 auto;padding:24px;">
-  <h2 style="margin:0 0 8px;font-size:18px;font-weight:600;"><a href="${input.mrUrl}" style="color:#1f2329;text-decoration:none;">!${input.mrIid}</a>: ${input.mrTitle}</h2>
+  <h2 style="margin:0 0 8px;font-size:18px;font-weight:600;"><a href="${safeUrl(input.mrUrl)}" style="color:#1f2329;text-decoration:none;">!${input.mrIid}</a>: ${escapeHtml(input.mrTitle)}</h2>
   <div style="display:inline-block;padding:2px 10px;border-radius:4px;background:#e7f6ed;color:#1a7f37;font-size:12px;font-weight:500;margin-bottom:16px;">✓ 可合并</div>
 
   <table style="width:100%;border-collapse:collapse;font-size:14px;margin-bottom:20px;">
     <tr>
       <td style="padding:6px 0;color:#6b7280;width:90px;vertical-align:top;">项目</td>
-      <td style="padding:6px 0;">${input.projectPath}</td>
+      <td style="padding:6px 0;">${escapeHtml(input.projectPath)}</td>
     </tr>
     <tr>
       <td style="padding:6px 0;color:#6b7280;vertical-align:top;">分支</td>
-      <td style="padding:6px 0;"><code style="background:#f3f4f6;padding:1px 6px;border-radius:3px;font-size:13px;">${input.sourceBranch}</code> → <code style="background:#f3f4f6;padding:1px 6px;border-radius:3px;font-size:13px;">${input.targetBranch}</code></td>
+      <td style="padding:6px 0;"><code style="background:#f3f4f6;padding:1px 6px;border-radius:3px;font-size:13px;">${escapeHtml(input.sourceBranch)}</code> → <code style="background:#f3f4f6;padding:1px 6px;border-radius:3px;font-size:13px;">${escapeHtml(input.targetBranch)}</code></td>
     </tr>
     <tr>
       <td style="padding:6px 0;color:#6b7280;vertical-align:top;">作者</td>
-      <td style="padding:6px 0;">${input.authorName}（@${input.authorUsername}）</td>
+      <td style="padding:6px 0;">${escapeHtml(input.authorName)}（@${escapeHtml(input.authorUsername)}）</td>
     </tr>
     <tr>
       <td style="padding:6px 0;color:#6b7280;vertical-align:top;">状态</td>
@@ -58,7 +72,7 @@ export const renderMergeableMail = (
     ${taskRow}
   </table>
 
-  <a href="${input.mrUrl}" style="display:inline-block;padding:10px 24px;background:#1f75cb;color:#fff;text-decoration:none;border-radius:6px;font-size:14px;font-weight:500;">前往合并 →</a>
+  <a href="${safeUrl(input.mrUrl)}" style="display:inline-block;padding:10px 24px;background:#1f75cb;color:#fff;text-decoration:none;border-radius:6px;font-size:14px;font-weight:500;">前往合并 →</a>
 
   <p style="margin:24px 0 0;color:#9ca3af;font-size:12px;line-height:1.6;">此邮件由 GitLab webhook 在 MR 进入可合并状态时自动发送。如已处理请忽略。</p>
 </div>

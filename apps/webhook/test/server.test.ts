@@ -396,3 +396,23 @@ test('非 merge_request 事件：跳过', async () => {
   assert.equal(cap.opts, undefined)
   await s.close()
 })
+
+test('可合并事件：SMTP 失败时返回 500（触发 GitLab 重试）', async () => {
+  const failingMailer: Mailer = {
+    sendMail: async () => {
+      throw new Error('SMTP timeout')
+    },
+  }
+  const notifyStore = memStore()
+  const s = await appWithMail({ mailer: failingMailer, notifyStore })
+  const res = await s.inject({
+    method: 'POST',
+    url: '/webhook',
+    headers: { 'x-gitlab-token': 'sec' },
+    payload: mergeableEvent(),
+  })
+  assert.equal(res.statusCode, 500)
+  // 幂等未写入，保证 GitLab 重试时可再次尝试
+  assert.equal(notifyStore.has('mergeable-notify:45:1012:sha1'), false)
+  await s.close()
+})
