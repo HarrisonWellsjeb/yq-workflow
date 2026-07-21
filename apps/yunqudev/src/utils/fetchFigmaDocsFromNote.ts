@@ -1,86 +1,263 @@
 /**
- * 从 parent-task.json 读 note，正则提取 Figma 链接，拉文档并转 markdown，落盘 figma-docs.md。非阻断。
- * 任何环节失败只 console.error，不 throw。
+ * 从 parent-task.json 读 note，解析 Figma 链接，拉文档并转 markdown，落盘 figma-docs.md。
+ * 非阻断：任何环节失败都不 throw，但会通过返回的 FigmaFetchReport 把所有错误/告警汇总，
+ * 由调用方决定如何呈现给用户（devFlow 会写入 stderr 并在报告里有错误时显眼提示）。
  * @param taskDir 任务目录（.yunqudev/workflow/<tbId>/）
  */
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { fetchFigmaDocs } from '@yq-workflow/figma'
+import { fetchFigmaDocs, FigmaApiError } from '@yq-workflow/figma'
 
 interface ParentTaskWithNote {
   note?: string
 }
 
-/** Figma 链接正则：捕获 fileKey（第1组）和 nodeId（第2组，- 分隔）。 */
-const FIGMA_LINK_RE =
-  /https?:\/\/(?:www\.)?figma\.com\/design\/([^/?#\s]+)\/[^?#\s]*(?:[?&]node-id=([^&\s#]+))/g
-
-/** 从文本中提取所有 Figma 链接的 {fileKey, nodeId} 对。 */
-export function extractFigmaLinks(text: string): Array<{ fileKey: string; nodeId: string }> {
-  const links: Array<{ fileKey: string; nodeId: string }> = []
-  for (const match of text.matchAll(FIGMA_LINK_RE)) {
-    const fileKey = match[1]
-    const nodeIdRaw = match[2]
-    if (fileKey && nodeIdRaw) {
-      // URL 里的 nodeId 用 - 分隔（如 41-2），API 需要 : 格式（41:2）
-      const nodeId = nodeIdRaw.replace(/-/g, ':')
-      links.push({ fileKey, nodeId })
-    }
-  }
-  return links
+/** 单个 Figma 链接解析结果。 */
+export interface ParsedFigmaLink {
+  /** 原始 URL（含 markdown 残留字符已清理） */
+  rawUrl: string
+  fileKey?: string
+  nodeId?: string
+  /** 解析失败原因（如格式错误、缺少 node-id 等） */
+  parseError?: string
 }
 
-export async function fetchFigmaDocsFromNote(taskDir: string): Promise<void> {
+/** 整体执行报告。 */
+export interface FigmaFetchReport {
+  /** 解析阶段找到的链接（含失败项）。 */
+  links: ParsedFigmaLink[]
+  /** 每个链接的处理结果（成功 / 失败原因）。 */
+  results: Array<{
+    rawUrl: string
+    fileKey?: string
+    nodeId?: string
+    ok: boolean
+    /** 成功时为 markdown 段落；失败时为空。 */
+    markdown?: string
+    /** 失败原因分类（PARSE / NETWORK / AUTH / NOT_FOUND / NO_DOCS / UNKNOWN）。 */
+    errorKind?: FigmaErrorKind
+    /** 失败的人类可读描述。 */
+    errorMessage?: string
+  }>
+  /** 是否最终生成了 figma-docs.md。 */
+  written: boolean
+  /** 输出文件路径（written=true 时有值）。 */
+  outPath?: string
+}
+
+export type FigmaErrorKind = 'PARSE' | 'NETWORK' | 'AUTH' | 'NOT_FOUND' | 'NO_DOCS' | 'UNKNOWN'
+
+/**
+ * Figma 链接正则：捕获 fileKey（第1组）和 nodeId（第2组，- 分隔）。
+ * 注意：排除 `)` 以兼容 markdown `[text](url)` 语法；排除 `'`/`"` 兼容引号包裹的 URL。
+ */
+const FIGMA_LINK_RE =
+  /https?:\/\/(?:www\.)?figma\.com\/design\/([^/?#\s]+)\/[^?#\s]*(?:[?&]node-id=([^&#)\s'"]+))/g
+
+/**
+ * 从文本中提取所有 Figma 链接的原始 URL（仅做正则匹配，不做语义校验）。
+ * 返回去重后的原始 URL 列表。
+ */
+export function findFigmaUrls(text: string): string[] {
+  const urls: string[] = []
+  const seen = new Set<string>()
+  for (const match of text.matchAll(FIGMA_LINK_RE)) {
+    const url = match[0]
+    if (url && !seen.has(url)) {
+      seen.add(url)
+      urls.push(url)
+    }
+  }
+  return urls
+}
+
+/**
+ * 用 URL 构造器严格解析单个 Figma 链接，提取 fileKey 和 nodeId。
+ * 校验：必须是 https figma.com 域名、path 形如 /design/<key>/...、必须含 node-id 参数。
+ * @returns 解析结果；parseError 非空表示校验失败
+ */
+export function parseFigmaUrl(rawUrl: string): ParsedFigmaLink {
+  const result: ParsedFigmaLink = { rawUrl }
+  let url: URL
+  try {
+    url = new URL(rawUrl)
+  } catch {
+    result.parseError = `URL 格式非法，无法解析：${rawUrl}`
+    return result
+  }
+
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') {
+    result.parseError = `协议非法（${url.protocol}），仅支持 http/https`
+    return result
+  }
+  if (!/^([^.]+\.)?figma\.com$/i.test(url.hostname) && url.hostname !== 'figma.com') {
+    result.parseError = `域名非法（${url.hostname}），仅支持 figma.com`
+    return result
+  }
+
+  // path 形如 /design/<fileKey>/任意标题
+  const segments = url.pathname.split('/').filter(Boolean)
+  if (segments.length < 2 || segments[0]!.toLowerCase() !== 'design') {
+    result.parseError = `path 格式非法，期望 /design/<fileKey>/...，实际：${url.pathname}`
+    return result
+  }
+  const fileKey = segments[1]
+  if (!fileKey) {
+    result.parseError = `fileKey 为空`
+    return result
+  }
+  result.fileKey = fileKey
+
+  // node-id 可能在 query 或 hash（Figma 有时用 # 分隔）
+  const nodeIdRaw = url.searchParams.get('node-id') ?? extractNodeIdFromHash(url.hash)
+  if (!nodeIdRaw) {
+    result.parseError = `缺少 node-id 参数，无法定位节点`
+    return result
+  }
+  if (!/^\d+-\d+$/.test(nodeIdRaw)) {
+    result.parseError = `node-id 格式异常（期望形如 41-2，实际 ${nodeIdRaw}）`
+    return result
+  }
+  // URL 里的 nodeId 用 - 分隔（41-2），API 需要 : 格式（41:2）
+  result.nodeId = nodeIdRaw.replace(/-/g, ':')
+  return result
+}
+
+/** Figma 链接有时用 hash 携带 node-id（如 #41-2 或 #node-id=41-2）。 */
+function extractNodeIdFromHash(hash: string): string | null {
+  if (!hash) return null
+  const h = hash.startsWith('#') ? hash.slice(1) : hash
+  // 形如 node-id=41-2
+  const eqMatch = h.match(/node-id=([^&]+)/i)
+  if (eqMatch) return eqMatch[1]!
+  // 形如 41-2
+  if (/^\d+-\d+$/.test(h)) return h
+  return null
+}
+
+/**
+ * 从 note 文本中提取并校验所有 Figma 链接。
+ * 返回每个链接的解析结果（含成功/失败），不做网络请求。
+ */
+export function extractFigmaLinks(text: string): ParsedFigmaLink[] {
+  const urls = findFigmaUrls(text)
+  return urls.map(parseFigmaUrl)
+}
+
+/** 把 FigmaApiError / 普通错误分类为可读的 errorKind + message。 */
+function classifyError(err: unknown): { kind: FigmaErrorKind; message: string } {
+  if (err instanceof FigmaApiError) {
+    if (err.status === 401 || err.status === 403) {
+      return { kind: 'AUTH', message: `Figma 鉴权失败（${err.status}）：token 缺失/过期或无权访问该文件，请重新执行 yunqudev_login_figma` }
+    }
+    if (err.status === 404) {
+      return { kind: 'NOT_FOUND', message: `Figma 文件/节点不存在（404）：fileKey 或 nodeId 错误，或文件已删除` }
+    }
+    return { kind: 'NETWORK', message: `Figma API ${err.status} ${err.statusText}：${err.responseBody.slice(0, 200)}` }
+  }
+  // 网络/系统级错误（DNS、超时、连接拒绝等）
+  if (err instanceof Error) {
+    const msg = err.message
+    if (/fetch failed|ENOTFOUND|ECONNREFUSED|ETIMEDOUT|network|timeout/i.test(msg)) {
+      return { kind: 'NETWORK', message: `网络错误：${msg}` }
+    }
+    return { kind: 'UNKNOWN', message: msg }
+  }
+  return { kind: 'UNKNOWN', message: String(err) }
+}
+
+/**
+ * 从 parent-task.json 读 note，解析 Figma 链接，拉文档，落盘 figma-docs.md。
+ * 非阻断：内部所有错误都被捕获并汇总到返回的 report，不会 throw。
+ * 调用方应检查 report.results 中是否有 errorKind/errorMessage，并明确告知用户。
+ */
+export async function fetchFigmaDocsFromNote(taskDir: string): Promise<FigmaFetchReport> {
+  const report: FigmaFetchReport = { links: [], results: [], written: false }
+
   const parentPath = resolve(taskDir, 'parent-task.json')
   if (!existsSync(parentPath)) {
-    console.error('[fetchFigmaDocsFromNote] parent-task.json 不存在，跳过')
-    return
+    // parent-task.json 不存在不算错误（fetch 阶段可能尚未拉取父任务），静默返回
+    return report
   }
 
   let parent: ParentTaskWithNote
   try {
     parent = JSON.parse(readFileSync(parentPath, 'utf8')) as ParentTaskWithNote
   } catch (err) {
+    // JSON 解析失败是真实错误，但无法继续——返回空报告，调用方看到 links 为空即可
     console.error(
-      `[fetchFigmaDocsFromNote] parent-task.json 解析失败，跳过：${(err as Error).message}`,
+      `[fetchFigmaDocsFromNote] parent-task.json 解析失败：${(err as Error).message}`,
     )
-    return
+    return report
   }
   const note = parent.note ?? ''
-  if (!note) {
-    console.error('[fetchFigmaDocsFromNote] 父任务 note 为空，跳过')
-    return
-  }
+  if (!note) return report
 
-  const links = extractFigmaLinks(note)
-  if (links.length === 0) {
-    console.error('[fetchFigmaDocsFromNote] note 中无 Figma 链接，跳过')
-    return
-  }
+  // 1. 解析阶段：URL 正则 + 严格校验
+  report.links = extractFigmaLinks(note)
+  if (report.links.length === 0) return report
 
+  // 2. 拉取阶段：对每个成功解析的链接请求 Figma API
   const parts: string[] = []
-  for (const { fileKey, nodeId } of links) {
+  for (const link of report.links) {
+    if (link.parseError || !link.fileKey || !link.nodeId) {
+      report.results.push({
+        rawUrl: link.rawUrl,
+        ok: false,
+        errorKind: 'PARSE',
+        errorMessage: link.parseError ?? '未知解析错误',
+      })
+      continue
+    }
     try {
-      const md = await fetchFigmaDocs(fileKey, nodeId)
+      const md = await fetchFigmaDocs(link.fileKey, link.nodeId)
       if (md) {
         parts.push(md.trimEnd())
-        console.error(`[fetchFigmaDocsFromNote] 已拉取 figma 文档：${fileKey} ${nodeId}`)
+        report.results.push({
+          rawUrl: link.rawUrl,
+          fileKey: link.fileKey,
+          nodeId: link.nodeId,
+          ok: true,
+          markdown: md,
+        })
       } else {
-        console.error(`[fetchFigmaDocsFromNote] ${fileKey} ${nodeId} 无 EASY-DOCS 节点`)
+        report.results.push({
+          rawUrl: link.rawUrl,
+          fileKey: link.fileKey,
+          nodeId: link.nodeId,
+          ok: false,
+          errorKind: 'NO_DOCS',
+          errorMessage: `节点 ${link.nodeId} 下未找到 [EASY-DOCS] 文档块（文档可能未标注或节点选错）`,
+        })
       }
     } catch (err) {
-      console.error(
-        `[fetchFigmaDocsFromNote] 拉取 ${fileKey} ${nodeId} 失败（非阻断）：${(err as Error).message}`,
-      )
+      const { kind, message } = classifyError(err)
+      report.results.push({
+        rawUrl: link.rawUrl,
+        fileKey: link.fileKey,
+        nodeId: link.nodeId,
+        ok: false,
+        errorKind: kind,
+        errorMessage: message,
+      })
     }
   }
 
-  if (parts.length === 0) {
-    console.error('[fetchFigmaDocsFromNote] 所有链接均未产出文档，不生成 figma-docs.md')
-    return
-  }
-
+  // 3. 落盘阶段
+  if (parts.length === 0) return report
   const outPath = resolve(taskDir, 'figma-docs.md')
-  writeFileSync(outPath, parts.join('\n\n---\n\n') + '\n', 'utf8')
-  console.error(`[fetchFigmaDocsFromNote] 已写入：${outPath}`)
+  try {
+    writeFileSync(outPath, parts.join('\n\n---\n\n') + '\n', 'utf8')
+    report.written = true
+    report.outPath = outPath
+  } catch (err) {
+    // 落盘失败：把错误塞到最后一个结果上（罕见，通常权限问题）
+    report.results.push({
+      rawUrl: '(write figma-docs.md)',
+      ok: false,
+      errorKind: 'UNKNOWN',
+      errorMessage: `写入 figma-docs.md 失败：${(err as Error).message}`,
+    })
+  }
+  return report
 }

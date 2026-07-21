@@ -66,9 +66,10 @@ export function blocksToMarkdown(blocks: DocBlock[]): string {
  * @returns markdown 文本；无 EASY-DOCS 节点时返回空字符串
  */
 export const fetchFigmaDocs = async (fileKey: string, nodeId: string): Promise<string> => {
-  const data = (await request(`/files/${fileKey}/nodes?ids=${nodeId}&geometry=paths&depth=10`)) as {
-    nodes?: Record<string, { document?: FigmaNode }>
-  }
+  // 使用 query 参数而非 path 拼接，避免 nodeId 中的特殊字符破坏 URL
+  const data = (await request(`/files/${fileKey}/nodes`, {
+    query: { ids: nodeId, geometry: 'paths', depth: 10 },
+  })) as { nodes?: Record<string, { document?: FigmaNode }> }
   const root = data.nodes ? Object.values(data.nodes)[0]?.document : undefined
   if (!root) return ''
   const blocks = collectBlocks(root)
