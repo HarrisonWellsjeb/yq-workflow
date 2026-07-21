@@ -18,7 +18,7 @@
 
 ### 2. 仅找直接父任务
 
-`ancestorIds` 数组的最后一个元素 = 直接父任务的 task ID。不向上递归（大多数场景直接父任务的需求说明最完整）。
+`ancestorIds` 数组的第一个元素 = 直接父任务的 task ID。不向上递归（大多数场景直接父任务的需求说明最完整）。
 
 ### 3. 持久化到当前任务目录
 
@@ -42,7 +42,7 @@
 ```
 GET /v3/task/query?shortIds=LTNQ-18224
 → result[0].ancestorIds = ["69cf39b5e5cab4e794180a35"]
-                                        ↑ 直接父任务 task ID（数组最后一个）
+                                        ↑ 直接父任务 task ID（数组第一个）
 ```
 
 ### 查父任务详情的 API
@@ -99,7 +99,7 @@ https://www.figma.com/design/<fileKey>/<title>?node-id=<nodeId>&...
   /** 从 task.json 读 ancestorIds，拉直接父任务，落盘 parent-task.json。非阻断。 */
   export async function fetchParentTask(taskDir: string): Promise<void>
   ```
-  读 `task.json` → `ancestorIds[last]` → `getTaskById` → 写 `parent-task.json`
+  读 `task.json` → `ancestorIds[0]` → `getTaskById` → 写 `parent-task.json`
 - 新增 `src/utils/fetchFigmaDocsFromNote.ts`：
   ```ts
   /** 从 parent-task.json 读 note，正则提取 Figma 链接，拉文档，落盘 figma-docs.md。非阻断。 */

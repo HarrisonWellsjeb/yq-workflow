@@ -12,7 +12,7 @@
 
 - 非阻断原则：父任务/Figma 步骤任何环节失败只 `console.error` warn，不 throw、不影响 fetch 成功。
 - 不改 progress 步骤数（保持 8 步），不改 SKILL.md。
-- `ancestorIds` 数组最后一个元素 = 直接父任务 task ID；为空/不存在则跳过。
+- `ancestorIds` 数组第一个元素 = 直接父任务 task ID；为空/不存在则跳过。
 - Figma 链接正则匹配 `figma.com/design/<fileKey>/...?node-id=<nodeId>`，nodeId 的 `-` 转 `:` 给 API。
 - 现有包风格：private、ESM、无构建（esbuild 直接引用 src）、函数签名需 JSDoc。
 - 测试用 Node 原生 `node:test` + `node:assert/strict`，**禁止 vitest**。
@@ -374,8 +374,8 @@ export async function fetchParentTask(taskDir: string): Promise<void> {
     return
   }
 
-  // 直接父任务 = ancestorIds 数组最后一个
-  const parentId = ancestorIds[ancestorIds.length - 1]!
+  // 直接父任务 = ancestorIds 数组第一个
+  const parentId = ancestorIds[0]!
   try {
     const res = (await getTaskById(parentId)) as { result?: Record<string, unknown> }
     const parentTask = res?.result

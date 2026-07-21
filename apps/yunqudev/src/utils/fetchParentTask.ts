@@ -31,8 +31,8 @@ export async function fetchParentTask(taskDir: string): Promise<void> {
     return
   }
 
-  // 直接父任务 = ancestorIds 数组最后一个
-  const parentId = ancestorIds[ancestorIds.length - 1]!
+  // 直接父任务 = ancestorIds 数组第一个
+  const parentId = ancestorIds[0]!
   try {
     const res = (await getTaskById(parentId)) as { result?: Record<string, unknown> }
     const parentTask = res?.result
