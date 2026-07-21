@@ -126,6 +126,47 @@ webhook-cli set requireToken false                  # 设置 boolean
 
 > 失败的任务不会阻断其他任务，也不返回 5xx（避免 GitLab 无意义重试）；失败明细在响应体与日志中。
 
+## 可合并状态邮件通知
+
+webhook 在 MR 进入可合并状态（`merge_status === 'can_be_merged'`）时，自动发邮件通知 assignees，作者 cc 抄送。
+
+### 触发条件
+
+- `object_kind === 'merge_request'`
+- `action ∈ { update, approved, approval, open, reopen, unapproval }`
+- `state === 'opened'`
+- `merge_status === 'can_be_merged'`
+- 至少 1 个 assignee
+
+> MR 合并事件仍走原有 Teambition 流转逻辑，互不干扰。
+
+### 幂等
+
+按 `mergeable-notify:<projectId>:<mrIid>:<headSha>` 记录，同一 commit SHA 只通知一次；新 push 后 SHA 变化可再次通知。
+
+### 配置
+
+在 `config.local.json` 增加 `email` 段（缺失时特性静默禁用）：
+
+```json
+{
+  "email": {
+    "host": "smtp.qiye.aliyun.com",
+    "port": 465,
+    "secure": true,
+    "user": "gitlab@yunqutech.com",
+    "pass": "<客户端专用密码>",
+    "from": "GitLab 通知 <gitlab@yunqutech.com>"
+  }
+}
+```
+
+钉钉企业邮箱 SMTP 凭证：
+
+- host: `smtp.qiye.aliyun.com`
+- port: `465`（SSL）
+- pass: 在 https://qiye.aliyun.com/ 账户安全生成「客户端专用密码」（非登录密码）
+
 ## 健康检查
 
 `GET /healthz` → `{ "status": "ok" }`
