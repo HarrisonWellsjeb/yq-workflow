@@ -108,11 +108,12 @@ export function collectBlocks(node: FigmaNode, out: DocBlock[] = []): DocBlock[]
 }
 
 /**
- * 拉取 Figma 节点数据并转为 markdown 文档。兼容两种 Figma 文档插件：
- * 1. EASY-DOCS —— componentProperties 标注（[EASY-DOCS]Heading 等）
- * 2. Markdown Content —— 原生 TEXT 节点 + IMAGE fill，按 fontWeight/fontSize 映射层级
+ * 拉取 Figma 节点数据并转为 markdown 文档。兼容两种 Figma 文档表达方式：
+ * 1. EASY-DOCS（优先）—— INSTANCE 节点 name 标注 [EASY-DOCS]Heading/Paragraph，内容在 componentProperties
+ * 2. 文档容器 FRAME（兜底）—— 名为 'Markdown Content'（插件原名）或 '需求描述'（产品惯用名），
+ *    内部为 TEXT 节点（按 fontWeight/fontSize 分层）+ IMAGE fill，按 DOM 顺序收集
  *
- * 优先尝试 EASY-DOCS；若未命中任何块，再尝试从名为 "Markdown Content" 的子 FRAME 提取。
+ * 先尝试 EASY-DOCS；若未命中任何块，再查找文档容器 FRAME 提取。
  * 图片节点（IMAGE fill）通过 /images 接口批量获取 URL，生成 markdown 图片引用。
  *
  * @param fileKey Figma 文件 key（URL path 段）
@@ -156,9 +157,18 @@ export const fetchFigmaDocs = async (fileKey: string, nodeId: string): Promise<s
   return blocksToMarkdown(items.map((i) => i.block))
 }
 
-/** 递归查找名为 "Markdown Content" 的 FRAME（深度优先，返回首个命中）。 */
+/**
+ * 兜底文档容器的识别名单（大小写不敏感匹配，保留内部空格）。
+ * - 'markdown content' —— Markdown Content 插件生成的标准 FRAME 名
+ * - '需求描述' —— 产品设计师惯用的中文命名（结构同 Markdown Content）
+ * 命中其中任一即视为文档容器，按 TEXT/IMAGE 提取内容。
+ */
+const MD_CONTAINER_NAMES = new Set(['markdown content', '需求描述'])
+
+/** 递归查找文档容器 FRAME（EASY-DOCS 之外的兜底模式）。深度优先，返回首个命中。 */
 function findMarkdownContentFrame(node: FigmaNode): FigmaNode | null {
-  if (node.type === 'FRAME' && node.name?.trim().toLowerCase() === 'markdown content') {
+  const norm = (node.name ?? '').trim().toLowerCase()
+  if (node.type === 'FRAME' && MD_CONTAINER_NAMES.has(norm)) {
     return node
   }
   for (const child of node.children ?? []) {

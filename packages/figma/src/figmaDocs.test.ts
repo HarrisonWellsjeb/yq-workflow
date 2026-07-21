@@ -154,3 +154,39 @@ test('blocksToMarkdown：EASY-DOCS 非 Heading/Paragraph 原样输出', () => {
 test('blocksToMarkdown：空数组返回空串', () => {
   assert.equal(blocksToMarkdown([]), '')
 })
+
+// ===== 文档容器 FRAME 识别（Markdown Content / 需求描述）=====
+// 这部分逻辑在 figmaDocs.ts 内部（findMarkdownContentFrame），通过 fetchFigmaDocs 间接验证；
+// 这里直接测试 export 的 blocksToMarkdown 与 extractTextBlock 组合，确认容器内 TEXT 提取正确。
+
+test('容器内 TEXT 组合：标题层级 + 正文 + 嵌套', () => {
+  // 模拟 "需求描述" FRAME 的结构
+  const frame: FigmaNode = {
+    id: '1',
+    name: '需求描述',
+    type: 'FRAME',
+    children: [
+      { id: '2', name: '标题', type: 'TEXT', characters: '需求标题', style: { fontWeight: 700, fontSize: 24 } },
+      { id: '3', name: 'p', type: 'TEXT', characters: '正文内容', style: { fontWeight: 400, fontSize: 16 } },
+      {
+        id: '4', name: '嵌套表格', type: 'FRAME',
+        children: [
+          { id: '5', name: 't', type: 'TEXT', characters: '表格文字', style: { fontWeight: 400, fontSize: 16 } },
+        ],
+      },
+    ],
+  }
+  // 模拟 collectMdItems 的遍历逻辑（手动展开，验证 extractTextBlock 在容器场景下的行为）
+  const blocks: DocBlock[] = []
+  function walk(n: FigmaNode) {
+    const b = extractTextBlock(n)
+    if (b) { blocks.push(b); return }
+    for (const c of n.children ?? []) walk(c)
+  }
+  walk(frame)
+  assert.equal(blocks.length, 3)
+  assert.equal(blocks[0]!.kind, 'Heading')
+  assert.equal(blocks[0]!.level, 1)
+  assert.equal(blocks[1]!.kind, 'Paragraph')
+  assert.equal(blocks[2]!.content, '表格文字')
+})
