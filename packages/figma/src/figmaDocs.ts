@@ -13,17 +13,21 @@ export interface FigmaNode {
   style?: { fontSize?: number; fontWeight?: number }
   /** 填充（IMAGE fill 含 imageRef，用于提取图片）。 */
   fills?: Array<{ type: string; imageRef?: string }>
+  /** Auto Layout 模式：'HORIZONTAL' | 'VERTICAL'（无则非 auto layout）。 */
+  layoutMode?: string
 }
 
 /** 文档块（从节点提取后的中间表示）。 */
 export interface DocBlock {
-  /** 'Heading' 标题 / 'Paragraph' 正文 / 'Image' 图片；EASY-DOCS 还可能是任意组件类型名（如 'Paragraph'、'Heading'）。 */
-  kind: 'Heading' | 'Paragraph' | 'Image' | (string & {})
+  /** 'Heading' 标题 / 'Paragraph' 正文 / 'Image' 图片 / 'Table' 表格。 */
+  kind: 'Heading' | 'Paragraph' | 'Image' | 'Table' | (string & {})
   content: string
   /** 标题层级 1-6（仅 Heading）。 */
   level?: number
   /** 图片 URL（仅 Image）。 */
   url?: string
+  /** 表格行（仅 Table），每行是单元格文本数组；首行视为表头。 */
+  rows?: string[][]
 }
 
 /** 从单个节点提取 EASY-DOCS 文档块（非 EASY-DOCS 节点返回 null）。 */
@@ -94,12 +98,30 @@ export function blocksToMarkdown(blocks: DocBlock[]): string {
     } else if (b.kind === 'Image' && b.url) {
       lines.push(`![${b.content}](${b.url})`)
       lines.push('')
+    } else if (b.kind === 'Table' && b.rows && b.rows.length > 0) {
+      lines.push(...tableToMarkdownLines(b.rows))
+      lines.push('')
     } else {
       lines.push(b.content)
       lines.push('')
     }
   }
   return lines.join('\n').trimEnd() + '\n'
+}
+
+/** 将表格行数组转为 GFM table 行（首行作表头 + 分隔行 + 数据行）。 */
+function tableToMarkdownLines(rows: string[][]): string[] {
+  const out: string[] = []
+  const header = rows[0] ?? []
+  const colCount = header.length
+  out.push('| ' + header.map((c) => c.replace(/\|/g, '\\|').replace(/\n/g, ' ')).join(' | ') + ' |')
+  out.push('| ' + Array(colCount).fill('---').join(' | ') + ' |')
+  for (const row of rows.slice(1)) {
+    // 补齐列数（不足补空，超长截断）
+    const padded = [...row, ...Array(Math.max(0, colCount - row.length)).fill('')].slice(0, colCount)
+    out.push('| ' + padded.map((c) => c.replace(/\|/g, '\\|').replace(/\n/g, ' ')).join(' | ') + ' |')
+  }
+  return out
 }
 
 /** 深度优先遍历收集所有 EASY-DOCS 块（对外保留，兼容旧调用/测试）。 */
@@ -200,8 +222,48 @@ function collectMdItems(frame: FigmaNode): MdItem[] {
       items.push({ block: textBlock, nodeId: n.id })
       return
     }
+    // 识别 auto layout 表格：VERTICAL 容器内 ≥2 个 HORIZONTAL 行，每行 ≥2 列
+    const tableRows = tryExtractTable(n)
+    if (tableRows) {
+      items.push({ block: { kind: 'Table', content: '', rows: tableRows }, nodeId: n.id })
+      return
+    }
     for (const child of n.children ?? []) walk(child)
   }
   walk(frame)
   return items
+}
+
+/**
+ * 尝试从节点提取 auto layout 表格。
+ * 识别规则：节点本身 layoutMode=VERTICAL，子节点 ≥2 个且都是 layoutMode=HORIZONTAL，
+ * 每个 HORIZONTAL 行的子节点（VERTICAL 列）各取一个 TEXT 作为单元格。
+ * 不符合则返回 null。
+ */
+function tryExtractTable(node: FigmaNode): string[][] | null {
+  if (node.layoutMode !== 'VERTICAL' || !node.children || node.children.length < 2) return null
+  const rows: string[][] = []
+  let colCount = 0
+  for (const row of node.children) {
+    if (row.layoutMode !== 'HORIZONTAL' || !row.children || row.children.length < 2) return null
+    // 每个 HORIZONTAL 行的子节点是一个 VERTICAL 列容器，内部有 TEXT
+    const cells: string[] = []
+    for (const col of row.children) {
+      cells.push(collectFirstText(col))
+    }
+    if (colCount === 0) colCount = cells.length
+    else if (cells.length !== colCount) return null // 列数必须一致
+    rows.push(cells)
+  }
+  return rows
+}
+
+/** 深度优先收集节点内首个非空 TEXT 的 characters（找不到返回空串）。 */
+function collectFirstText(node: FigmaNode): string {
+  if (node.type === 'TEXT') return (node.characters ?? '').trim()
+  for (const child of node.children ?? []) {
+    const t = collectFirstText(child)
+    if (t) return t
+  }
+  return ''
 }

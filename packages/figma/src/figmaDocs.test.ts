@@ -190,3 +190,37 @@ test('容器内 TEXT 组合：标题层级 + 正文 + 嵌套', () => {
   assert.equal(blocks[1]!.kind, 'Paragraph')
   assert.equal(blocks[2]!.content, '表格文字')
 })
+
+// ===== 表格识别（auto layout VERTICAL→HORIZONTAL→VERTICAL + TEXT）=====
+
+test('blocksToMarkdown：Table 块输出 GFM 表格', () => {
+  const blocks: DocBlock[] = [
+    {
+      kind: 'Table',
+      content: '',
+      rows: [
+        ['项目', '范围'],
+        ['影响功能点', '账号/Schema/表'],
+        ['影响数据源', '-'],
+      ],
+    },
+  ]
+  const md = blocksToMarkdown(blocks)
+  assert.equal(
+    md,
+    '| 项目 | 范围 |\n| --- | --- |\n| 影响功能点 | 账号/Schema/表 |\n| 影响数据源 | - |\n',
+  )
+})
+
+test('blocksToMarkdown：Table 中 | 和换行被转义', () => {
+  const blocks: DocBlock[] = [
+    {
+      kind: 'Table',
+      content: '',
+      rows: [['a|b', 'c\nd']],
+    },
+  ]
+  const md = blocksToMarkdown(blocks)
+  assert.ok(md.includes('a\\|b'))
+  assert.ok(md.includes('c d'))
+})
