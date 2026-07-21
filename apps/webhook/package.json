@@ -18,9 +18,13 @@
   "dependencies": {
     "@yq-workflow/gitlab": "workspace:*",
     "@yq-workflow/teambition": "workspace:*",
-    "fastify": "^5.2.1"
+    "fastify": "^5.2.1",
+    "nodemailer": "^9.0.3"
   },
   "engines": {
     "node": ">=20"
+  },
+  "devDependencies": {
+    "@types/nodemailer": "^8.0.1"
   }
 }
