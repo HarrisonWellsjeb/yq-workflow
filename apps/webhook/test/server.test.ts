@@ -6,6 +6,7 @@ import { buildServer, type ServerDeps } from '../src/server'
 import type { WebhookConfig } from '../src/config'
 import type { TeambitionApi } from '../src/webhook/handleMerge'
 import type { ProcessedStore } from '../src/util/processedStore'
+import type { Mailer, SendMailOptions } from '../src/service/mailer'
 
 const names = { defect: '已修复未打包', task: '开发完成' }
 const note = 'MR 已合并，自动流转'
@@ -43,7 +44,11 @@ const baseConfig = (): WebhookConfig => ({
   teambition: { APP_ID: '', APP_SECRET: '', ORG_ID: '' },
 })
 
-const mergeEvent = (lastCommitTitle = 'fix: LTNQ-1 修复bug', sha = 'sha1', mrTitle = 'MR 标题不重要') => ({
+const mergeEvent = (
+  lastCommitTitle = 'fix: LTNQ-1 修复bug',
+  sha = 'sha1',
+  mrTitle = 'MR 标题不重要',
+) => ({
   object_kind: 'merge_request',
   object_attributes: {
     iid: 1,
@@ -253,5 +258,141 @@ test('流转说明包含 MR 编号', async () => {
     body: mergeEvent('fix: LTNQ-1 修复'),
   })
   assert.equal(observedNote, '[MR!1]已合并，任务自动流转')
+  await s.close()
+})
+
+const mergeableEvent = () => ({
+  object_kind: 'merge_request',
+  project: {
+    id: 45,
+    name: 'web-ui',
+    web_url: 'http://x',
+    path_with_namespace: 'g/p',
+  },
+  object_attributes: {
+    iid: 1012,
+    title: 'LTNQ-20414 x',
+    action: 'update',
+    state: 'opened',
+    merge_status: 'can_be_merged',
+    url: 'http://x/mr/1012',
+    source_branch: 'a',
+    target_branch: 'b',
+    last_commit: { id: 'sha1', title: 'LTNQ-20414 x' },
+  },
+  user: { name: 'U', username: 'u', email: 'u@x.com' },
+  assignees: [{ id: 2, name: 'A', username: 'aa', email: 'a@x.com' }],
+})
+
+const mockMailer = (cap: { opts?: SendMailOptions }): Mailer => ({
+  sendMail: async (opts) => {
+    cap.opts = opts
+  },
+})
+
+const appWithMail = async (
+  overrides: Partial<ServerDeps> = {},
+  opts: { withEmail?: boolean } = {},
+) =>
+  buildServer(
+    {
+      ...baseConfig(),
+      ...(opts.withEmail === false
+        ? {}
+        : {
+            email: {
+              host: 'smtp.example.com',
+              port: 465,
+              secure: true,
+              user: 'sender@example.com',
+              pass: 'pwd',
+              from: 'X <sender@example.com>',
+            },
+          }),
+    },
+    {
+      teambition: mockTb(),
+      store: memStore(),
+      notifyStore: memStore(),
+      log: { info() {}, warn() {}, error() {} },
+      ...overrides,
+    },
+  )
+
+test('可合并事件：发邮件返回 processed', async () => {
+  const cap: { opts?: SendMailOptions } = {}
+  const s = await appWithMail({ mailer: mockMailer(cap) })
+  const res = await s.inject({
+    method: 'POST',
+    url: '/webhook',
+    headers: { 'x-gitlab-token': 'sec' },
+    payload: mergeableEvent(),
+  })
+  assert.equal(res.statusCode, 200)
+  assert.equal(res.json().processed, true)
+  assert.deepEqual(res.json().notified, ['a@x.com'])
+  assert.equal(cap.opts?.subject, '[GitLab 通知] MR!1012 待合并')
+  await s.close()
+})
+
+test('可合并事件：email 配置缺失返回 skipped', async () => {
+  const cap: { opts?: SendMailOptions } = {}
+  const s = await appWithMail({ mailer: mockMailer(cap) }, { withEmail: false })
+  const res = await s.inject({
+    method: 'POST',
+    url: '/webhook',
+    headers: { 'x-gitlab-token': 'sec' },
+    payload: mergeableEvent(),
+  })
+  assert.equal(res.statusCode, 200)
+  assert.equal(res.json().skipped, 'mergeable-notify disabled: no email config')
+  assert.equal(cap.opts, undefined)
+  await s.close()
+})
+
+test('可合并事件：幂等命中返回 skipped', async () => {
+  const store = memStore()
+  store.mark('mergeable-notify:45:1012:sha1', {})
+  const cap: { opts?: SendMailOptions } = {}
+  const s = await appWithMail({ mailer: mockMailer(cap), notifyStore: store })
+  const res = await s.inject({
+    method: 'POST',
+    url: '/webhook',
+    headers: { 'x-gitlab-token': 'sec' },
+    payload: mergeableEvent(),
+  })
+  assert.equal(res.statusCode, 200)
+  assert.equal(res.json().skipped, 'already notified for this SHA')
+  assert.equal(cap.opts, undefined)
+  await s.close()
+})
+
+test('合并事件不受影响（与可合并分支互斥）', async () => {
+  const cap: { opts?: SendMailOptions } = {}
+  const s = await appWithMail({ mailer: mockMailer(cap) })
+  const res = await s.inject({
+    method: 'POST',
+    url: '/webhook',
+    headers: { 'x-gitlab-token': 'sec' },
+    payload: mergeEvent(),
+  })
+  assert.equal(res.statusCode, 200)
+  assert.equal(res.json().processed, true)
+  assert.equal(cap.opts, undefined)
+  await s.close()
+})
+
+test('非 merge_request 事件：跳过', async () => {
+  const cap: { opts?: SendMailOptions } = {}
+  const s = await appWithMail({ mailer: mockMailer(cap) })
+  const res = await s.inject({
+    method: 'POST',
+    url: '/webhook',
+    headers: { 'x-gitlab-token': 'sec' },
+    payload: { object_kind: 'push' },
+  })
+  assert.equal(res.statusCode, 200)
+  assert.equal(res.json().skipped, 'not a merge event')
+  assert.equal(cap.opts, undefined)
   await s.close()
 })
