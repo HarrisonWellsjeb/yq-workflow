@@ -152,27 +152,109 @@ export const createMailer = (cfg: MailerConfig, deps?: MailerDeps): Mailer
 - 依赖：新增 `nodemailer`（+ `@types/nodemailer`）到 `apps/webhook/package.json`
 - SMTP 协议由钉钉邮箱提供（具体 host/port 待运维确认，设计文档占位）
 
-### 3.5 邮件正文模板
+### 5. 邮件模板（已与用户确认）
 
-```
-主题：[GitLab] MR 可合并：列级权限配置读写按钮新增 tooltip 提示
+### 5.1 配置（已验证可用）
 
-正文（HTML）：
-<h3>${mrTitle}</h3>
-<p>
-  项目：${projectName}<br/>
-  分支：${sourceBranch} → ${targetBranch}<br/>
-  作者：${authorName}
-</p>
-<p>
-  👉 <a href="${mrUrl}">前往评审</a>
-</p>
-<p style="color:#888;font-size:12px;">
-  此邮件由 GitLab webhook 自动发送，MR 进入可合并状态时触发。
-</p>
+```json
+{
+  "email": {
+    "host": "smtp.qiye.aliyun.com",
+    "port": 465,
+    "secure": true,
+    "user": "gitlab@yunqutech.com",
+    "pass": "<客户端专用密码>",
+    "from": "GitLab 通知 <gitlab@yunqutech.com>"
+  }
+}
 ```
 
-收件人：`assignees[].email`（可多人，邮件 to 字段同时列所有评审人，便于互相看到谁也在评审）
+实测通过 nodemailer 发送测试邮件成功（messageId `<...@yunqutech.com>`）。
+
+### 5.2 主题
+
+```
+[GitLab 通知] MR!<iid> 待合并
+```
+
+例：`[GitLab 通知] MR!1012 待合并`
+
+### 5.3 收件人
+
+- **To**：`assignees[].email`（多人并列）
+- **Cc**：MR 作者邮箱（`user.email`，从 payload 顶层取）
+
+### 5.4 HTML 正文
+
+```html
+<div style="font-family:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;color:#1f2329;max-width:680px;margin:0 auto;padding:24px;">
+  <h2 style="margin:0 0 8px;font-size:18px;font-weight:600;">${mrTitle}</h2>
+  <div style="display:inline-block;padding:2px 10px;border-radius:4px;background:#e7f6ed;color:#1a7f37;font-size:12px;font-weight:500;margin-bottom:16px;">✓ 可合并</div>
+
+  <table style="width:100%;border-collapse:collapse;font-size:14px;margin-bottom:20px;">
+    <tr>
+      <td style="padding:6px 0;color:#6b7280;width:90px;vertical-align:top;">项目</td>
+      <td style="padding:6px 0;">${projectPath}</td>
+    </tr>
+    <tr>
+      <td style="padding:6px 0;color:#6b7280;vertical-align:top;">分支</td>
+      <td style="padding:6px 0;"><code style="background:#f3f4f6;padding:1px 6px;border-radius:3px;font-size:13px;">${sourceBranch}</code> → <code style="background:#f3f4f6;padding:1px 6px;border-radius:3px;font-size:13px;">${targetBranch}</code></td>
+    </tr>
+    <tr>
+      <td style="padding:6px 0;color:#6b7280;vertical-align:top;">作者</td>
+      <td style="padding:6px 0;">${authorName}（@${authorUsername}）</td>
+    </tr>
+    <tr>
+      <td style="padding:6px 0;color:#6b7280;vertical-align:top;">状态</td>
+      <td style="padding:6px 0;">所有冲突已解决、检查通过，可以合并</td>
+    </tr>
+    <tr>
+      <td style="padding:6px 0;color:#6b7280;vertical-align:top;">任务</td>
+      <td style="padding:6px 0;">${tbIds.map(id => `<a href="https://www.teambition.com/task/${id}" style="color:#0969da;text-decoration:none;">${id}</a>`).join('、')}</td>
+    </tr>
+  </table>
+
+  <a href="${mrUrl}" style="display:inline-block;padding:10px 24px;background:#1f75cb;color:#fff;text-decoration:none;border-radius:6px;font-size:14px;font-weight:500;">前往合并 →</a>
+
+  <p style="margin:24px 0 0;color:#9ca3af;font-size:12px;line-height:1.6;">此邮件由 GitLab webhook 在 MR 进入可合并状态时自动发送。如已处理请忽略。</p>
+</div>
+```
+
+**字段映射**：
+- `${mrTitle}` ← `object_attributes.title`
+- `${mrIid}` ← `object_attributes.iid`
+- `${projectPath}` ← `project.path_with_namespace`（缺失时降级为 `project.name`）
+- `${sourceBranch}` ← `object_attributes.source_branch`
+- `${targetBranch}` ← `object_attributes.target_branch`
+- `${authorName}` ← `user.name`
+- `${authorUsername}` ← `user.username`
+- `${mrUrl}` ← `object_attributes.url`
+- `${tbIds}` ← `parseTbIds(title + last_commit.title)`（沿用现有 `apps/webhook/src/webhook/parseTbIds.ts`，可能为空数组 → 隐藏任务行）
+
+### 5.5 模板封装
+
+新增 `apps/webhook/src/service/mailTemplate.ts` 导出纯函数：
+
+```ts
+/**
+ * 渲染「可合并通知」邮件 HTML。
+ * @param input MR 必要字段
+ * @returns { subject, html }
+ */
+export const renderMergeableMail = (input: {
+  mrTitle: string
+  mrIid: number | string
+  projectPath: string
+  sourceBranch: string
+  targetBranch: string
+  authorName: string
+  authorUsername: string
+  mrUrl: string
+  tbIds: string[]
+}): { subject: string; html: string }
+```
+
+便于单测 + 未来调整模板不影响调用方。
 
 ## 4. 组件设计
 
@@ -338,7 +420,11 @@ export const handleMergeableNotify = async (
 
 ## 8. 开放问题
 
-- **SMTP 服务器地址**：钉钉企业邮箱 SMTP host/port/auth 需要运维提供
-- **发件人账号**：是否需要专用账号（如 `gitlab-notify@yunqutech.com`），还是借用现有人工账号
 - **GitLab webhook 重试**：GitLab 对 5xx 响应会重试，需确认重试次数与间隔，避免幂等存储尚未写入时被重复触发（首版接受短暂重复，未来可在 mailer 加 messageId 去重）
 - **pipeline event**：是否需要同时监听 pipeline 事件（CI 通过后 merge_status 才会刷新为 can_be_merged）。首版只监听 merge_request 事件，若发现实际场景下错过 CI 完成后通知，再扩展监听 pipeline event
+
+## 9. 已确认事项
+
+- ✅ **SMTP 凭证**：账号 `gitlab@yunqutech.com` / 客户端专用密码已配置，通过 nodemailer 实测可发信（钉钉企业邮箱 `smtp.qiye.aliyun.com:465`）
+- ✅ **配置落地**：`apps/webhook/config.local.json` 的 `email` 段已写入（已 gitignore，不入库）
+- ✅ **邮件模板**：主题 `[GitLab 通知] MR!<iid> 待合并`、HTML 布局含项目/分支/作者/状态/任务号/合并按钮，已发送预览邮件给用户确认效果
