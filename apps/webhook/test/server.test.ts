@@ -331,7 +331,7 @@ test('可合并事件：发邮件返回 processed', async () => {
   assert.equal(res.statusCode, 200)
   assert.equal(res.json().processed, true)
   assert.deepEqual(res.json().notified, ['a@x.com'])
-  assert.equal(cap.opts?.subject, '[GitLab 通知] MR!1012 待合并')
+  assert.equal(cap.opts?.subject, 'MR待合并，急急急!!!')
   await s.close()
 })
 

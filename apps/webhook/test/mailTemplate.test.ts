@@ -14,9 +14,9 @@ const baseInput = {
   tbIds: ['LTNQ-20414'],
 }
 
-test('主题格式：[GitLab 通知] MR!<iid> 待合并', () => {
+test('主题格式：MR待合并，急急急!!!', () => {
   const { subject } = renderMergeableMail(baseInput)
-  assert.equal(subject, '[GitLab 通知] MR!1012 待合并')
+  assert.equal(subject, 'MR待合并，急急急!!!')
 })
 
 test('HTML 包含 MR 标题、可合并标签、项目、分支、作者', () => {
@@ -34,6 +34,14 @@ test('HTML 包含 MR 链接按钮', () => {
   const { html } = renderMergeableMail(baseInput)
   assert.match(html, /href="http:\/\/yunqutech\.gitlab\.com\/x\/-\/merge_requests\/1012"/)
   assert.match(html, /前往合并/)
+})
+
+test('标题前缀 !iid 是可点击链接，格式 !iid: 标题', () => {
+  const { html } = renderMergeableMail(baseInput)
+  assert.match(
+    html,
+    /<a href="http:\/\/yunqutech\.gitlab\.com\/x\/-\/merge_requests\/1012"[^>]*>!1012<\/a>: 列级权限配置读写按钮新增 tooltip 提示/,
+  )
 })
 
 test('tbIds 非空时显示任务链接', () => {
@@ -56,5 +64,5 @@ test('多个 tbIds 用顿号分隔', () => {
 
 test('mrIid 支持字符串', () => {
   const { subject } = renderMergeableMail({ ...baseInput, mrIid: '1012' })
-  assert.equal(subject, '[GitLab 通知] MR!1012 待合并')
+  assert.equal(subject, 'MR待合并，急急急!!!')
 })
