@@ -32,7 +32,7 @@ export interface MergeableMailInput {
 export const renderMergeableMail = (
   input: MergeableMailInput,
 ): { subject: string; html: string } => {
-  const subject = `MR待合并，急急急!!!`
+  const subject = `MR 待合并，急急急!!!`
 
   const taskRow =
     input.tbIds.length > 0
@@ -49,7 +49,7 @@ export const renderMergeableMail = (
 
   const html = `
 <div style="font-family:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;color:#1f2329;max-width:680px;margin:0 auto;padding:24px;">
-  <h2 style="margin:0 0 8px;font-size:18px;font-weight:600;"><a href="${safeUrl(input.mrUrl)}" style="color:#1f2329;text-decoration:none;">!${input.mrIid}</a>: ${escapeHtml(input.mrTitle)}</h2>
+  <h2 style="margin:0 0 8px;font-size:18px;font-weight:600;"><a href="${safeUrl(input.mrUrl)}" style="color:#0969da;text-decoration:none;">!${input.mrIid}</a>: ${escapeHtml(input.mrTitle)}</h2>
   <div style="display:inline-block;padding:2px 10px;border-radius:4px;background:#e7f6ed;color:#1a7f37;font-size:12px;font-weight:500;margin-bottom:16px;">✓ 可合并</div>
 
   <table style="width:100%;border-collapse:collapse;font-size:14px;margin-bottom:20px;">

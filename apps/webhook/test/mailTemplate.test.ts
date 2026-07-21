@@ -14,9 +14,9 @@ const baseInput = {
   tbIds: ['LTNQ-20414'],
 }
 
-test('主题格式：MR待合并，急急急!!!', () => {
+test('主题格式：MR 待合并，急急急!!!', () => {
   const { subject } = renderMergeableMail(baseInput)
-  assert.equal(subject, 'MR待合并，急急急!!!')
+  assert.equal(subject, 'MR 待合并，急急急!!!')
 })
 
 test('HTML 包含 MR 标题、可合并标签、项目、分支、作者', () => {
@@ -64,7 +64,7 @@ test('多个 tbIds 用顿号分隔', () => {
 
 test('mrIid 支持字符串', () => {
   const { subject } = renderMergeableMail({ ...baseInput, mrIid: '1012' })
-  assert.equal(subject, 'MR待合并，急急急!!!')
+  assert.equal(subject, 'MR 待合并，急急急!!!')
 })
 
 test('mrTitle 含 HTML 标签时被转义，防止注入', () => {

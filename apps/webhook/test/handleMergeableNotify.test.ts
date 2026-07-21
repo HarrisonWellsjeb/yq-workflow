@@ -57,7 +57,7 @@ test('正常路径：发邮件给 assignees，cc 作者，记幂等', async () =
   })
 
   assert.deepEqual(result.notified, ['ling.zhong@yunqutech.com'])
-  assert.equal(cap.opts?.subject, 'MR待合并，急急急!!!')
+  assert.equal(cap.opts?.subject, 'MR 待合并，急急急!!!')
   assert.deepEqual(cap.opts?.to, ['ling.zhong@yunqutech.com'])
   assert.deepEqual(cap.opts?.cc, ['jie.bao@yunqutech.com'])
   assert.match(cap.opts?.html as string, /列级权限配置 LTNQ-20414/)
