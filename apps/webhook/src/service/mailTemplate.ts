@@ -169,3 +169,43 @@ export const renderUnresolvedMail = (
 
   return { subject, html }
 }
+
+export interface NotifyFailMailInput {
+  mrTitle: string
+  mrIid: number | string
+  mrUrl: string
+  errorMessage: string
+  retryCount: number
+}
+
+/**
+ * 渲染「通知失败」邮件（评审人邮件未送达，提醒作者手动处理）。
+ * 风格与其他模板一致，橙色警告标签 + 错误详情 + 红色按钮。
+ */
+export const renderNotifyFailMail = (
+  input: NotifyFailMailInput,
+): { subject: string; html: string } => {
+  const subject = `[通知失败] 评审人邮件未送达：${input.mrTitle}`
+
+  const html = `
+<div style="font-family:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;color:#1f2329;max-width:680px;margin:0 auto;padding:24px;">
+  <h2 style="margin:0 0 8px;font-size:18px;font-weight:600;"><a href="${safeUrl(input.mrUrl)}" style="color:#0969da !important;text-decoration:none !important;">!${input.mrIid}</a>: ${escapeHtml(input.mrTitle)}</h2>
+  <div style="display:inline-block;padding:2px 10px;border-radius:4px;background:#fff7ed;color:#ea580c;font-size:12px;font-weight:500;margin-bottom:16px;">⚠ 通知失败（已重试 ${input.retryCount} 次）</div>
+
+  <table style="width:100%;border-collapse:collapse;font-size:14px;margin-bottom:20px;">
+    <tr>
+      <td style="padding:6px 0;color:#6b7280;width:90px;vertical-align:top;">错误</td>
+      <td style="padding:6px 0;color:#dc2626;">${escapeHtml(input.errorMessage)}</td>
+    </tr>
+  </table>
+
+  <p style="margin:0 0 16px;font-size:14px;color:#374151;">通知评审人合并的邮件未能送达，请手动通知评审人。</p>
+
+  <a href="${safeUrl(input.mrUrl)}" style="display:inline-block;padding:10px 24px;background:#dc2626;color:#fff;text-decoration:none;border-radius:6px;font-size:14px;font-weight:500;">前往查看 →</a>
+
+  <p style="margin:24px 0 0;color:#9ca3af;font-size:12px;line-height:1.6;">此邮件由 GitLab webhook 在通知失败时自动发送。</p>
+</div>
+`.trim()
+
+  return { subject, html }
+}

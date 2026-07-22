@@ -5,6 +5,7 @@ import { type UserEmailCache, createUserEmailCache } from '../service/userCache'
 import {
   renderMergeableMail,
   renderUnresolvedMail,
+  renderNotifyFailMail,
   type UnresolvedDiscussion,
 } from '../service/mailTemplate'
 import { parseTbIds } from './parseTbIds'
@@ -191,13 +192,17 @@ export const handleReviewNote = async (
         error: err instanceof Error ? err.message : String(err),
       })
       if (authorEmail) {
+        const errorMsg = err instanceof Error ? err.message : String(err)
+        const { subject: failSubject, html: failHtml } = renderNotifyFailMail({
+          mrTitle: mr.title,
+          mrIid: mr.iid,
+          mrUrl: mr.web_url,
+          errorMessage: errorMsg,
+          retryCount: MAIL_MAX_RETRIES,
+        })
         await sendMailWithRetry(
           mailer,
-          {
-            to: [authorEmail],
-            subject: `[通知失败] 评审人邮件未送达：${mr.title}`,
-            html: `<p>通知评审人合并的邮件发送失败（已重试 ${MAIL_MAX_RETRIES} 次）。</p><p>MR：<a href="${mr.web_url}">${mr.title}</a></p><p style="color:#dc2626;">${err instanceof Error ? err.message : String(err)}</p><p>请手动通知评审人。</p>`,
-          },
+          { to: [authorEmail], subject: failSubject, html: failHtml },
           log,
           retryDelays,
         ).catch(() => {})

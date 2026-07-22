@@ -269,8 +269,10 @@ test('邮件发送失败 3 次后：通知作者通知失败', async () => {
   assert.equal(result.action, 'mergeable')
   assert.equal(calls, 3) // 重试 3 次
   // 通知失败邮件发给作者
-  assert.match(fallbackCap.opts?.subject as string, /通知失败/)
+  assert.match(fallbackCap.opts?.subject as string, /\[通知失败\]/)
   assert.deepEqual(fallbackCap.opts?.to, ['jie.bao@yunqutech.com'])
+  assert.match(fallbackCap.opts?.html as string, /SMTP timeout/)
+  assert.match(fallbackCap.opts?.html as string, /已重试 3 次/)
 })
 
 test('邮件发送重试后第 2 次成功：正常完成', async () => {
