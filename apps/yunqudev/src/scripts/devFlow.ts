@@ -278,7 +278,7 @@ async function main(): Promise<void> {
   const sub = argv[0]
   const { positional, flags } = parseArgs(argv.slice(1), ['dry-run'], ['footer'])
   const id = positional[0]
-  const NO_ID_SUBS = new Set(['login', 'login-gitlab', 'login-figma'])
+  const NO_ID_SUBS = new Set(['login', 'login-gitlab', 'login-figma', 'login-dingtalk'])
   if (!sub || (!NO_ID_SUBS.has(sub) && !id)) {
     process.stderr.write(
       '用法: devFlow <init|next|mark|fetch|branch|commit|post|list-commits|login|login-gitlab|login-figma> <id> [...]\n' +
@@ -292,7 +292,8 @@ async function main(): Promise<void> {
         '  list-commits <id>\n' +
         '  login\n' +
         '  login-gitlab\n' +
-        '  login-figma\n',
+        '  login-figma\n' +
+        '  login-dingtalk\n',
     )
     process.exit(EXIT_ERR)
   }
@@ -348,6 +349,17 @@ async function main(): Promise<void> {
       const loginScript = join(__dirname, 'login-figma.js')
       if (!existsSync(loginScript)) {
         process.stderr.write(`[devFlow login-figma] login-figma.js 不存在：${loginScript}\n`)
+        code = EXIT_ERR
+      } else {
+        const r = spawnSync('node', [loginScript], { stdio: 'inherit', env: process.env })
+        code = r.status ?? EXIT_ERR
+      }
+      break
+    }
+    case 'login-dingtalk': {
+      const loginScript = join(__dirname, 'login-dingtalk.js')
+      if (!existsSync(loginScript)) {
+        process.stderr.write(`[devFlow login-dingtalk] login-dingtalk.js 不存在：${loginScript}\n`)
         code = EXIT_ERR
       } else {
         const r = spawnSync('node', [loginScript], { stdio: 'inherit', env: process.env })
