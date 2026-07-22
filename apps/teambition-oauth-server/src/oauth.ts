@@ -80,3 +80,80 @@ export async function exchangeUserId(
   if (!r?.userId) throw new Error('换取 userId 失败：响应缺少 userId')
   return { userId: r.userId }
 }
+
+/** exchangeDingtalkToken 的返回。 */
+interface DingtalkTokenResult {
+  accessToken: string
+  refreshToken: string
+  expiresIn: number
+}
+
+/**
+ * 用 appKey + appSecret + authCode 换取钉钉用户 token（POST /v1.0/oauth2/userAccessToken, grantType=authorization_code）。
+ * @returns { accessToken, refreshToken, expiresIn }
+ */
+export async function exchangeDingtalkToken(
+  appKey: string,
+  appSecret: string,
+  authCode: string,
+): Promise<DingtalkTokenResult> {
+  const res = await fetch('https://api.dingtalk.com/v1.0/oauth2/userAccessToken', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      clientId: appKey,
+      clientSecret: appSecret,
+      code: authCode,
+      grantType: 'authorization_code',
+    }),
+  })
+  if (!res.ok) {
+    const text = await res.text()
+    throw new Error(`换取钉钉 accessToken 失败：${res.status} ${res.statusText} - ${text}`)
+  }
+  const data = (await res.json()) as {
+    accessToken?: string
+    refreshToken?: string
+    expireIn?: number
+  }
+  if (!data.accessToken) throw new Error('换取钉钉 accessToken 失败：响应缺少 accessToken')
+  return {
+    accessToken: data.accessToken,
+    refreshToken: data.refreshToken ?? '',
+    expiresIn: data.expireIn ?? 7200,
+  }
+}
+
+/** refreshDingtalkToken 的返回。 */
+interface DingtalkRefreshResult {
+  accessToken: string
+  expiresIn: number
+}
+
+/**
+ * 用 refreshToken 刷新钉钉用户 token（POST /v1.0/oauth2/userAccessToken, grantType=refresh_token）。
+ * @returns { accessToken, expiresIn }
+ */
+export async function refreshDingtalkToken(
+  appKey: string,
+  appSecret: string,
+  refreshToken: string,
+): Promise<DingtalkRefreshResult> {
+  const res = await fetch('https://api.dingtalk.com/v1.0/oauth2/userAccessToken', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      clientId: appKey,
+      clientSecret: appSecret,
+      refreshToken,
+      grantType: 'refresh_token',
+    }),
+  })
+  if (!res.ok) {
+    const text = await res.text()
+    throw new Error(`刷新钉钉 accessToken 失败：${res.status} ${res.statusText} - ${text}`)
+  }
+  const data = (await res.json()) as { accessToken?: string; expireIn?: number }
+  if (!data.accessToken) throw new Error('刷新钉钉 accessToken 失败：响应缺少 accessToken')
+  return { accessToken: data.accessToken, expiresIn: data.expireIn ?? 7200 }
+}

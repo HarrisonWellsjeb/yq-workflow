@@ -1,6 +1,12 @@
 import { test, mock } from 'node:test'
 import assert from 'node:assert/strict'
-import { getAppToken, exchangeUserId, buildSsoUrl } from '../src/oauth'
+import {
+  getAppToken,
+  exchangeUserId,
+  buildSsoUrl,
+  exchangeDingtalkToken,
+  refreshDingtalkToken,
+} from '../src/oauth'
 
 const API_BASE = 'https://open.teambition.com/api'
 
@@ -60,5 +66,43 @@ test('exchangeUserId 正确发送 code + appToken 头，只取 userId', async ()
   assert.deepEqual(JSON.parse(opts.body as string), {
     code: 'code-abc',
     grantType: 'authorization_code',
+  })
+})
+
+test('exchangeDingtalkToken 正确发送 clientId/clientSecret + authCode，解析响应', async () => {
+  const mocked = mockFetch({ accessToken: 'dt-access', refreshToken: 'dt-refresh', expireIn: 7200 })
+  const result = await exchangeDingtalkToken('dt-key', 'dt-secret', 'auth-code-1')
+  assert.equal(result.accessToken, 'dt-access')
+  assert.equal(result.refreshToken, 'dt-refresh')
+  assert.equal(result.expiresIn, 7200)
+  const call = mocked.mock.calls[0]
+  assert.equal(call.arguments[0], 'https://api.dingtalk.com/v1.0/oauth2/userAccessToken')
+  const opts = call.arguments[1] as RequestInit
+  assert.deepEqual(JSON.parse(opts.body as string), {
+    clientId: 'dt-key',
+    clientSecret: 'dt-secret',
+    code: 'auth-code-1',
+    grantType: 'authorization_code',
+  })
+})
+
+test('exchangeDingtalkToken 失败时抛错（含响应体）', async () => {
+  mockFetch({ message: 'invalid code' }, false, 'Bad Request')
+  await assert.rejects(exchangeDingtalkToken('k', 's', 'bad'), /invalid code/)
+})
+
+test('refreshDingtalkToken 正确发送 refreshToken，解析响应', async () => {
+  const mocked = mockFetch({ accessToken: 'dt-new-access', expireIn: 7200 })
+  const result = await refreshDingtalkToken('dt-key', 'dt-secret', 'dt-refresh')
+  assert.equal(result.accessToken, 'dt-new-access')
+  assert.equal(result.expiresIn, 7200)
+  const call = mocked.mock.calls[0]
+  assert.equal(call.arguments[0], 'https://api.dingtalk.com/v1.0/oauth2/userAccessToken')
+  const opts = call.arguments[1] as RequestInit
+  assert.deepEqual(JSON.parse(opts.body as string), {
+    clientId: 'dt-key',
+    clientSecret: 'dt-secret',
+    refreshToken: 'dt-refresh',
+    grantType: 'refresh_token',
   })
 })
