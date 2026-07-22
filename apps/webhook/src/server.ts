@@ -4,10 +4,8 @@ import { pathToFileURL, fileURLToPath } from 'node:url'
 import { loadConfig, type WebhookConfig } from './config'
 import { verifyToken } from './webhook/verifyToken'
 import { isMergeEvent } from './webhook/isMergeEvent'
-import { isMergeableEvent } from './webhook/isMergeableEvent'
 import { parseTbIds } from './webhook/parseTbIds'
 import { handleMerge } from './webhook/handleMerge'
-import { handleMergeableNotify } from './webhook/handleMergeableNotify'
 import { isReviewNoteEvent } from './webhook/isReviewNoteEvent'
 import { handleReviewNote, type MrDetailRef, type DiscussionRef } from './webhook/handleReviewNote'
 import { createProcessedStore, type ProcessedStore } from './util/processedStore'
@@ -125,15 +123,6 @@ export const buildServer = (config: WebhookConfig, deps: ServerDeps = {}): Fasti
         skipped: result.skipped,
         failed: result.failed.length,
       })
-      return { processed: true, ...result }
-    }
-
-    if (isMergeableEvent(mrPayload)) {
-      if (!mailer || !config.email) {
-        log.info('mergeable-notify disabled: no email config')
-        return { skipped: 'mergeable-notify disabled: no email config' }
-      }
-      const result = await handleMergeableNotify(mrPayload, { mailer, store: notifyStore, log })
       return { processed: true, ...result }
     }
 
