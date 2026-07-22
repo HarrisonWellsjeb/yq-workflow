@@ -8,11 +8,14 @@ import { isMergeableEvent } from './webhook/isMergeableEvent'
 import { parseTbIds } from './webhook/parseTbIds'
 import { handleMerge } from './webhook/handleMerge'
 import { handleMergeableNotify } from './webhook/handleMergeableNotify'
+import { isReviewNoteEvent } from './webhook/isReviewNoteEvent'
+import { handleReviewNote, type MrDetailRef, type DiscussionRef } from './webhook/handleReviewNote'
 import { createProcessedStore, type ProcessedStore } from './util/processedStore'
 import { createMailer, type Mailer } from './service/mailer'
 import { createLog, type Logger } from './util/log'
 import { type TeambitionApi } from './webhook/handleMerge'
 import * as teambition from '@yq-workflow/teambition'
+import { getMergeRequestDetail, getMergeRequestDiscussions, getUser } from '@yq-workflow/gitlab'
 
 interface GitlabMergePayload {
   object_kind?: string
@@ -36,6 +39,17 @@ export interface ServerDeps {
   notifyStore?: ProcessedStore
   /** 测试注入 mailer；缺省在 config.email 存在时用 createMailer */
   mailer?: Mailer
+  /** 测试注入 GitLab MR 详情 fetcher；缺省用 @yq-workflow/gitlab */
+  getMergeRequestDetail?: (projectId: string, mrIid: string | number) => Promise<MrDetailRef>
+  /** 测试注入 GitLab MR 议题 fetcher；缺省用 @yq-workflow/gitlab */
+  getMergeRequestDiscussions?: (
+    projectId: string,
+    mrIid: string | number,
+  ) => Promise<DiscussionRef[]>
+  /** 测试注入 GitLab 用户 fetcher；缺省用 @yq-workflow/gitlab */
+  getUser?: (
+    userId: number,
+  ) => Promise<{ id: number; email: string; username: string; name: string }>
   log?: Logger
 }
 
@@ -52,6 +66,9 @@ export const buildServer = (config: WebhookConfig, deps: ServerDeps = {}): Fasti
     createProcessedStore(fileURLToPath(new URL('../data/mergeable-notified.json', import.meta.url)))
   const mailer = deps.mailer || (config.email ? createMailer(config.email) : undefined)
   const tb = deps.teambition || (teambition as TeambitionApi)
+  const getMrDetail = deps.getMergeRequestDetail ?? getMergeRequestDetail
+  const getMrDiscussions = deps.getMergeRequestDiscussions ?? getMergeRequestDiscussions
+  const getUserFn = deps.getUser ?? getUser
   const app = Fastify({ logger: false })
 
   app.get('/healthz', async () => ({ status: 'ok' }))
@@ -60,7 +77,8 @@ export const buildServer = (config: WebhookConfig, deps: ServerDeps = {}): Fasti
     const tokenHeader = req.headers['x-gitlab-token']
     const received = Array.isArray(tokenHeader) ? tokenHeader[0] : tokenHeader
     const payload = req.body as Record<string, unknown> | undefined
-    const eventKind = (req.headers['x-gitlab-event'] as string) || payload?.['object_kind'] || 'unknown'
+    const eventKind =
+      (req.headers['x-gitlab-event'] as string) || payload?.['object_kind'] || 'unknown'
     const action = (payload?.['object_attributes'] as { action?: string } | undefined)?.action
     const mergeStatus = (payload?.['object_attributes'] as { merge_status?: string } | undefined)
       ?.merge_status
@@ -116,6 +134,22 @@ export const buildServer = (config: WebhookConfig, deps: ServerDeps = {}): Fasti
         return { skipped: 'mergeable-notify disabled: no email config' }
       }
       const result = await handleMergeableNotify(mrPayload, { mailer, store: notifyStore, log })
+      return { processed: true, ...result }
+    }
+
+    if (isReviewNoteEvent(mrPayload)) {
+      if (!mailer || !config.email) {
+        log.info('note-notify disabled: no email config')
+        return { skipped: 'note-notify disabled: no email config' }
+      }
+      const result = await handleReviewNote(mrPayload, {
+        mailer,
+        store: notifyStore,
+        log,
+        getMergeRequestDetail: getMrDetail,
+        getMergeRequestDiscussions: getMrDiscussions,
+        getUser: getUserFn,
+      })
       return { processed: true, ...result }
     }
 

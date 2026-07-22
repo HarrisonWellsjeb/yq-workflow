@@ -416,3 +416,131 @@ test('可合并事件：SMTP 失败时返回 500（触发 GitLab 重试）', asy
   assert.equal(notifyStore.has('mergeable-notify:45:1012:sha1'), false)
   await s.close()
 })
+
+const noteEvent = (authorId = 1, noteId = 99999) => ({
+  object_kind: 'note',
+  object_attributes: {
+    id: noteId,
+    noteable_type: 'MergeRequest',
+    author_id: authorId,
+    system: false,
+    note: '代码审查报告',
+  },
+  merge_request: {
+    iid: 1018,
+    state: 'opened',
+    merge_status: 'can_be_merged',
+    assignee_ids: [2],
+    author_id: 19,
+  },
+  project: { id: 45, path_with_namespace: 'g/p' },
+})
+
+const mockReviewDeps = (opts: { blockingResolved?: boolean } = {}) => ({
+  getMergeRequestDetail: async () => ({
+    iid: 1018,
+    title: '测试 MR LTNQ-20414',
+    state: 'opened',
+    merge_status: 'can_be_merged',
+    blocking_discussions_resolved: opts.blockingResolved ?? false,
+    has_conflicts: false,
+    web_url: 'http://x/mr/1018',
+    source_branch: 'a',
+    target_branch: 'b',
+    author: { id: 19, name: 'U', username: 'u' },
+    assignees: [{ id: 2, name: 'A', username: 'aa' }],
+  }),
+  getMergeRequestDiscussions: async () =>
+    opts.blockingResolved
+      ? []
+      : [
+          {
+            notes: [
+              { resolvable: true, resolved: false, body: 'fix this', web_url: 'http://x#note_1' },
+            ],
+          },
+        ],
+  getUser: async (id: number) => ({
+    id,
+    email: id === 2 ? 'a@x.com' : 'u@x.com',
+    username: id === 2 ? 'aa' : 'uu',
+    name: id === 2 ? 'A' : 'U',
+  }),
+})
+
+test('Note Hook 全部解决：发"待合并"邮件', async () => {
+  const cap: { opts?: SendMailOptions } = {}
+  const s = await appWithMail({
+    mailer: mockMailer(cap),
+    notifyStore: memStore(),
+    ...mockReviewDeps({ blockingResolved: true }),
+  })
+  const res = await s.inject({
+    method: 'POST',
+    url: '/webhook',
+    headers: { 'x-gitlab-token': 'sec' },
+    payload: noteEvent(),
+  })
+  assert.equal(res.statusCode, 200)
+  assert.equal(res.json().action, 'mergeable')
+  assert.equal(cap.opts?.subject, 'MR 待合并，急急急!!!')
+  await s.close()
+})
+
+test('Note Hook 有未解决：发"未解决"邮件给作者', async () => {
+  const cap: { opts?: SendMailOptions } = {}
+  const s = await appWithMail({
+    mailer: mockMailer(cap),
+    notifyStore: memStore(),
+    ...mockReviewDeps({ blockingResolved: false }),
+  })
+  const res = await s.inject({
+    method: 'POST',
+    url: '/webhook',
+    headers: { 'x-gitlab-token': 'sec' },
+    payload: noteEvent(),
+  })
+  assert.equal(res.statusCode, 200)
+  assert.equal(res.json().action, 'unresolved')
+  assert.equal(cap.opts?.subject, '您的 MR 有未解决的 threads，请及时处理')
+  await s.close()
+})
+
+test('Note Hook 作者自己评论：skip', async () => {
+  const cap: { opts?: SendMailOptions } = {}
+  const s = await appWithMail({
+    mailer: mockMailer(cap),
+    notifyStore: memStore(),
+    ...mockReviewDeps(),
+  })
+  const res = await s.inject({
+    method: 'POST',
+    url: '/webhook',
+    headers: { 'x-gitlab-token': 'sec' },
+    payload: noteEvent(19),
+  })
+  assert.equal(res.statusCode, 200)
+  assert.equal(res.json().skipped, 'not a merge event')
+  assert.equal(cap.opts, undefined)
+  await s.close()
+})
+
+test('Note Hook 幂等：第二次 skip', async () => {
+  const store = memStore()
+  store.mark('note-notify:88888', {})
+  const cap: { opts?: SendMailOptions } = {}
+  const s = await appWithMail({
+    mailer: mockMailer(cap),
+    notifyStore: store,
+    ...mockReviewDeps({ blockingResolved: true }),
+  })
+  const res = await s.inject({
+    method: 'POST',
+    url: '/webhook',
+    headers: { 'x-gitlab-token': 'sec' },
+    payload: noteEvent(1, 88888),
+  })
+  assert.equal(res.statusCode, 200)
+  assert.equal(res.json().action, 'skipped')
+  await s.close()
+})
