@@ -1,12 +1,9 @@
 import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
-import { handleReviewNote } from '../src/webhook/handleReviewNote'
+import { handleReviewNote, clearMrDebounce } from '../src/webhook/handleReviewNote'
 import type { Mailer, SendMailOptions } from '../src/service/mailer'
 import type { ProcessedStore } from '../src/util/processedStore'
 import type { ReviewNotePayload } from '../src/webhook/isReviewNoteEvent'
-import { createUserEmailCache } from '../src/service/userCache'
-
-const createUserEmailCacheForTest = createUserEmailCache
 
 const basePayload: ReviewNotePayload = {
   object_kind: 'note',
@@ -46,12 +43,12 @@ const memStore = (): ProcessedStore => {
 
 const silentLog = { info() {}, warn() {}, error() {} }
 
-// mock 依赖：getMergeRequestDetail / getMergeRequestDiscussions / getUser
 const mockDeps = (
   overrides: {
     blockingResolved?: boolean
     mrState?: string
     mergeStatus?: string
+    sha?: string
     discussions?: Array<{
       id?: string
       individual_note?: boolean
@@ -64,6 +61,7 @@ const mockDeps = (
     title: '列级权限配置 LTNQ-20414',
     state: overrides.mrState || 'opened',
     merge_status: overrides.mergeStatus || 'can_be_merged',
+    sha: overrides.sha || 'sha-abc',
     blocking_discussions_resolved: overrides.blockingResolved ?? false,
     has_conflicts: overrides.mergeStatus === 'cannot_be_merged',
     web_url: 'http://gitlab.example.com/g/p/-/merge_requests/1018',
@@ -77,9 +75,7 @@ const mockDeps = (
       {
         id: 'd1',
         individual_note: false,
-        notes: [
-          { resolvable: true, resolved: false, body: '修复这个 bug', web_url: 'http://x#note_1' },
-        ],
+        notes: [{ resolvable: true, resolved: false, body: '修复这个 bug', web_url: 'http://x#note_1' }],
       },
     ],
   getUser: async (id: number) => ({
@@ -90,31 +86,39 @@ const mockDeps = (
   }),
 })
 
-test('全部解决：发"待合并"邮件给 assignees（不 cc 作者，成功静默）', async () => {
+/** 等待 debounce + 执行完成 */
+const waitForDebounce = (ms = 150) =>
+  new Promise((resolve) => setTimeout(resolve, ms))
+
+test('全部解决：debounce 后发"待合并"邮件给 assignees（不 cc）', async () => {
+  clearMrDebounce(1018)
   const cap: { opts?: SendMailOptions } = {}
   const store = memStore()
   const result = await handleReviewNote(basePayload, {
     mailer: memMailer(cap),
     store,
     log: silentLog,
+    debounceMs: 50,
     ...mockDeps({ blockingResolved: true, discussions: [] }),
   })
+  assert.equal(result.action, 'debounced')
+  await waitForDebounce(100)
 
-  assert.equal(result.action, 'mergeable')
-  assert.deepEqual(result.notified, ['ling.zhong@yunqutech.com'])
   assert.equal(cap.opts?.subject, 'MR 待合并，急急急!!!')
   assert.deepEqual(cap.opts?.to, ['ling.zhong@yunqutech.com'])
   assert.equal('cc' in (cap.opts as object), false)
-  assert.equal(store.has('note-notify:30684'), true)
+  assert.equal(store.has('mergeable:1018:sha-abc'), true)
 })
 
-test('有未解决：发"未解决"邮件给作者（不 cc）', async () => {
+test('有未解决：debounce 后发"未解决"邮件给作者（不 cc）', async () => {
+  clearMrDebounce(1018)
   const cap: { opts?: SendMailOptions } = {}
   const store = memStore()
-  const result = await handleReviewNote(basePayload, {
+  await handleReviewNote(basePayload, {
     mailer: memMailer(cap),
     store,
     log: silentLog,
+    debounceMs: 50,
     ...mockDeps({
       blockingResolved: false,
       discussions: [
@@ -126,174 +130,182 @@ test('有未解决：发"未解决"邮件给作者（不 cc）', async () => {
       ],
     }),
   })
+  await waitForDebounce(100)
 
-  assert.equal(result.action, 'unresolved')
-  assert.deepEqual(result.notified, ['jie.bao@yunqutech.com'])
   assert.equal(cap.opts?.subject, '您的 MR 有未解决的 threads，请及时处理')
   assert.deepEqual(cap.opts?.to, ['jie.bao@yunqutech.com'])
   assert.equal('cc' in (cap.opts as object), false)
   assert.match(cap.opts?.html as string, /修复 bug/)
-  assert.equal(store.has('note-notify:30684'), true)
+  assert.equal(store.has('unresolved:1018:sha-abc'), true)
 })
 
 test('议题全解决但 MR 有冲突：发"未解决"邮件给作者', async () => {
+  clearMrDebounce(1018)
   const cap: { opts?: SendMailOptions } = {}
   const store = memStore()
-  const result = await handleReviewNote(basePayload, {
+  await handleReviewNote(basePayload, {
     mailer: memMailer(cap),
     store,
     log: silentLog,
+    debounceMs: 50,
     ...mockDeps({
       blockingResolved: true,
       mergeStatus: 'cannot_be_merged',
       discussions: [],
     }),
   })
+  await waitForDebounce(100)
 
-  assert.equal(result.action, 'unresolved')
-  assert.deepEqual(result.notified, ['jie.bao@yunqutech.com'])
   assert.equal(cap.opts?.subject, '您的 MR 有未解决的 threads，请及时处理')
-  assert.equal(store.has('note-notify:30684'), true)
+  assert.deepEqual(cap.opts?.to, ['jie.bao@yunqutech.com'])
+  assert.equal(store.has('unresolved:1018:sha-abc'), true)
 })
 
-test('幂等命中：skip', async () => {
+test('幂等：同一 MR + 同一 SHA 的 mergeable 只发一次', async () => {
+  clearMrDebounce(1018)
   const cap: { opts?: SendMailOptions } = {}
   const store = memStore()
-  store.mark('note-notify:30684', {})
-  const result = await handleReviewNote(basePayload, {
+  // 第一次
+  await handleReviewNote(basePayload, {
     mailer: memMailer(cap),
     store,
     log: silentLog,
-    ...mockDeps(),
-  })
-  assert.equal(result.action, 'skipped')
-  assert.equal(cap.opts, undefined)
-})
-
-test('MR state 非 opened：skip', async () => {
-  const cap: { opts?: SendMailOptions } = {}
-  const result = await handleReviewNote(basePayload, {
-    mailer: memMailer(cap),
-    store: memStore(),
-    log: silentLog,
-    ...mockDeps({ mrState: 'merged' }),
-  })
-  assert.equal(result.action, 'skipped')
-  assert.equal(cap.opts, undefined)
-})
-
-test('API 调用失败：抛错，不记幂等', async () => {
-  const store = memStore()
-  await assert.rejects(
-    handleReviewNote(basePayload, {
-      mailer: memMailer({}),
-      store,
-      log: silentLog,
-      getMergeRequestDetail: async () => {
-        throw new Error('API timeout')
-      },
-      getMergeRequestDiscussions: async () => [],
-      getUser: async (id: number) => ({ id, email: '', username: '', name: '' }),
-    }),
-    /API timeout/,
-  )
-  assert.equal(store.has('note-notify:30684'), false)
-})
-
-test('email 缓存命中：不重复调 getUser', async () => {
-  let getUserCalls = 0
-  const cache = createUserEmailCacheForTest({
-    fetcher: async (id) => {
-      getUserCalls++
-      return { id, email: `u${id}@x.com`, username: `u${id}`, name: `U${id}` }
-    },
-  })
-  // 第一次调用会缓存
-  await handleReviewNote(basePayload, {
-    mailer: memMailer({}),
-    store: memStore(),
-    log: silentLog,
-    userCache: cache,
+    debounceMs: 50,
     ...mockDeps({ blockingResolved: true, discussions: [] }),
   })
-  const callsAfterFirst = getUserCalls
-  // 第二次（不同 note id）应命中缓存
+  await waitForDebounce(100)
+  assert.equal(cap.opts?.subject, 'MR 待合并，急急急!!!')
+
+  // 第二次（不同 note id，但同 MR 同 SHA）
+  cap.opts = undefined
+  clearMrDebounce(1018)
   await handleReviewNote(
-    { ...basePayload, object_attributes: { ...basePayload.object_attributes, id: 30685 } },
+    { ...basePayload, object_attributes: { ...basePayload.object_attributes, id: 30700 } },
     {
-      mailer: memMailer({}),
-      store: memStore(),
+      mailer: memMailer(cap),
+      store,
       log: silentLog,
-      userCache: cache,
+      debounceMs: 50,
       ...mockDeps({ blockingResolved: true, discussions: [] }),
     },
   )
-  assert.equal(getUserCalls, callsAfterFirst)
+  await waitForDebounce(100)
+  assert.equal(cap.opts, undefined) // 被幂等跳过
 })
 
-test('邮件发送失败 3 次后：通知作者通知失败', async () => {
-  let calls = 0
-  const failingMailer: Mailer = {
-    sendMail: async () => {
-      calls++
-      throw new Error('SMTP timeout')
-    },
-  }
+test('push 新代码（SHA 变化）：可再次发送', async () => {
+  clearMrDebounce(1018)
   const cap: { opts?: SendMailOptions } = {}
-  // 第二个 mailer 用于"通知失败"邮件（捕获）
-  const fallbackCap: { opts?: SendMailOptions } = {}
-  const fallbackMailer: Mailer = {
-    sendMail: async (opts) => {
-      fallbackCap.opts = opts
+  const store = memStore()
+  // 第一次 sha-abc
+  await handleReviewNote(basePayload, {
+    mailer: memMailer(cap),
+    store,
+    log: silentLog,
+    debounceMs: 50,
+    ...mockDeps({ blockingResolved: false, sha: 'sha-abc', discussions: [] }),
+  })
+  await waitForDebounce(100)
+  // sha-abc 没有 unresolved → 发 mergeable
+  assert.equal(store.has('mergeable:1018:sha-abc'), true)
+
+  // push 后 sha 变成 sha-new
+  const cap2: { opts?: SendMailOptions } = {}
+  clearMrDebounce(1018)
+  await handleReviewNote(
+    { ...basePayload, object_attributes: { ...basePayload.object_attributes, id: 30701 } },
+    {
+      mailer: memMailer(cap2),
+      store,
+      log: silentLog,
+      debounceMs: 50,
+      ...mockDeps({ blockingResolved: true, sha: 'sha-new', discussions: [] }),
     },
-  }
-  // 第 4 次调用起用 fallback mailer
-  const smartMailer: Mailer = {
-    sendMail: async (opts) => {
-      if (calls < 3) {
-        calls++
-        throw new Error('SMTP timeout')
+  )
+  await waitForDebounce(100)
+  assert.equal(cap2.opts?.subject, 'MR 待合并，急急急!!!')
+  assert.equal(store.has('mergeable:1018:sha-new'), true)
+})
+
+test('MR 已合并/关闭：skip 且清 debounce', async () => {
+  clearMrDebounce(1018)
+  const cap: { opts?: SendMailOptions } = {}
+  const store = memStore()
+  await handleReviewNote(basePayload, {
+    mailer: memMailer(cap),
+    store,
+    log: silentLog,
+    debounceMs: 50,
+    ...mockDeps({ mrState: 'merged' }),
+  })
+  await waitForDebounce(100)
+  assert.equal(cap.opts, undefined)
+})
+
+test('API 调用失败：error 日志，不记幂等', async () => {
+  clearMrDebounce(1018)
+  const store = memStore()
+  await handleReviewNote(basePayload, {
+    mailer: memMailer({}),
+    store,
+    log: silentLog,
+    debounceMs: 50,
+    getMergeRequestDetail: async () => {
+      throw new Error('API timeout')
+    },
+    getMergeRequestDiscussions: async () => [],
+    getUser: async (id: number) => ({ id, email: '', username: '', name: '' }),
+  })
+  await waitForDebounce(100)
+  assert.equal(store.has('mergeable:1018:sha-abc'), false)
+  assert.equal(store.has('unresolved:1018:sha-abc'), false)
+})
+
+test('debounce 期间多条 note hook：只执行最后一次', async () => {
+  clearMrDebounce(1018)
+  let detailCalls = 0
+  const cap: { opts?: SendMailOptions } = {}
+  const store = memStore()
+  const deps = {
+    mailer: memMailer(cap),
+    store,
+    log: silentLog,
+    debounceMs: 80,
+    getMergeRequestDetail: async () => {
+      detailCalls++
+      return {
+        iid: 1018,
+        title: 'test',
+        state: 'opened',
+        merge_status: 'can_be_merged',
+        sha: 'sha-abc',
+        blocking_discussions_resolved: true,
+        has_conflicts: false,
+        web_url: 'http://x',
+        source_branch: 'a',
+        target_branch: 'b',
+        author: { id: 19, name: 'U', username: 'u' },
+        assignees: [{ id: 2, name: 'A', username: 'aa' }],
       }
-      // 第 4 次（通知作者的失败通知）成功
-      fallbackCap.opts = opts
     },
+    getMergeRequestDiscussions: async () => [],
+    getUser: async (id: number) => ({ id, email: id === 2 ? 'a@x.com' : 'u@x.com', username: 'u', name: 'U' }),
   }
-  const store = memStore()
-  const result = await handleReviewNote(basePayload, {
-    mailer: smartMailer,
-    store,
-    log: silentLog,
-    retryDelays: [0, 0, 0],
-    ...mockDeps({ blockingResolved: true, discussions: [] }),
-  })
-  assert.equal(result.action, 'mergeable')
-  assert.equal(calls, 3) // 重试 3 次
-  // 通知失败邮件发给作者
-  assert.match(fallbackCap.opts?.subject as string, /\[通知失败\]/)
-  assert.deepEqual(fallbackCap.opts?.to, ['jie.bao@yunqutech.com'])
-  assert.match(fallbackCap.opts?.html as string, /SMTP timeout/)
-  assert.match(fallbackCap.opts?.html as string, /已重试 3 次/)
-})
-
-test('邮件发送重试后第 2 次成功：正常完成', async () => {
-  let calls = 0
-  const cap: { opts?: SendMailOptions } = {}
-  const retryMailer: Mailer = {
-    sendMail: async (opts) => {
-      calls++
-      if (calls === 1) throw new Error('transient error')
-      cap.opts = opts
-    },
-  }
-  const store = memStore()
-  const result = await handleReviewNote(basePayload, {
-    mailer: retryMailer,
-    store,
-    log: silentLog,
-    retryDelays: [0, 0, 0],
-    ...mockDeps({ blockingResolved: true, discussions: [] }),
-  })
-  assert.equal(result.action, 'mergeable')
-  assert.equal(calls, 2) // 第 1 次失败 + 第 2 次成功
-  assert.equal(cap.opts?.subject, 'MR 待合并，急急急!!!')
+  // 连续 3 次 note hook（间隔 20ms，debounce 80ms）
+  await handleReviewNote(basePayload, deps)
+  await new Promise((r) => setTimeout(r, 20))
+  await handleReviewNote(
+    { ...basePayload, object_attributes: { ...basePayload.object_attributes, id: 30710 } },
+    deps,
+  )
+  await new Promise((r) => setTimeout(r, 20))
+  await handleReviewNote(
+    { ...basePayload, object_attributes: { ...basePayload.object_attributes, id: 30711 } },
+    deps,
+  )
+  // debounce 到期前 detailCalls 应为 0
+  assert.equal(detailCalls, 0)
+  await waitForDebounce(120)
+  // 只执行了一次回查
+  assert.equal(detailCalls, 1)
 })

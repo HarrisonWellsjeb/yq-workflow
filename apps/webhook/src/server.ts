@@ -7,7 +7,7 @@ import { isMergeEvent } from './webhook/isMergeEvent'
 import { parseTbIds } from './webhook/parseTbIds'
 import { handleMerge } from './webhook/handleMerge'
 import { isReviewNoteEvent } from './webhook/isReviewNoteEvent'
-import { handleReviewNote, type MrDetailRef, type DiscussionRef } from './webhook/handleReviewNote'
+import { handleReviewNote, clearMrDebounce, type MrDetailRef, type DiscussionRef } from './webhook/handleReviewNote'
 import { createProcessedStore, type ProcessedStore } from './util/processedStore'
 import { createMailer, type Mailer } from './service/mailer'
 import { createLog, type Logger } from './util/log'
@@ -48,6 +48,10 @@ export interface ServerDeps {
   getUser?: (
     userId: number,
   ) => Promise<{ id: number; email: string; username: string; name: string }>
+  /** debounce 等待时间（毫秒），测试注入；缺省 2 分钟 */
+  debounceMs?: number
+  /** 邮件重试间隔（毫秒），测试注入 */
+  retryDelays?: number[]
   log?: Logger
 }
 
@@ -94,6 +98,8 @@ export const buildServer = (config: WebhookConfig, deps: ServerDeps = {}): Fasti
 
     if (isMergeEvent(mrPayload)) {
       const a = mrPayload.object_attributes
+      // MR 合并：清除该 MR 的 debounce 定时器（不再需要通知）
+      if (a?.iid) clearMrDebounce(Number(a.iid))
       const key = `${mrPayload.project?.id}:${a?.iid}:${a?.merge_commit_sha}`
       if (store.has(key)) {
         return { skipped: 'already processed' }
@@ -135,6 +141,8 @@ export const buildServer = (config: WebhookConfig, deps: ServerDeps = {}): Fasti
         mailer,
         store: notifyStore,
         log,
+        ...(deps.debounceMs !== undefined ? { debounceMs: deps.debounceMs } : {}),
+        ...(deps.retryDelays !== undefined ? { retryDelays: deps.retryDelays } : {}),
         getMergeRequestDetail: getMrDetail,
         getMergeRequestDiscussions: getMrDiscussions,
         getUser: getUserFn,

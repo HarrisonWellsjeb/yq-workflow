@@ -17,6 +17,34 @@ const MAIL_MAX_RETRIES = 3
 /** 重试间隔（毫秒），指数退避（生产用） */
 const DEFAULT_RETRY_DELAYS = [1000, 2000, 4000]
 
+/** debounce 等待时间（毫秒），等 AI CR 所有评论发完 */
+const DEFAULT_DEBOUNCE_MS = 2 * 60 * 1000
+
+/** MR 详情（由调用方注入 fetcher，避免直接依赖 @yq-workflow/gitlab） */
+export interface MrDetailRef {
+  iid: number
+  title: string
+  state: string
+  merge_status: string
+  sha: string
+  blocking_discussions_resolved: boolean
+  has_conflicts: boolean
+  web_url: string
+  source_branch: string
+  target_branch: string
+  author: { id: number; name: string; username: string }
+  assignees: Array<{ id: number; name: string; username: string }>
+}
+
+export interface DiscussionRef {
+  notes: Array<{
+    resolvable: boolean
+    resolved: boolean
+    body: string
+    web_url?: string
+  }>
+}
+
 export interface HandleReviewNoteDeps {
   mailer: Mailer
   store: ProcessedStore
@@ -24,6 +52,8 @@ export interface HandleReviewNoteDeps {
   userCache?: UserEmailCache
   /** 重试间隔（毫秒），测试注入短值；缺省 [1000, 2000, 4000] */
   retryDelays?: number[]
+  /** debounce 等待时间（毫秒），测试注入短值；缺省 120000（2 分钟） */
+  debounceMs?: number
   getMergeRequestDetail: (projectId: string, mrIid: string | number) => Promise<MrDetailRef>
   getMergeRequestDiscussions: (
     projectId: string,
@@ -32,6 +62,12 @@ export interface HandleReviewNoteDeps {
   getUser: (
     userId: number,
   ) => Promise<{ id: number; email: string; username: string; name: string }>
+}
+
+export interface ReviewNoteResult {
+  action: 'debounced' | 'mergeable' | 'unresolved' | 'skipped'
+  notified: string[]
+  skipped?: string
 }
 
 /**
@@ -64,96 +100,65 @@ const sendMailWithRetry = async (
   throw lastError
 }
 
-/** MR 详情（由调用方注入 fetcher，避免直接依赖 @yq-workflow/gitlab） */
-export interface MrDetailRef {
-  iid: number
-  title: string
-  state: string
-  merge_status: string
-  blocking_discussions_resolved: boolean
-  has_conflicts: boolean
-  web_url: string
-  source_branch: string
-  target_branch: string
-  author: { id: number; name: string; username: string }
-  assignees: Array<{ id: number; name: string; username: string }>
-}
+// ── debounce 调度器 ──────────────────────────────────────────
 
-export interface DiscussionRef {
-  notes: Array<{
-    resolvable: boolean
-    resolved: boolean
-    body: string
-    web_url?: string
-  }>
-}
-
-export interface HandleReviewNoteDeps {
-  mailer: Mailer
-  store: ProcessedStore
-  log?: Logger
-  userCache?: UserEmailCache
-  /** 重试间隔（毫秒），测试注入短值；缺省 [1000, 2000, 4000] */
-  retryDelays?: number[]
-  getMergeRequestDetail: (projectId: string, mrIid: string | number) => Promise<MrDetailRef>
-  getMergeRequestDiscussions: (
-    projectId: string,
-    mrIid: string | number,
-  ) => Promise<DiscussionRef[]>
-  getUser: (
-    userId: number,
-  ) => Promise<{ id: number; email: string; username: string; name: string }>
-}
-
-export interface ReviewNoteResult {
-  action: 'mergeable' | 'unresolved' | 'skipped'
-  notified: string[]
-  skipped?: string
-}
+/** mrIid → 定时器（进程级，重启丢失，可接受） */
+const debounceTimers = new Map<number, NodeJS.Timeout>()
 
 /**
- * 处理评审评论事件：回查 GitLab API 判断议题状态，按状态发两种邮件。
- * - 全部解决 + 可合并 → 发"待合并"邮件给 assignees（成功静默，不 cc 作者）
- * - 有未解决或有冲突 → 发"未解决"邮件给作者
- * - 邮件发送失败：重试 3 次（指数退避），"待合并"全失败后通知作者
- * - 幂等：note-notify:<note.id>
- * - API 失败 → 抛错，不记幂等
- *
- * @param payload 满足 isReviewNoteEvent 的 webhook payload
- * @param deps mailer + store + fetchers（GitLab API 注入）+ 可选 userCache
+ * 清除 MR 的 debounce 定时器（MR 合并/关闭时调用）。
  */
-export const handleReviewNote = async (
+export const clearMrDebounce = (mrIid: number): void => {
+  const timer = debounceTimers.get(mrIid)
+  if (timer) {
+    clearTimeout(timer)
+    debounceTimers.delete(mrIid)
+  }
+}
+
+// ── 核心处理（debounce 到期后执行） ──────────────────────────
+
+/**
+ * 回查 GitLab API 判断议题状态，按状态发两种邮件。
+ * - 全部解决 + 可合并 → 发"待合并"邮件给 assignees（成功静默）
+ * - 有未解决或有冲突 → 发"未解决"邮件给作者
+ * - 邮件发送失败：重试 3 次，"待合并"全失败后通知作者
+ * - 幂等：<类型>:<mrIid>:<headSha>（同一 commit 同一类型只发一次）
+ */
+const executeReviewCheck = async (
   payload: ReviewNotePayload,
   deps: HandleReviewNoteDeps,
 ): Promise<ReviewNoteResult> => {
   const { mailer, store, log } = deps
   const retryDelays = deps.retryDelays
-  const noteId = payload.object_attributes.id
-  const key = `note-notify:${noteId}`
-
-  if (store.has(key)) {
-    log?.info?.('note-notify skipped: already processed', { key })
-    return { action: 'skipped', notified: [], skipped: 'already processed' }
-  }
-
   const projectId = String(payload.project.id)
   const mrIid = payload.merge_request.iid
 
   // 1. 回查 MR detail
   const mr = await deps.getMergeRequestDetail(projectId, mrIid)
   if (mr.state !== 'opened') {
-    log?.info?.('note-notify skipped: MR not opened', { key, state: mr.state })
+    clearMrDebounce(mrIid)
+    log?.info?.('note-notify skipped: MR not opened', { mrIid, state: mr.state })
     return { action: 'skipped', notified: [], skipped: `MR state=${mr.state}` }
   }
 
-  // 2. 确保用户 email 缓存就绪（注入优先，否则内联创建）
-  const cache = deps.userCache ?? createUserEmailCache({ fetcher: deps.getUser })
+  const headSha = mr.sha || 'unknown'
 
-  // 预热：assignees + author
+  // 2. 回查 discussions（不信任 blocking_discussions_resolved，存在竞态）
+  const discussions = await deps.getMergeRequestDiscussions(projectId, mrIid)
+  const unresolved: UnresolvedDiscussion[] = []
+  for (const d of discussions) {
+    for (const n of d.notes) {
+      if (n.resolvable && !n.resolved) {
+        unresolved.push({ body: n.body, url: n.web_url || mr.web_url })
+      }
+    }
+  }
+
+  // 3. 确保用户 email 缓存就绪
+  const cache = deps.userCache ?? createUserEmailCache({ fetcher: deps.getUser })
   const allUserIds = [...mr.assignees.map((a) => a.id), mr.author.id]
   await Promise.all(allUserIds.map((id) => cache.getEmail(id)))
-
-  // 3. 取 email（all() 仅返回非空 email）
   const cached = cache.all()
   const assigneeEmails = mr.assignees
     .map((a) => cached[a.id])
@@ -162,14 +167,17 @@ export const handleReviewNote = async (
 
   const tbIds = parseTbIds(mr.title)
   const projectPath = payload.project.path_with_namespace || ''
-
-  // 4. 判断议题状态 + 可合并状态
   const isMergeable = mr.merge_status === 'can_be_merged'
-  const allResolved = mr.blocking_discussions_resolved
-  if (isMergeable && allResolved) {
-    // 全部解决 + 可合并 → 发"待合并"给 assignees（不 cc 作者，成功静默）
+
+  // 4. 判断 + 发邮件
+  if (unresolved.length === 0 && isMergeable) {
+    const idempotencyKey = `mergeable:${mrIid}:${headSha}`
+    if (store.has(idempotencyKey)) {
+      log?.info?.('note-notify skipped: already sent mergeable for this SHA', { idempotencyKey })
+      return { action: 'skipped', notified: [], skipped: 'already sent mergeable' }
+    }
     if (assigneeEmails.length === 0) {
-      log?.info?.('note-notify skipped: no assignee emails', { key })
+      log?.info?.('note-notify skipped: no assignee emails', { mrIid })
       return { action: 'skipped', notified: [], skipped: 'no assignee emails' }
     }
     const { subject, html } = renderMergeableMail({
@@ -183,12 +191,12 @@ export const handleReviewNote = async (
       mrUrl: mr.web_url,
       tbIds,
     })
-    log?.info?.('note-notify sending mergeable', { key, to: assigneeEmails, subject })
+    log?.info?.('note-notify sending mergeable', { idempotencyKey, to: assigneeEmails, subject })
     try {
       await sendMailWithRetry(mailer, { to: assigneeEmails, subject, html }, log, retryDelays)
     } catch (err) {
       log?.error?.('note-notify mergeable mail failed after retries', {
-        key,
+        idempotencyKey,
         error: err instanceof Error ? err.message : String(err),
       })
       if (authorEmail) {
@@ -208,30 +216,25 @@ export const handleReviewNote = async (
         ).catch(() => {})
       }
     }
-    store.mark(key, {
+    store.mark(idempotencyKey, {
       action: 'mergeable',
       to: assigneeEmails,
+      sha: headSha,
       subject,
       sentAt: new Date().toISOString(),
     })
     return { action: 'mergeable', notified: assigneeEmails }
   }
 
-  // 有未解决 → 发"未解决"给作者（不 cc）
-  if (!authorEmail) {
-    log?.info?.('note-notify skipped: no author email', { key })
-    return { action: 'skipped', notified: [], skipped: 'no author email' }
+  // 有未解决或有冲突 → 发"未解决"给作者
+  const idempotencyKey = `unresolved:${mrIid}:${headSha}`
+  if (store.has(idempotencyKey)) {
+    log?.info?.('note-notify skipped: already sent unresolved for this SHA', { idempotencyKey })
+    return { action: 'skipped', notified: [], skipped: 'already sent unresolved' }
   }
-
-  // 回查 discussions 拿未解决议题详情
-  const discussions = await deps.getMergeRequestDiscussions(projectId, mrIid)
-  const unresolved: UnresolvedDiscussion[] = []
-  for (const d of discussions) {
-    for (const n of d.notes) {
-      if (n.resolvable && !n.resolved) {
-        unresolved.push({ body: n.body, url: n.web_url || mr.web_url })
-      }
-    }
+  if (!authorEmail) {
+    log?.info?.('note-notify skipped: no author email', { mrIid })
+    return { action: 'skipped', notified: [], skipped: 'no author email' }
   }
 
   const assigneeNames = mr.assignees.map((a) => `${a.name}（@${a.username}）`).join('、')
@@ -248,7 +251,7 @@ export const handleReviewNote = async (
     tbIds,
   })
   log?.info?.('note-notify sending unresolved', {
-    key,
+    idempotencyKey,
     to: authorEmail,
     unresolvedCount: unresolved.length,
     subject,
@@ -257,16 +260,59 @@ export const handleReviewNote = async (
     await sendMailWithRetry(mailer, { to: [authorEmail], subject, html }, log, retryDelays)
   } catch (err) {
     log?.error?.('note-notify unresolved mail failed after retries', {
-      key,
+      idempotencyKey,
       error: err instanceof Error ? err.message : String(err),
     })
   }
-  store.mark(key, {
+  store.mark(idempotencyKey, {
     action: 'unresolved',
     to: [authorEmail],
+    sha: headSha,
     unresolvedCount: unresolved.length,
     subject,
     sentAt: new Date().toISOString(),
   })
   return { action: 'unresolved', notified: [authorEmail] }
+}
+
+/**
+ * 处理评审评论事件（入口）。
+ * 不立即回查——debounce 等待 debounceMs（默认 2 分钟），期间新的 note hook 重置计时器。
+ * 最后一次 note 后 debounceMs 才执行回查，确保 AI CR 所有评论和议题都创建完。
+ *
+ * @param payload 满足 isReviewNoteEvent 的 webhook payload
+ * @param deps mailer + store + fetchers + 可选参数
+ * @returns 立即返回 `{ action: 'debounced' }`；实际处理结果在 debounce 到期后异步执行
+ */
+export const handleReviewNote = async (
+  payload: ReviewNotePayload,
+  deps: HandleReviewNoteDeps,
+): Promise<ReviewNoteResult> => {
+  const { log } = deps
+  const debounceMs = deps.debounceMs ?? DEFAULT_DEBOUNCE_MS
+  const mrIid = payload.merge_request.iid
+
+  // 重置 debounce 定时器
+  const existing = debounceTimers.get(mrIid)
+  if (existing) clearTimeout(existing)
+
+  log?.info?.('note-notify debounced', { mrIid, debounceMs })
+
+  return new Promise((resolve) => {
+    const timer = setTimeout(async () => {
+      debounceTimers.delete(mrIid)
+      try {
+        await executeReviewCheck(payload, deps)
+      } catch (err) {
+        log?.error?.('note-notify executeReviewCheck failed', {
+          mrIid,
+          error: err instanceof Error ? err.message : String(err),
+        })
+      }
+    }, debounceMs)
+    debounceTimers.set(mrIid, timer)
+
+    // 立即返回 debounced，不等定时器
+    resolve({ action: 'debounced', notified: [] })
+  })
 }

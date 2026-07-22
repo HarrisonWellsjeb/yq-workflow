@@ -5,6 +5,7 @@ export interface MergeRequestDetail {
   title: string
   state: string
   merge_status: string
+  sha: string
   blocking_discussions_resolved: boolean
   has_conflicts: boolean
   web_url: string
@@ -40,6 +41,7 @@ export const getMergeRequestDetail = async (
     title: d.title as string,
     state: d.state as string,
     merge_status: d.merge_status as string,
+    sha: (d.sha as string) ?? '',
     blocking_discussions_resolved: (d.blocking_discussions_resolved as boolean) ?? false,
     has_conflicts: (d.has_conflicts as boolean) ?? false,
     web_url: d.web_url as string,

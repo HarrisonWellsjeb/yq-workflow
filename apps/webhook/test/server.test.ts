@@ -7,6 +7,7 @@ import type { WebhookConfig } from '../src/config'
 import type { TeambitionApi } from '../src/webhook/handleMerge'
 import type { ProcessedStore } from '../src/util/processedStore'
 import type { Mailer, SendMailOptions } from '../src/service/mailer'
+import { clearMrDebounce } from '../src/webhook/handleReviewNote'
 
 const names = { defect: '已修复未打包', task: '开发完成' }
 const note = 'MR 已合并，自动流转'
@@ -321,6 +322,7 @@ const mockReviewDeps = (opts: { blockingResolved?: boolean } = {}) => ({
     title: '测试 MR LTNQ-20414',
     state: 'opened',
     merge_status: 'can_be_merged',
+    sha: 'sha-test',
     blocking_discussions_resolved: opts.blockingResolved ?? false,
     has_conflicts: false,
     web_url: 'http://x/mr/1018',
@@ -345,9 +347,12 @@ const mockReviewDeps = (opts: { blockingResolved?: boolean } = {}) => ({
     username: id === 2 ? 'aa' : 'uu',
     name: id === 2 ? 'A' : 'U',
   }),
+  debounceMs: 50,
 })
 
-test('Note Hook 全部解决：发"待合并"邮件', async () => {
+const waitForDebounce = (ms = 100) => new Promise((resolve) => setTimeout(resolve, ms))
+
+test('Note Hook 全部解决：debounce 后发"待合并"邮件', async () => {
   const cap: { opts?: SendMailOptions } = {}
   const s = await appWithMail({
     mailer: mockMailer(cap),
@@ -361,12 +366,14 @@ test('Note Hook 全部解决：发"待合并"邮件', async () => {
     payload: noteEvent(),
   })
   assert.equal(res.statusCode, 200)
-  assert.equal(res.json().action, 'mergeable')
+  assert.equal(res.json().action, 'debounced')
+  await waitForDebounce()
   assert.equal(cap.opts?.subject, 'MR 待合并，急急急!!!')
+  clearMrDebounce(1018)
   await s.close()
 })
 
-test('Note Hook 有未解决：发"未解决"邮件给作者', async () => {
+test('Note Hook 有未解决：debounce 后发"未解决"邮件给作者', async () => {
   const cap: { opts?: SendMailOptions } = {}
   const s = await appWithMail({
     mailer: mockMailer(cap),
@@ -380,8 +387,10 @@ test('Note Hook 有未解决：发"未解决"邮件给作者', async () => {
     payload: noteEvent(),
   })
   assert.equal(res.statusCode, 200)
-  assert.equal(res.json().action, 'unresolved')
+  assert.equal(res.json().action, 'debounced')
+  await waitForDebounce()
   assert.equal(cap.opts?.subject, '您的 MR 有未解决的 threads，请及时处理')
+  clearMrDebounce(1018)
   await s.close()
 })
 
@@ -401,25 +410,38 @@ test('Note Hook 作者自己评论：skip', async () => {
   assert.equal(res.statusCode, 200)
   assert.equal(res.json().skipped, 'not a merge event')
   assert.equal(cap.opts, undefined)
+  clearMrDebounce(1018)
   await s.close()
 })
 
-test('Note Hook 幂等：第二次 skip', async () => {
+test('Note Hook 幂等：同 MR 同 SHA 第二次 skip', async () => {
   const store = memStore()
-  store.mark('note-notify:88888', {})
   const cap: { opts?: SendMailOptions } = {}
   const s = await appWithMail({
     mailer: mockMailer(cap),
     notifyStore: store,
     ...mockReviewDeps({ blockingResolved: true }),
   })
-  const res = await s.inject({
+  // 第一次：发邮件
+  await s.inject({
     method: 'POST',
     url: '/webhook',
     headers: { 'x-gitlab-token': 'sec' },
     payload: noteEvent(1, 88888),
   })
-  assert.equal(res.statusCode, 200)
-  assert.equal(res.json().action, 'skipped')
+  await waitForDebounce()
+  assert.equal(cap.opts?.subject, 'MR 待合并，急急急!!!')
+
+  // 第二次：不同 note id，同 MR 同 SHA → 幂等跳过
+  cap.opts = undefined
+  await s.inject({
+    method: 'POST',
+    url: '/webhook',
+    headers: { 'x-gitlab-token': 'sec' },
+    payload: noteEvent(1, 88889),
+  })
+  await waitForDebounce()
+  assert.equal(cap.opts, undefined) // 被幂等跳过
+  clearMrDebounce(1018)
   await s.close()
 })
