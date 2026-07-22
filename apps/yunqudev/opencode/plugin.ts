@@ -212,6 +212,14 @@ export const YunqudevPlugin: Plugin = async () => {
           return fmt(await run('devFlow.js', ['login-figma']))
         },
       }),
+      yunqudev_login_dingtalk: tool({
+        description:
+          '登录钉钉（OAuth）。检测到缺钉钉 token 时调用。会自动打开浏览器完成 OAuth，写入 user-token.json。',
+        args: {},
+        async execute() {
+          return fmt(await run('devFlow.js', ['login-dingtalk']))
+        },
+      }),
       yunqudev_e2e: tool({
         description:
           'E2E 测试：接收完整测试计划 JSON，内部用 agent-browser 逐条执行 + 截图 + 断言 + 生成 Linear 风格 HTML 报告并自动打开。',
