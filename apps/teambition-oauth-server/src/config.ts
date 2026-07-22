@@ -12,6 +12,10 @@ export interface ServerConfig {
     appId: string
     appSecret: string
   }
+  dingtalk: {
+    appKey: string
+    appSecret: string
+  }
 }
 
 /**
@@ -38,6 +42,10 @@ export function loadConfig(): ServerConfig {
     figma: {
       appId: process.env.FIGMA_APP_ID || '',
       appSecret: process.env.FIGMA_APP_SECRET || '',
+    },
+    dingtalk: {
+      appKey: process.env.DINGTALK_APP_KEY || '',
+      appSecret: process.env.DINGTALK_APP_SECRET || '',
     },
   }
 }

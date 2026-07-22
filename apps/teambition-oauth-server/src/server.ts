@@ -2,7 +2,7 @@ import Fastify, { type FastifyInstance } from 'fastify'
 import { realpathSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { type ServerConfig, loadConfig } from './config'
-import { getAppToken, exchangeUserId } from './oauth'
+import { getAppToken, exchangeUserId, exchangeDingtalkToken, refreshDingtalkToken } from './oauth'
 
 /** OAuth 依赖接口（便于测试注入 mock）。 */
 export interface OauthDeps {
@@ -12,6 +12,8 @@ export interface OauthDeps {
   refreshGitlabToken: typeof refreshGitlabToken
   exchangeFigmaToken: typeof exchangeFigmaToken
   refreshFigmaToken: typeof refreshFigmaToken
+  exchangeDingtalkToken: typeof exchangeDingtalkToken
+  refreshDingtalkToken: typeof refreshDingtalkToken
 }
 
 /** 用 code 换 GitLab access_token + refresh_token（POST /oauth/token, standard OAuth2）。 */
@@ -151,6 +153,8 @@ const defaultDeps: OauthDeps = {
   refreshGitlabToken,
   exchangeFigmaToken,
   refreshFigmaToken,
+  exchangeDingtalkToken,
+  refreshDingtalkToken,
 }
 
 /**
@@ -278,6 +282,53 @@ export const buildServer = (
         config.figma.appSecret,
         refreshToken,
         redirectUri,
+      )
+      return result
+    } catch (err) {
+      return reply.code(502).send({ error: (err as Error).message })
+    }
+  })
+
+  /** POST /auth/dingtalk/exchange — authCode 换钉钉 accessToken + refreshToken。 */
+  app.post('/auth/dingtalk/exchange', async (req, reply) => {
+    const { authCode, redirectUri } = req.body as { authCode?: string; redirectUri?: string }
+    if (!authCode) return reply.code(400).send({ error: '缺少 authCode' })
+    if (!redirectUri) return reply.code(400).send({ error: '缺少 redirectUri' })
+    if (!config.dingtalk.appKey || !config.dingtalk.appSecret) {
+      return reply
+        .code(500)
+        .send({ error: '钉钉 OAuth 未配置（DINGTALK_APP_KEY/DINGTALK_APP_SECRET）' })
+    }
+    try {
+      const result = await deps.exchangeDingtalkToken(
+        config.dingtalk.appKey,
+        config.dingtalk.appSecret,
+        authCode,
+      )
+      return result
+    } catch (err) {
+      return reply.code(502).send({ error: (err as Error).message })
+    }
+  })
+
+  /** POST /auth/dingtalk/refresh — refreshToken 刷新钉钉 accessToken。 */
+  app.post('/auth/dingtalk/refresh', async (req, reply) => {
+    const { refreshToken, redirectUri } = req.body as {
+      refreshToken?: string
+      redirectUri?: string
+    }
+    if (!refreshToken) return reply.code(400).send({ error: '缺少 refreshToken' })
+    if (!redirectUri) return reply.code(400).send({ error: '缺少 redirectUri' })
+    if (!config.dingtalk.appKey || !config.dingtalk.appSecret) {
+      return reply
+        .code(500)
+        .send({ error: '钉钉 OAuth 未配置（DINGTALK_APP_KEY/DINGTALK_APP_SECRET）' })
+    }
+    try {
+      const result = await deps.refreshDingtalkToken(
+        config.dingtalk.appKey,
+        config.dingtalk.appSecret,
+        refreshToken,
       )
       return result
     } catch (err) {

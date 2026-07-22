@@ -9,6 +9,7 @@ const config = {
   port: 0,
   gitlab: { appId: 'gl-app', appSecret: 'gl-secret', apiBase: 'http://10.0.0.110' },
   figma: { appId: 'fig-app', appSecret: 'fig-secret' },
+  dingtalk: { appKey: 'dt-key', appSecret: 'dt-secret' },
 }
 
 /** 构建 mock oauth deps，返回固定结果。 */
@@ -28,6 +29,12 @@ function mockDeps(overrides?: Partial<OauthDeps>): OauthDeps {
       expiresIn: 86400,
     }),
     refreshFigmaToken: async () => ({ accessToken: 'fig-new-access', expiresIn: 86400 }),
+    exchangeDingtalkToken: async () => ({
+      accessToken: 'dt-access',
+      refreshToken: 'dt-refresh',
+      expiresIn: 7200,
+    }),
+    refreshDingtalkToken: async () => ({ accessToken: 'dt-new-access', expiresIn: 7200 }),
     ...overrides,
   }
 }
@@ -193,4 +200,48 @@ test('POST /auth/figma/refresh — refresh_token 刷新', async () => {
   })
   assert.equal(res.statusCode, 200)
   assert.deepEqual(JSON.parse(res.body), { accessToken: 'fig-new-access', expiresIn: 86400 })
+})
+
+test('POST /auth/dingtalk/exchange 成功返回 token', async () => {
+  const app = buildServer(config, mockDeps())
+  const res = await app.inject({
+    method: 'POST',
+    url: '/auth/dingtalk/exchange',
+    payload: { authCode: 'dt-code', redirectUri: 'http://127.0.0.1:17382/callback' },
+  })
+  assert.equal(res.statusCode, 200)
+  assert.equal(res.json().accessToken, 'dt-access')
+  assert.equal(res.json().refreshToken, 'dt-refresh')
+})
+
+test('POST /auth/dingtalk/exchange 缺 authCode 返回 400', async () => {
+  const app = buildServer(config, mockDeps())
+  const res = await app.inject({
+    method: 'POST',
+    url: '/auth/dingtalk/exchange',
+    payload: { redirectUri: 'http://127.0.0.1:17382/callback' },
+  })
+  assert.equal(res.statusCode, 400)
+})
+
+test('POST /auth/dingtalk/refresh 成功返回新 token', async () => {
+  const app = buildServer(config, mockDeps())
+  const res = await app.inject({
+    method: 'POST',
+    url: '/auth/dingtalk/refresh',
+    payload: { refreshToken: 'dt-refresh', redirectUri: 'http://127.0.0.1:17382/callback' },
+  })
+  assert.equal(res.statusCode, 200)
+  assert.equal(res.json().accessToken, 'dt-new-access')
+})
+
+test('POST /auth/dingtalk/exchange 未配置凭证返回 500', async () => {
+  const cfgNoDt = { ...config, dingtalk: { appKey: '', appSecret: '' } }
+  const app = buildServer(cfgNoDt, mockDeps())
+  const res = await app.inject({
+    method: 'POST',
+    url: '/auth/dingtalk/exchange',
+    payload: { authCode: 'dt-code', redirectUri: 'http://127.0.0.1:17382/callback' },
+  })
+  assert.equal(res.statusCode, 500)
 })
