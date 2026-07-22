@@ -8,6 +8,7 @@ export {
 } from './config'
 export { getMergeMembers } from './getMergeMembers'
 export { getMergeRequest } from './getMergeRequest'
+export { getMergeRequestDetail, type MergeRequestDetail } from './getMergeRequestDetail'
 export { getMergeRequestCommits, type MergeRequestCommit } from './getMergeRequestCommits'
 export { createMergeRequest, type CreateMergeRequestPayload } from './createMergeRequest'
 export { createMergeMembersCache } from './mergeMembersCache'
