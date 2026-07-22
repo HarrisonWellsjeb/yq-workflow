@@ -233,20 +233,66 @@ export const getMergeRequestDetail = async (
 - 模板：`renderMergeableMail`（已实现）
 - 收件人：assignees，cc：作者
 
-**有未解决（新增）**：
+**有未解决（新增 `renderUnresolvedMail`）**：
 - 主题：`您的 MR 有未解决的 threads，请及时处理`
-- 收件人：作者，cc：assignees
+- 收件人：**仅作者**（不 cc）
 
-模板结构：
+**正文 HTML 结构**（与 `renderMergeableMail` 风格一致）：
 
 ```html
-<h2><a href="${mrUrl}" style="color:#0969da;">!${mrIid}</a>: ${mrTitle}</h2>
-<div style="...红色标签...">⚠ N 条未解决议题</div>
-<table>
-  项目 / 分支 / 评审人 / 议题数
-</table>
-<a href="${mrUrl}">前往处理 →</a>
+<div style="font-family:...;color:#1f2329;max-width:680px;margin:0 auto;padding:24px;">
+  <h2 style="margin:0 0 8px;font-size:18px;font-weight:600;">
+    <a href="${mrUrl}" style="color:#0969da !important;text-decoration:none !important;">!${mrIid}</a>: ${mrTitle}
+  </h2>
+  <div style="display:inline-block;padding:2px 10px;border-radius:4px;background:#fef2f2;color:#dc2626;font-size:12px;font-weight:500;margin-bottom:16px;">
+    ⚠ ${unresolvedCount} 条未解决议题
+  </div>
+
+  <table style="width:100%;border-collapse:collapse;font-size:14px;margin-bottom:20px;">
+    <tr>
+      <td style="padding:6px 0;color:#6b7280;width:90px;vertical-align:top;">项目</td>
+      <td style="padding:6px 0;">${projectPath}</td>
+    </tr>
+    <tr>
+      <td style="padding:6px 0;color:#6b7280;vertical-align:top;">分支</td>
+      <td style="padding:6px 0;">
+        <code style="...">${sourceBranch}</code> → <code style="...">${targetBranch}</code>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:6px 0;color:#6b7280;vertical-align:top;">评审人</td>
+      <td style="padding:6px 0;">${assigneeNames}</td>
+    </tr>
+    <!-- Teambition 任务行（tbIds 非空时显示） -->
+    <tr>
+      <td style="padding:6px 0;color:#6b7280;vertical-align:top;">任务</td>
+      <td style="padding:6px 0;">${tbIds 链接}</td>
+    </tr>
+  </table>
+
+  <!-- 未解决议题列表 -->
+  <div style="margin-bottom:20px;">
+    <p style="margin:0 0 8px;font-size:14px;font-weight:500;">未解决议题：</p>
+    <ul style="margin:0;padding-left:20px;font-size:13px;color:#4b5563;line-height:1.8;">
+      <li><a href="${discussionUrl}" style="color:#0969da;text-decoration:none;">${discussionBody（截断到 100 字符）}</a></li>
+      <!-- 每条未解决议题一项 -->
+    </ul>
+  </div>
+
+  <a href="${mrUrl}" style="display:inline-block;padding:10px 24px;background:#dc2626;color:#fff;text-decoration:none;border-radius:6px;font-size:14px;font-weight:500;">前往处理 →</a>
+
+  <p style="margin:24px 0 0;color:#9ca3af;font-size:12px;line-height:1.6;">此邮件由 GitLab webhook 在 MR 评审评论时自动发送。如已处理请忽略。</p>
+</div>
 ```
+
+**字段映射**：
+- `${mrTitle}` / `${mrIid}` / `${mrUrl}` / `${projectPath}` / `${sourceBranch}` / `${targetBranch}` — 同 `renderMergeableMail`
+- `${unresolvedCount}` — 未解决 resolvable 议题数（从 discussions API 统计）
+- `${assigneeNames}` — assignee 名字列表，格式 `钟大灵（@ling.zhong）`，多人用 `、` 分隔
+- `${tbIds}` — 同 `renderMergeableMail`（从 MR 标题解析）
+- `${discussionUrl}` / `${discussionBody}` — 从 discussions API 的每条未解决 note 取，`body` 截断到 100 字符避免邮件过长
+
+**议题列表数据来源**：遍历 `GET /projects/:id/merge_requests/:iid/discussions` 返回的 discussions，取所有 `resolvable === true && resolved === false` 的 note，每条取 `notes[0].body`（截断）+ `notes[0].web_url`。
 
 ## 5. 错误处理
 
