@@ -65,6 +65,22 @@ async function renderNoteMarkdown(
 }
 
 /**
+ * 把文本里的 Figma / 钉钉文档链接原地替换为内联引用（指向 docs.md）。
+ * 链接出现的位置不变，只替换链接本身。
+ */
+function inlineDocLinks(text: string): string {
+  return text
+    .replace(
+      /https?:\/\/(?:www\.)?figma\.com\/design\/[^?#\s]*[?&]node-id=[^&#)\s'"]+/g,
+      '🎨 [Figma 设计文档](./docs.md)',
+    )
+    .replace(
+      /https?:\/\/alidocs\.dingtalk\.com\/i\/nodes\/[A-Za-z0-9]+[^\s)'\"]*/g,
+      '📄 [钉钉文档](./docs.md)',
+    )
+}
+
+/**
  * 从 task.json 生成 task.md（编码任务的精简输入）。
  * bug 任务额外解析缺陷原因富文本写入 defect.md。
  * @param shortId 任务短编号
@@ -92,6 +108,10 @@ export async function generateMd(shortId: string): Promise<void> {
     } catch (err) {
       console.error(`渲染任务描述富文本失败，回退纯文本：${(err as Error).message}`)
     }
+  }
+  // 如果 docs.md 存在，把 description 里的文档链接原地替换为内联引用
+  if (existsSync(resolve(taskDir, 'docs.md'))) {
+    description = inlineDocLinks(description)
   }
   lines.push(description)
   lines.push('')
@@ -141,22 +161,6 @@ export async function generateMd(shortId: string): Promise<void> {
     } catch (err) {
       console.error(`获取缺陷原因失败，md 将不含该章节：${(err as Error).message}`)
     }
-  }
-
-  // 如果 figma-docs.md 存在，在 task.md 末尾追加设计文档引用
-  if (existsSync(resolve(taskDir, 'figma-docs.md'))) {
-    lines.push('## 设计文档')
-    lines.push('')
-    lines.push(`详见 [figma-docs.md](./figma-docs.md)`)
-    lines.push('')
-  }
-
-  // 如果 dingtalk-docs.md 存在，在 task.md 末尾追加钉钉文档引用
-  if (existsSync(resolve(taskDir, 'dingtalk-docs.md'))) {
-    lines.push('## 钉钉文档')
-    lines.push('')
-    lines.push(`详见 [dingtalk-docs.md](./dingtalk-docs.md)`)
-    lines.push('')
   }
 
   writeFileSync(resolve(taskDir, 'task.md'), lines.join('\n'), 'utf8')
