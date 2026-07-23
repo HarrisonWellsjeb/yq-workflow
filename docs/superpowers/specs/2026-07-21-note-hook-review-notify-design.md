@@ -66,7 +66,7 @@
 
 ### 2.3 Token 权限
 
-- GitLab token `rKH3a-Q-N1oNh_HEafsh` 有 admin 权限
+- GitLab token（生产环境配置，不入库）有 admin 权限
 - `GET /users/:id` 返回 `email`（私有邮箱可见）
 - `GET /projects/:id/merge_requests/:iid` 返回 `assignees[]`（但**无 email**，需单独查 `/users/:id`）
 
@@ -182,7 +182,7 @@ apps/webhook/src/
 | `apps/webhook/src/config.ts` | `gitlab` 段加 `TOKEN` + `API_BASE` 加载（之前只读 `webhookSecret`） |
 | `apps/webhook/src/server.ts` | 新增第三条分发分支（`isReviewNoteEvent` → `handleReviewNote`） |
 | `apps/webhook/config.example.json` | gitlab 段补 `TOKEN` + `API_BASE` 示例 |
-| `apps/webhook/config.local.json`（生产） | 填入 token `rKH3a-Q-N1oNh_HEafsh` |
+| `apps/webhook/config.local.json`（生产） | 填入 GitLab admin token（不入库） |
 | `packages/gitlab/src/getMergeRequest.ts` | 扩展返回 `state`/`merge_status`/`assignees`/`author`/`blocking_discussions_resolved`/`has_conflicts` |
 | `packages/gitlab/src/index.ts` | 新增导出 `getUser` |
 

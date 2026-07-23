@@ -17,7 +17,7 @@
 - 测试用 `node --import tsx --test test/*.test.ts`，断言用 `node:assert`
 - ESLint + Prettier（singleQuote、noSemi、printWidth 100）必须通过
 - Run commands from repo root `/Users/admin/yunqu/yq-workflow`
-- GitLab token（admin 权限）：`rKH3a-Q-N1oNh_HEafsh`
+- GitLab token（admin 权限）：生产环境配置，不入库
 - `packages/gitlab` 的 `getGitlabConfig()` 已自动读 `config.local.json` 的 `gitlab.{TOKEN,API_BASE}`
 - 已有 `escapeHtml` + `safeUrl` 函数在 `apps/webhook/src/service/mailTemplate.ts`，新模板直接复用
 
@@ -1500,7 +1500,7 @@ ssh root@10.0.0.119 "cat /root/gitlab-webhook/config.local.json"
 编辑文件，在 `gitlab` 段加：
 
 ```json
-"TOKEN": "rKH3a-Q-N1oNh_HEafsh",
+"TOKEN": "<gitlab-admin-token>",
 "API_BASE": "http://10.0.0.110/api/v4",
 ```
 
