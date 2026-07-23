@@ -147,7 +147,15 @@ export async function generateMd(shortId: string): Promise<void> {
   if (existsSync(resolve(taskDir, 'figma-docs.md'))) {
     lines.push('## 设计文档')
     lines.push('')
-    lines.push('详见 [figma-docs.md](./figma-docs.md)')
+    lines.push(`详见 [figma-docs.md](./figma-docs.md)`)
+    lines.push('')
+  }
+
+  // 如果 dingtalk-docs.md 存在，在 task.md 末尾追加钉钉文档引用
+  if (existsSync(resolve(taskDir, 'dingtalk-docs.md'))) {
+    lines.push('## 钉钉文档')
+    lines.push('')
+    lines.push(`详见 [dingtalk-docs.md](./dingtalk-docs.md)`)
     lines.push('')
   }
 
