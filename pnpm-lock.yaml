@@ -166,6 +166,9 @@ importers:
 
   apps/yunqudev:
     dependencies:
+      '@yq-workflow/dingtalk':
+        specifier: workspace:*
+        version: link:../../packages/dingtalk
       '@yq-workflow/figma':
         specifier: workspace:*
         version: link:../../packages/figma
@@ -188,6 +191,8 @@ importers:
       turndown:
         specifier: ^7.2.4
         version: 7.2.4
+
+  packages/dingtalk: {}
 
   packages/figma:
     dependencies:

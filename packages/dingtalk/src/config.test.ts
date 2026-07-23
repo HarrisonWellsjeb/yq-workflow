@@ -58,7 +58,7 @@ test('token 过期时调 broker 刷新', async () => {
       ok: true,
       json: async () => ({ accessToken: 'new-at', expiresIn: 7200 }),
     }
-  }) as typeof globalThis.fetch
+  }) as unknown as typeof globalThis.fetch
 
   const result = await getDingtalkUserToken()
   assert.equal(result.accessToken, 'new-at')
@@ -85,7 +85,7 @@ test('企业 token 内存缓存命中', async () => {
       ok: true,
       json: async () => ({ accessToken: 'corp-tok', expireIn: 7200 }),
     }
-  }) as typeof globalThis.fetch
+  }) as unknown as typeof globalThis.fetch
 
   const r1 = await getCorpAccessToken()
   const r2 = await getCorpAccessToken()

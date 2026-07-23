@@ -220,6 +220,16 @@ export const YunqudevPlugin: Plugin = async () => {
           return fmt(await run('devFlow.js', ['login-dingtalk']))
         },
       }),
+      yunqudev_dingtalk_doc: tool({
+        description:
+          '导出钉钉文档为 Markdown。传入钉钉文档 URL 或 nodeId/dentryUuid，返回完整 Markdown 内容。',
+        args: {
+          url: tool.schema.string(),
+        },
+        async execute(args) {
+          return fmt(await run('devFlow.js', ['dingtalk-doc', args.url]))
+        },
+      }),
       yunqudev_e2e: tool({
         description:
           'E2E 测试：接收完整测试计划 JSON，内部用 agent-browser 逐条执行 + 截图 + 断言 + 生成 Linear 风格 HTML 报告并自动打开。',

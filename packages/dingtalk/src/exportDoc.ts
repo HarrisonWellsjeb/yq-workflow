@@ -3,6 +3,8 @@ import { getCorpAccessToken, getDingtalkUserToken } from './config'
 /** submitExport 的返回。 */
 interface SubmitExportResult {
   taskId: string
+  /** 钉钉有时直接在 submit 响应里返回 downloadUrl（内容未变化时的缓存），无需轮询。 */
+  downloadUrl?: string
 }
 
 /**
@@ -10,7 +12,7 @@ interface SubmitExportResult {
  * @param dentryUuid 文档 dentryUuid（URL 里 /nodes/{id} 的 id）
  * @param corpToken 企业 access_token
  * @param unionId 操作人 unionId
- * @returns { taskId }
+ * @returns { taskId, downloadUrl? }
  */
 export async function submitExport(
   dentryUuid: string,
@@ -33,9 +35,9 @@ export async function submitExport(
     const text = await res.text()
     throw new Error(`提交钉钉文档导出失败：${res.status} ${res.statusText} - ${text}`)
   }
-  const data = (await res.json()) as { taskId?: string }
+  const data = (await res.json()) as { taskId?: string; downloadUrl?: string }
   if (!data.taskId) throw new Error('提交钉钉文档导出失败：响应缺少 taskId')
-  return { taskId: data.taskId }
+  return { taskId: data.taskId, downloadUrl: data.downloadUrl }
 }
 
 /** queryExportTask 的返回。 */
@@ -103,20 +105,26 @@ export async function exportDocToMarkdown(dentryUuid: string): Promise<string> {
   const { accessToken: corpToken } = await getCorpAccessToken()
 
   // 1. 提交导出
-  const { taskId } = await submitExport(dentryUuid, corpToken, unionId)
+  const submitResult = await submitExport(dentryUuid, corpToken, unionId)
 
-  // 2. 轮询结果
-  let result: QueryExportResult | null = null
-  for (let i = 0; i < POLL_MAX_ATTEMPTS; i++) {
-    await new Promise((r) => setTimeout(r, POLL_INTERVAL_MS))
-    result = await queryExportTask(taskId, corpToken, unionId)
-    if (result.status === 'success' && result.downloadUrl) break
-    if (result.status === 'failed') throw new Error(`钉钉文档导出失败：taskId=${taskId}`)
-  }
-  if (!result || result.status !== 'success' || !result.downloadUrl) {
-    throw new Error(`钉钉文档导出超时：taskId=${taskId}`)
+  // submit 可能直接返回 downloadUrl（内容未变化时的缓存），无需轮询
+  let downloadUrl = submitResult.downloadUrl
+
+  // 2. 没有直接返回 → 轮询结果
+  if (!downloadUrl) {
+    let result: QueryExportResult | null = null
+    for (let i = 0; i < POLL_MAX_ATTEMPTS; i++) {
+      await new Promise((r) => setTimeout(r, POLL_INTERVAL_MS))
+      result = await queryExportTask(submitResult.taskId, corpToken, unionId)
+      if (result.status === 'success' && result.downloadUrl) break
+      if (result.status === 'failed') throw new Error(`钉钉文档导出失败：taskId=${submitResult.taskId}`)
+    }
+    if (!result || result.status !== 'success' || !result.downloadUrl) {
+      throw new Error(`钉钉文档导出超时：taskId=${submitResult.taskId}`)
+    }
+    downloadUrl = result.downloadUrl
   }
 
   // 3. 下载
-  return downloadDoc(result.downloadUrl)
+  return downloadDoc(downloadUrl)
 }

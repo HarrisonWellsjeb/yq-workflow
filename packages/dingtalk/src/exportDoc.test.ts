@@ -18,7 +18,7 @@ test('submitExport 正确发送请求并解析 taskId', async () => {
       ok: true,
       json: async () => ({ taskId: 'task-001' }),
     }
-  }) as typeof globalThis.fetch
+  }) as unknown as typeof globalThis.fetch
 
   const result = await submitExport('dentry-uuid-1', 'corp-tok', 'union-1')
   assert.equal(result.taskId, 'task-001')
@@ -37,7 +37,7 @@ test('submitExport 失败时抛错', async () => {
     status: 403,
     statusText: 'Forbidden',
     text: async () => 'denied',
-  })) as typeof globalThis.fetch
+  })) as unknown as typeof globalThis.fetch
   await assert.rejects(submitExport('x', 'y', 'z'), /提交钉钉文档导出失败/)
 })
 
@@ -49,7 +49,7 @@ test('queryExportTask 正确解析 status 和 downloadUrl', async () => {
       ok: true,
       json: async () => ({ status: 'success', downloadUrl: 'https://oss.test/file.md' }),
     }
-  }) as typeof globalThis.fetch
+  }) as unknown as typeof globalThis.fetch
 
   const result = await queryExportTask('task-1', 'corp-tok', 'union-1')
   assert.equal(result.status, 'success')
@@ -62,7 +62,7 @@ test('downloadDoc 返回文本内容', async () => {
   globalThis.fetch = (async () => ({
     ok: true,
     text: async () => '# Hello\n\nWorld',
-  })) as typeof globalThis.fetch
+  })) as unknown as typeof globalThis.fetch
 
   const result = await downloadDoc('https://oss.test/file.md')
   assert.equal(result, '# Hello\n\nWorld')

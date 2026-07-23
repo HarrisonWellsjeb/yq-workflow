@@ -367,6 +367,20 @@ async function main(): Promise<void> {
       }
       break
     }
+    case 'dingtalk-doc': {
+      const script = join(__dirname, 'dingtalkDoc.js')
+      if (!existsSync(script)) {
+        process.stderr.write(`[devFlow dingtalk-doc] dingtalkDoc.js 不存在：${script}\n`)
+        code = EXIT_ERR
+      } else {
+        const r = spawnSync('node', [script, id, ...positional.slice(1)], {
+          stdio: 'inherit',
+          env: process.env,
+        })
+        code = r.status ?? EXIT_ERR
+      }
+      break
+    }
     default:
       process.stderr.write(`未知子命令：${sub}\n`)
       code = EXIT_ERR
