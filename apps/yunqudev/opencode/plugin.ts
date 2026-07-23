@@ -190,26 +190,21 @@ export const YunqudevPlugin: Plugin = async () => {
       }),
       yunqudev_login: tool({
         description:
-          '登录 Teambition（SSO）。检测到未登录（缺 user-token.json）时调用。会自动打开浏览器，用户完成登录后写入 user-token.json。',
-        args: {},
-        async execute() {
-          return fmt(await run('login.js', []))
+          '登录指定平台（OAuth）。platform 可选：teambition（默认）、gitlab、figma、dingtalk。会自动打开浏览器完成授权，写入 user-token.json。各平台独立，登录一个不影响其他。',
+        args: {
+          platform: tool.schema.string().optional(),
         },
-      }),
-      yunqudev_login_gitlab: tool({
-        description:
-          '登录 GitLab（OAuth）。检测到缺 gitlab token 时调用。会自动打开浏览器，用户完成授权后写入 user-token.json。',
-        args: {},
-        async execute() {
-          return fmt(await run('login-gitlab.js', []))
-        },
-      }),
-      yunqudev_login_figma: tool({
-        description:
-          '登录 Figma（OAuth）。检测到缺 figma token 时调用。会自动打开浏览器，用户完成授权后写入 user-token.json。',
-        args: {},
-        async execute() {
-          return fmt(await run('login-figma.js', []))
+        async execute(args) {
+          const p = args.platform ?? 'teambition'
+          const scriptMap: Record<string, string> = {
+            teambition: 'login.js',
+            gitlab: 'login-gitlab.js',
+            figma: 'login-figma.js',
+            dingtalk: 'login-dingtalk.js',
+          }
+          const script = scriptMap[p]
+          if (!script) return JSON.stringify({ ok: false, error: `未知平台：${p}，支持：teambition/gitlab/figma/dingtalk` })
+          return fmt(await run(script, []))
         },
       }),
       yunqudev_figma_doc: tool({
@@ -220,14 +215,6 @@ export const YunqudevPlugin: Plugin = async () => {
         },
         async execute(args) {
           return fmt(await run('figmaDoc.js', [args.url]))
-        },
-      }),
-      yunqudev_login_dingtalk: tool({
-        description:
-          '登录钉钉（OAuth）。检测到缺钉钉 token 时调用。会自动打开浏览器完成 OAuth，写入 user-token.json。',
-        args: {},
-        async execute() {
-          return fmt(await run('login-dingtalk.js', []))
         },
       }),
       yunqudev_dingtalk_doc: tool({
