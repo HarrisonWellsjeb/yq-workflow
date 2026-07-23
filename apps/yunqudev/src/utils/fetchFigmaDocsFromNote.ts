@@ -261,3 +261,49 @@ export async function fetchFigmaDocsFromNote(taskDir: string): Promise<FigmaFetc
   }
   return report
 }
+
+/**
+ * 把 FigmaFetchReport 格式化为可读的多行文本。
+ * 无链接、无错误时返回空串（不打扰用户）。
+ * 有链接时即使全部成功也输出一行摘要；有错误时逐条列出。
+ */
+export function formatFigmaReport(report: FigmaFetchReport): string {
+  if (report.links.length === 0) return ''
+  const lines: string[] = ['\n[devFlow fetch] Figma 文档拉取报告：']
+  const okCount = report.results.filter((r) => r.ok).length
+  const failCount = report.results.length - okCount
+  lines.push(`  链接数：${report.links.length}，成功：${okCount}，失败：${failCount}`)
+  if (report.written && report.outPath) {
+    lines.push(`  已生成：${report.outPath}`)
+  }
+  for (const r of report.results) {
+    const loc = r.fileKey && r.nodeId ? `${r.fileKey} ${r.nodeId}` : r.rawUrl
+    if (r.ok) {
+      lines.push(`  ✓ ${loc}`)
+    } else {
+      const tag = r.errorKind ? `[${r.errorKind}]` : '[ERR]'
+      lines.push(`  ✗ ${loc} ${tag} ${r.errorMessage ?? '未知错误'}`)
+    }
+  }
+  const hasFail = failCount > 0
+  if (hasFail) {
+    const kinds = new Set(report.results.filter((r) => !r.ok).map((r) => r.errorKind))
+    lines.push('  ── 上述 Figma 文档错误为非阻断，task.md 仍会生成；但缺失设计文档可能影响后续编码。')
+    if (kinds.has('PARSE')) {
+      lines.push('     • [PARSE] 链接格式错误：请检查父任务 note 中的 Figma 链接是否完整（需含 /design/<key>/ 和 ?node-id=N-N）。')
+    }
+    if (kinds.has('AUTH')) {
+      lines.push('     • [AUTH] 鉴权失败：请在插件中执行 yunqudev_login_figma 重新授权。')
+    }
+    if (kinds.has('NOT_FOUND')) {
+      lines.push('     • [NOT_FOUND] 文件/节点不存在：确认 fileKey/nodeId 正确且你有访问权限。')
+    }
+    if (kinds.has('NO_DOCS')) {
+      lines.push('     • [NO_DOCS] 节点无 [EASY-DOCS] 文档块：让设计师在 Figma 节点上标注，或确认 node-id 指向文档根节点。')
+    }
+    if (kinds.has('NETWORK')) {
+      lines.push('     • [NETWORK] 网络问题：检查能否访问 api.figma.com（VPN/代理）。')
+    }
+  }
+  return lines.join('\n') + '\n'
+}
