@@ -101,7 +101,23 @@ async function main(): Promise<void> {
     expiresIn: number
   }
 
-  // 3. 合并写入本地（保留 teambition/gitlab/figma 段）
+  // 3. 获取用户信息（unionId）
+  let unionId = ''
+  let nick = ''
+  try {
+    const meRes = await fetch('https://api.dingtalk.com/v1.0/contact/users/me', {
+      headers: { 'x-acs-dingtalk-access-token': accessToken },
+    })
+    if (meRes.ok) {
+      const me = (await meRes.json()) as { unionId?: string; nick?: string }
+      unionId = me.unionId ?? ''
+      nick = me.nick ?? ''
+    }
+  } catch {
+    // Contact.User.Read 权限可能未开通，不影响登录
+  }
+
+  // 4. 合并写入本地（保留 teambition/gitlab/figma 段）
   const existing = readExisting()
   if (!existing.brokerUrl) {
     existing.brokerUrl = BROKER_URL
@@ -110,12 +126,14 @@ async function main(): Promise<void> {
     accessToken,
     refreshToken,
     expireAt: Date.now() + expiresIn * 1000,
+    ...(unionId ? { unionId } : {}),
+    ...(nick ? { nick } : {}),
   }
   const f = TOKEN_FILE()
   mkdirSync(dirname(f), { recursive: true })
   writeFileSync(f, JSON.stringify(existing, null, 2) + '\n', 'utf8')
 
-  console.error('钉钉登录成功！')
+  console.error(`钉钉登录成功！${nick ? `用户：${nick}` : ''}`)
 }
 
 main().catch((err) => {
