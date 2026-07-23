@@ -163,6 +163,14 @@ export async function generateMd(shortId: string): Promise<void> {
     }
   }
 
+  // 如果 parent-task.json 存在，在 task.md 末尾追加父任务引用
+  if (existsSync(resolve(taskDir, 'parent-task.json'))) {
+    lines.push('## 父任务')
+    lines.push('')
+    lines.push('详见 [parent-task.md](./parent-task.md)')
+    lines.push('')
+  }
+
   writeFileSync(resolve(taskDir, 'task.md'), lines.join('\n'), 'utf8')
   console.error(`已生成：${resolve(taskDir, 'task.md')}`)
 
