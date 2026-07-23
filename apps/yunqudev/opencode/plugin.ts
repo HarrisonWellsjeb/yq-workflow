@@ -193,7 +193,7 @@ export const YunqudevPlugin: Plugin = async () => {
           '登录 Teambition（SSO）。检测到未登录（缺 user-token.json）时调用。会自动打开浏览器，用户完成登录后写入 user-token.json。',
         args: {},
         async execute() {
-          return fmt(await run('devFlow.js', ['login']))
+          return fmt(await run('login.js', []))
         },
       }),
       yunqudev_login_gitlab: tool({
@@ -201,7 +201,7 @@ export const YunqudevPlugin: Plugin = async () => {
           '登录 GitLab（OAuth）。检测到缺 gitlab token 时调用。会自动打开浏览器，用户完成授权后写入 user-token.json。',
         args: {},
         async execute() {
-          return fmt(await run('devFlow.js', ['login-gitlab']))
+          return fmt(await run('login-gitlab.js', []))
         },
       }),
       yunqudev_login_figma: tool({
@@ -209,7 +209,7 @@ export const YunqudevPlugin: Plugin = async () => {
           '登录 Figma（OAuth）。检测到缺 figma token 时调用。会自动打开浏览器，用户完成授权后写入 user-token.json。',
         args: {},
         async execute() {
-          return fmt(await run('devFlow.js', ['login-figma']))
+          return fmt(await run('login-figma.js', []))
         },
       }),
       yunqudev_figma_doc: tool({
@@ -219,7 +219,7 @@ export const YunqudevPlugin: Plugin = async () => {
           url: tool.schema.string(),
         },
         async execute(args) {
-          return fmt(await run('devFlow.js', ['figma-doc', args.url]))
+          return fmt(await run('figmaDoc.js', [args.url]))
         },
       }),
       yunqudev_login_dingtalk: tool({
@@ -227,7 +227,7 @@ export const YunqudevPlugin: Plugin = async () => {
           '登录钉钉（OAuth）。检测到缺钉钉 token 时调用。会自动打开浏览器完成 OAuth，写入 user-token.json。',
         args: {},
         async execute() {
-          return fmt(await run('devFlow.js', ['login-dingtalk']))
+          return fmt(await run('login-dingtalk.js', []))
         },
       }),
       yunqudev_dingtalk_doc: tool({
@@ -237,7 +237,7 @@ export const YunqudevPlugin: Plugin = async () => {
           url: tool.schema.string(),
         },
         async execute(args) {
-          return fmt(await run('devFlow.js', ['dingtalk-doc', args.url]))
+          return fmt(await run('dingtalkDoc.js', [args.url]))
         },
       }),
       yunqudev_e2e: tool({

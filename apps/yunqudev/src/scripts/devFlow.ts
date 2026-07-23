@@ -14,7 +14,7 @@
  * 退出码：0 成功；2 branch 无 sprintId 映射；10 fetch 配置未就绪；1 其它错误。
  */
 import { spawnSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { resolveWorkflowRoot } from '../utils/projectRoot'
@@ -68,17 +68,6 @@ function parseArgs(argv: string[], booleans: string[] = [], arrays: string[] = [
 /** 以继承 stdio 运行 scripts/ 下脚本，返回其退出码。 */
 function runScript(name: string, extra: string[]): number {
   const res = spawnSync('node', [join(__dirname, name), ...extra], { stdio: 'inherit' })
-  return res.status ?? EXIT_ERR
-}
-
-/** 以继承 stdio 运行 scripts/ 下脚本（透传 env），返回其退出码。脚本不存在时报错。 */
-function spawnSub(name: string, extra: string[] = []): number {
-  const script = join(__dirname, name)
-  if (!existsSync(script)) {
-    process.stderr.write(`[devFlow] ${name} 不存在：${script}\n`)
-    return EXIT_ERR
-  }
-  const res = spawnSync('node', [script, ...extra], { stdio: 'inherit', env: process.env })
   return res.status ?? EXIT_ERR
 }
 
@@ -242,10 +231,9 @@ async function main(): Promise<void> {
   const sub = argv[0]
   const { positional, flags } = parseArgs(argv.slice(1), ['dry-run'], ['footer'])
   const id = positional[0]
-  const NO_ID_SUBS = new Set(['login', 'login-gitlab', 'login-figma', 'login-dingtalk'])
-  if (!sub || (!NO_ID_SUBS.has(sub) && !id)) {
+  if (!sub || !id) {
     process.stderr.write(
-      '用法: devFlow <init|next|mark|fetch|branch|commit|post|list-commits|login|login-gitlab|login-figma|login-dingtalk|dingtalk-doc|figma-doc> <id> [...]\n' +
+      '用法: devFlow <init|next|mark|fetch|branch|commit|post|list-commits> <id> [...]\n' +
         '  init   <id>\n' +
         '  next   <id>\n' +
         '  mark   <id> <step> <pending|doing|done|failed>\n' +
@@ -253,10 +241,7 @@ async function main(): Promise<void> {
         '  branch <id> [--origin-branch <release-x.y.z>]\n' +
         '  commit <id> --subject <s> [--body <s>] [--footer <s>]...\n' +
         '  post   <id> --assignee-id <n> [--mr-title <t>] [--mr-description <d>]\n' +
-        '  list-commits <id>\n' +
-        '  login | login-gitlab | login-figma | login-dingtalk\n' +
-        '  dingtalk-doc <url>\n' +
-        '  figma-doc <url>\n',
+        '  list-commits <id>\n',
     )
     process.exit(EXIT_ERR)
   }
@@ -286,12 +271,6 @@ async function main(): Promise<void> {
     case 'list-commits':
       code = listCommitsCmd(id)
       break
-    case 'login':          code = spawnSub('login.js'); break
-    case 'login-gitlab':   code = spawnSub('login-gitlab.js'); break
-    case 'login-figma':    code = spawnSub('login-figma.js'); break
-    case 'login-dingtalk': code = spawnSub('login-dingtalk.js'); break
-    case 'dingtalk-doc':   code = spawnSub('dingtalkDoc.js', [id, ...positional.slice(1)]); break
-    case 'figma-doc':      code = spawnSub('figmaDoc.js', [id]); break
     default:
       process.stderr.write(`未知子命令：${sub}\n`)
       code = EXIT_ERR
