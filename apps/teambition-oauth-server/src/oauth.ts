@@ -157,3 +157,32 @@ export async function refreshDingtalkToken(
   if (!data.accessToken) throw new Error('刷新钉钉 accessToken 失败：响应缺少 accessToken')
   return { accessToken: data.accessToken, expiresIn: data.expireIn ?? 7200 }
 }
+
+/** getCorpAccessToken 的返回。 */
+interface CorpTokenResult {
+  accessToken: string
+  expireIn: number
+}
+
+/**
+ * 用 appKey + appSecret 换取钉钉企业级 access_token（GET /gettoken）。
+ * @returns { accessToken, expireIn }
+ */
+export async function getCorpAccessToken(
+  appKey: string,
+  appSecret: string,
+): Promise<CorpTokenResult> {
+  const res = await fetch(
+    `https://oapi.dingtalk.com/gettoken?appkey=${encodeURIComponent(appKey)}&appsecret=${encodeURIComponent(appSecret)}`,
+  )
+  if (!res.ok) {
+    const text = await res.text()
+    throw new Error(`获取钉钉企业 token 失败：${res.status} ${res.statusText} - ${text}`)
+  }
+  const data = (await res.json()) as { access_token?: string; expires_in?: number; errcode?: number; errmsg?: string }
+  if (data.errcode && data.errcode !== 0) {
+    throw new Error(`获取钉钉企业 token 失败：${data.errmsg ?? data.errcode}`)
+  }
+  if (!data.access_token) throw new Error('获取钉钉企业 token 失败：响应缺少 access_token')
+  return { accessToken: data.access_token, expireIn: data.expires_in ?? 7200 }
+}

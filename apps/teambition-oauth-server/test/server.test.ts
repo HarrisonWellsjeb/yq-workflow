@@ -35,6 +35,7 @@ function mockDeps(overrides?: Partial<OauthDeps>): OauthDeps {
       expiresIn: 7200,
     }),
     refreshDingtalkToken: async () => ({ accessToken: 'dt-new-access', expiresIn: 7200 }),
+    getCorpAccessToken: async () => ({ accessToken: 'dt-corp-token', expireIn: 7200 }),
     ...overrides,
   }
 }
@@ -243,5 +244,20 @@ test('POST /auth/dingtalk/exchange 未配置凭证返回 500', async () => {
     url: '/auth/dingtalk/exchange',
     payload: { authCode: 'dt-code', redirectUri: 'http://127.0.0.1:17382/callback' },
   })
+  assert.equal(res.statusCode, 500)
+})
+
+test('GET /auth/dingtalk/corpToken 成功返回企业 token', async () => {
+  const app = buildServer(config, mockDeps())
+  const res = await app.inject({ method: 'GET', url: '/auth/dingtalk/corpToken' })
+  assert.equal(res.statusCode, 200)
+  assert.equal(res.json().accessToken, 'dt-corp-token')
+  assert.equal(res.json().expireIn, 7200)
+})
+
+test('GET /auth/dingtalk/corpToken 未配置凭证返回 500', async () => {
+  const cfgNoDt = { ...config, dingtalk: { appKey: '', appSecret: '' } }
+  const app = buildServer(cfgNoDt, mockDeps())
+  const res = await app.inject({ method: 'GET', url: '/auth/dingtalk/corpToken' })
   assert.equal(res.statusCode, 500)
 })

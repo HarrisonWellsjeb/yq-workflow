@@ -6,6 +6,7 @@ import {
   buildSsoUrl,
   exchangeDingtalkToken,
   refreshDingtalkToken,
+  getCorpAccessToken,
 } from '../src/oauth'
 
 const API_BASE = 'https://open.teambition.com/api'
@@ -105,4 +106,21 @@ test('refreshDingtalkToken 正确发送 refreshToken，解析响应', async () =
     refreshToken: 'dt-refresh',
     grantType: 'refresh_token',
   })
+})
+
+test('getCorpAccessToken 正确请求 gettoken 并解析响应', async () => {
+  const mocked = mockFetch({ access_token: 'corp-token-xyz', expires_in: 7200, errcode: 0 })
+  const result = await getCorpAccessToken('dt-key', 'dt-secret')
+  assert.equal(result.accessToken, 'corp-token-xyz')
+  assert.equal(result.expireIn, 7200)
+  const call = mocked.mock.calls[0]
+  const url = call.arguments[0] as string
+  assert.ok(url.startsWith('https://oapi.dingtalk.com/gettoken?'))
+  assert.ok(url.includes('appkey=dt-key'))
+  assert.ok(url.includes('appsecret=dt-secret'))
+})
+
+test('getCorpAccessToken errcode 非 0 时抛错', async () => {
+  mockFetch({ errcode: 40001, errmsg: 'invalid appkey' })
+  await assert.rejects(getCorpAccessToken('bad', 'bad'), /invalid appkey/)
 })

@@ -2,7 +2,13 @@ import Fastify, { type FastifyInstance } from 'fastify'
 import { realpathSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { type ServerConfig, loadConfig } from './config'
-import { getAppToken, exchangeUserId, exchangeDingtalkToken, refreshDingtalkToken } from './oauth'
+import {
+  getAppToken,
+  exchangeUserId,
+  exchangeDingtalkToken,
+  refreshDingtalkToken,
+  getCorpAccessToken,
+} from './oauth'
 
 /** OAuth 依赖接口（便于测试注入 mock）。 */
 export interface OauthDeps {
@@ -14,6 +20,7 @@ export interface OauthDeps {
   refreshFigmaToken: typeof refreshFigmaToken
   exchangeDingtalkToken: typeof exchangeDingtalkToken
   refreshDingtalkToken: typeof refreshDingtalkToken
+  getCorpAccessToken: typeof getCorpAccessToken
 }
 
 /** 用 code 换 GitLab access_token + refresh_token（POST /oauth/token, standard OAuth2）。 */
@@ -155,6 +162,7 @@ const defaultDeps: OauthDeps = {
   refreshFigmaToken,
   exchangeDingtalkToken,
   refreshDingtalkToken,
+  getCorpAccessToken,
 }
 
 /**
@@ -329,6 +337,24 @@ export const buildServer = (
         config.dingtalk.appKey,
         config.dingtalk.appSecret,
         refreshToken,
+      )
+      return result
+    } catch (err) {
+      return reply.code(502).send({ error: (err as Error).message })
+    }
+  })
+
+  /** GET /auth/dingtalk/corpToken — 获取钉钉企业级 access_token。 */
+  app.get('/auth/dingtalk/corpToken', async (_req, reply) => {
+    if (!config.dingtalk.appKey || !config.dingtalk.appSecret) {
+      return reply
+        .code(500)
+        .send({ error: '钉钉 OAuth 未配置（DINGTALK_APP_KEY/DINGTALK_APP_SECRET）' })
+    }
+    try {
+      const result = await deps.getCorpAccessToken(
+        config.dingtalk.appKey,
+        config.dingtalk.appSecret,
       )
       return result
     } catch (err) {
