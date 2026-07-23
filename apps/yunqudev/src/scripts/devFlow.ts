@@ -30,6 +30,7 @@ import { evaluateConfig, buildGuidance } from '../utils/checkConfig'
 import { generateMd } from '../utils/genTbTaskMd'
 import { fetchParentTask } from '../utils/fetchParentTask'
 import { fetchFigmaDocsFromNote, formatFigmaReport } from '../utils/fetchFigmaDocsFromNote'
+import { fetchDingtalkDocsFromNote, formatDingtalkReport } from '../utils/fetchDingtalkDocsFromNote'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 
@@ -126,15 +127,18 @@ async function fetchCmd(id: string): Promise<number> {
   if (runScript('getTbTask.js', ['--short-ids', id, '--out']) !== EXIT_OK)
     return finalize(id, '获取任务详情', EXIT_ERR)
   const taskDir = resolve(resolveWorkflowRoot(), id)
-  // 拉父任务 → 检查 Figma 链接 → 拉设计文档（全量非阻断，但错误会显眼报告）
+  // 拉父任务 → 检查 Figma/钉钉链接 → 拉文档（全量非阻断，但错误会显眼报告）
   try {
     await fetchParentTask(taskDir)
     const figmaReport = await fetchFigmaDocsFromNote(taskDir)
-    const summary = formatFigmaReport(figmaReport)
-    if (summary) process.stderr.write(summary)
+    const figmaSummary = formatFigmaReport(figmaReport)
+    if (figmaSummary) process.stderr.write(figmaSummary)
+    const dingtalkReport = await fetchDingtalkDocsFromNote(taskDir)
+    const dingtalkSummary = formatDingtalkReport(dingtalkReport)
+    if (dingtalkSummary) process.stderr.write(dingtalkSummary)
   } catch (err) {
     process.stderr.write(
-      `[devFlow fetch] 拉父任务/figma 文档失败（非阻断）：${(err as Error).message}\n`,
+      `[devFlow fetch] 拉父任务/设计文档失败（非阻断）：${(err as Error).message}\n`,
     )
   }
   try {
