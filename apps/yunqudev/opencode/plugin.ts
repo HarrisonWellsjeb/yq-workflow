@@ -222,16 +222,12 @@ export const YunqudevPlugin: Plugin = async () => {
       }),
       yunqudev_dingtalk_doc: tool({
         description:
-          '导出钉钉文档为 Markdown。传入钉钉文档 URL 或 nodeId。在任务上下文中调用时传 tbId，文档会保存到 .yunqudev/workflow/<tbId>/dingtalk-docs.md 并在 task.md 追加引用。',
+          '导出钉钉文档为 Markdown。传入钉钉文档 URL 或 nodeId，返回完整 Markdown 内容。落盘由调用方负责。',
         args: {
           url: tool.schema.string(),
-          tbId: tool.schema.string().optional(),
         },
         async execute(args) {
-          const cmd = args.tbId
-            ? ['dingtalk-doc', args.url, '--task', args.tbId]
-            : ['dingtalk-doc', args.url]
-          return fmt(await run('devFlow.js', cmd))
+          return fmt(await run('devFlow.js', ['dingtalk-doc', args.url]))
         },
       }),
       yunqudev_e2e: tool({
