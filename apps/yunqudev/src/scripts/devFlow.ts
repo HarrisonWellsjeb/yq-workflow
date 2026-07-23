@@ -71,6 +71,17 @@ function runScript(name: string, extra: string[]): number {
   return res.status ?? EXIT_ERR
 }
 
+/** 以继承 stdio 运行 scripts/ 下脚本（透传 env），返回其退出码。脚本不存在时报错。 */
+function spawnSub(name: string, extra: string[] = []): number {
+  const script = join(__dirname, name)
+  if (!existsSync(script)) {
+    process.stderr.write(`[devFlow] ${name} 不存在：${script}\n`)
+    return EXIT_ERR
+  }
+  const res = spawnSync('node', [script, ...extra], { stdio: 'inherit', env: process.env })
+  return res.status ?? EXIT_ERR
+}
+
 /** 成功则 markStep done、失败则 markStep failed 并返回错误码。 */
 function finalize(tbId: string, step: string, code: number): number {
   const wf = resolveWorkflowRoot()
@@ -281,7 +292,7 @@ async function main(): Promise<void> {
   const NO_ID_SUBS = new Set(['login', 'login-gitlab', 'login-figma', 'login-dingtalk'])
   if (!sub || (!NO_ID_SUBS.has(sub) && !id)) {
     process.stderr.write(
-      '用法: devFlow <init|next|mark|fetch|branch|commit|post|list-commits|login|login-gitlab|login-figma> <id> [...]\n' +
+      '用法: devFlow <init|next|mark|fetch|branch|commit|post|list-commits|login|login-gitlab|login-figma|login-dingtalk|dingtalk-doc|figma-doc> <id> [...]\n' +
         '  init   <id>\n' +
         '  next   <id>\n' +
         '  mark   <id> <step> <pending|doing|done|failed>\n' +
@@ -290,10 +301,9 @@ async function main(): Promise<void> {
         '  commit <id> --subject <s> [--body <s>] [--footer <s>]...\n' +
         '  post   <id> --assignee-id <n> [--mr-title <t>] [--mr-description <d>]\n' +
         '  list-commits <id>\n' +
-        '  login\n' +
-        '  login-gitlab\n' +
-        '  login-figma\n' +
-        '  login-dingtalk\n',
+        '  login | login-gitlab | login-figma | login-dingtalk\n' +
+        '  dingtalk-doc <url>\n' +
+        '  figma-doc <url>\n',
     )
     process.exit(EXIT_ERR)
   }
@@ -323,75 +333,12 @@ async function main(): Promise<void> {
     case 'list-commits':
       code = listCommitsCmd(id)
       break
-    case 'login': {
-      const loginScript = join(__dirname, 'login.js')
-      if (!existsSync(loginScript)) {
-        process.stderr.write(`[devFlow login] login.js 不存在：${loginScript}\n`)
-        code = EXIT_ERR
-      } else {
-        const r = spawnSync('node', [loginScript], { stdio: 'inherit', env: process.env })
-        code = r.status ?? EXIT_ERR
-      }
-      break
-    }
-    case 'login-gitlab': {
-      const loginScript = join(__dirname, 'login-gitlab.js')
-      if (!existsSync(loginScript)) {
-        process.stderr.write(`[devFlow login-gitlab] login-gitlab.js 不存在：${loginScript}\n`)
-        code = EXIT_ERR
-      } else {
-        const r = spawnSync('node', [loginScript], { stdio: 'inherit', env: process.env })
-        code = r.status ?? EXIT_ERR
-      }
-      break
-    }
-    case 'login-figma': {
-      const loginScript = join(__dirname, 'login-figma.js')
-      if (!existsSync(loginScript)) {
-        process.stderr.write(`[devFlow login-figma] login-figma.js 不存在：${loginScript}\n`)
-        code = EXIT_ERR
-      } else {
-        const r = spawnSync('node', [loginScript], { stdio: 'inherit', env: process.env })
-        code = r.status ?? EXIT_ERR
-      }
-      break
-    }
-    case 'login-dingtalk': {
-      const loginScript = join(__dirname, 'login-dingtalk.js')
-      if (!existsSync(loginScript)) {
-        process.stderr.write(`[devFlow login-dingtalk] login-dingtalk.js 不存在：${loginScript}\n`)
-        code = EXIT_ERR
-      } else {
-        const r = spawnSync('node', [loginScript], { stdio: 'inherit', env: process.env })
-        code = r.status ?? EXIT_ERR
-      }
-      break
-    }
-    case 'dingtalk-doc': {
-      const script = join(__dirname, 'dingtalkDoc.js')
-      if (!existsSync(script)) {
-        process.stderr.write(`[devFlow dingtalk-doc] dingtalkDoc.js 不存在：${script}\n`)
-        code = EXIT_ERR
-      } else {
-        const r = spawnSync('node', [script, id, ...positional.slice(1)], {
-          stdio: 'inherit',
-          env: process.env,
-        })
-        code = r.status ?? EXIT_ERR
-      }
-      break
-    }
-    case 'figma-doc': {
-      const script = join(__dirname, 'figmaDoc.js')
-      if (!existsSync(script)) {
-        process.stderr.write(`[devFlow figma-doc] figmaDoc.js 不存在：${script}\n`)
-        code = EXIT_ERR
-      } else {
-        const r = spawnSync('node', [script, id], { stdio: 'inherit', env: process.env })
-        code = r.status ?? EXIT_ERR
-      }
-      break
-    }
+    case 'login':          code = spawnSub('login.js'); break
+    case 'login-gitlab':   code = spawnSub('login-gitlab.js'); break
+    case 'login-figma':    code = spawnSub('login-figma.js'); break
+    case 'login-dingtalk': code = spawnSub('login-dingtalk.js'); break
+    case 'dingtalk-doc':   code = spawnSub('dingtalkDoc.js', [id, ...positional.slice(1)]); break
+    case 'figma-doc':      code = spawnSub('figmaDoc.js', [id]); break
     default:
       process.stderr.write(`未知子命令：${sub}\n`)
       code = EXIT_ERR
