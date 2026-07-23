@@ -1,5 +1,6 @@
 /**
  * 从 task.json 读 ancestorIds，拉直接父任务详情，落盘 parent-task.json。非阻断。
+ * parent-task.md 的生成由 generateMd 负责（此时 docs.md 已落盘，可做链接替换）。
  * 任何环节失败只 console.error，不 throw。
  * @param taskDir 任务目录（.yunqudev/workflow/<tbId>/）
  */

@@ -165,4 +165,30 @@ export async function generateMd(shortId: string): Promise<void> {
 
   writeFileSync(resolve(taskDir, 'task.md'), lines.join('\n'), 'utf8')
   console.error(`已生成：${resolve(taskDir, 'task.md')}`)
+
+  // 生成 parent-task.md（如果 parent-task.json 存在）
+  const parentJsonPath = resolve(taskDir, 'parent-task.json')
+  if (existsSync(parentJsonPath)) {
+    try {
+      const parent = JSON.parse(readFileSync(parentJsonPath, 'utf8')) as {
+        content?: string
+        note?: string
+      }
+      const parentLines: string[] = []
+      parentLines.push(`# ${parent.content ?? '父任务'}`)
+      parentLines.push('')
+      if (parent.note) {
+        const hasDocs = existsSync(resolve(taskDir, 'docs.md'))
+        parentLines.push(hasDocs ? inlineDocLinks(parent.note) : parent.note)
+      } else {
+        parentLines.push('（父任务无描述）')
+      }
+      parentLines.push('')
+      const parentMdPath = resolve(taskDir, 'parent-task.md')
+      writeFileSync(parentMdPath, parentLines.join('\n'), 'utf8')
+      console.error(`已生成：${parentMdPath}`)
+    } catch (err) {
+      console.error(`生成 parent-task.md 失败（非阻断）：${(err as Error).message}`)
+    }
+  }
 }
