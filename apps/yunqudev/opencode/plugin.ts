@@ -212,6 +212,16 @@ export const YunqudevPlugin: Plugin = async () => {
           return fmt(await run('devFlow.js', ['login-figma']))
         },
       }),
+      yunqudev_figma_doc: tool({
+        description:
+          '导出 Figma 文档为 Markdown。传入 Figma URL（含 fileKey 和 node-id），返回完整 Markdown 内容。落盘由调用方负责。',
+        args: {
+          url: tool.schema.string(),
+        },
+        async execute(args) {
+          return fmt(await run('devFlow.js', ['figma-doc', args.url]))
+        },
+      }),
       yunqudev_login_dingtalk: tool({
         description:
           '登录钉钉（OAuth）。检测到缺钉钉 token 时调用。会自动打开浏览器完成 OAuth，写入 user-token.json。',

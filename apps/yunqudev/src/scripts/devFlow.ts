@@ -381,6 +381,17 @@ async function main(): Promise<void> {
       }
       break
     }
+    case 'figma-doc': {
+      const script = join(__dirname, 'figmaDoc.js')
+      if (!existsSync(script)) {
+        process.stderr.write(`[devFlow figma-doc] figmaDoc.js 不存在：${script}\n`)
+        code = EXIT_ERR
+      } else {
+        const r = spawnSync('node', [script, id], { stdio: 'inherit', env: process.env })
+        code = r.status ?? EXIT_ERR
+      }
+      break
+    }
     default:
       process.stderr.write(`未知子命令：${sub}\n`)
       code = EXIT_ERR
